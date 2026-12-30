@@ -1,5 +1,6 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { formatCurrency } from '@/lib/format-utils';
 import type { PaymentDistItem } from '@/types/chart';
 
 interface Props {
@@ -8,8 +9,8 @@ interface Props {
 }
 
 const COLORS: Record<string, string> = {
-    cash: '#10b981', // emerald-500
-    transfer: '#6366f1', // indigo-500
+    cash: '#047857',
+    transfer: '#4338ca',
 };
 
 const LABELS: Record<string, string> = {
@@ -17,18 +18,11 @@ const LABELS: Record<string, string> = {
     transfer: 'Transfer',
 };
 
-const formatCurrency = (v: number) =>
-    new Intl.NumberFormat('id-ID', {
-        style: 'currency',
-        currency: 'IDR',
-        minimumFractionDigits: 0,
-    }).format(v);
-
 export function PaymentDistributionChart({ data, loading }: Props) {
     const total = data.reduce((sum, d) => sum + d.count, 0);
 
     return (
-        <Card className="col-span-full border-none shadow-md lg:col-span-4">
+        <Card className="surface-ring col-span-full border border-border bg-card lg:col-span-4">
             <CardHeader>
                 <CardTitle className="text-lg font-semibold">
                     Payment Methods
@@ -36,18 +30,23 @@ export function PaymentDistributionChart({ data, loading }: Props) {
             </CardHeader>
             <CardContent>
                 {loading ? (
-                    <div className="flex h-[250px] items-center justify-center">
+                    <div
+                        role="status"
+                        className="flex h-[250px] items-center justify-center"
+                    >
                         <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+                        <span className="sr-only">
+                            Loading payment method breakdown…
+                        </span>
                     </div>
                 ) : data.length === 0 ? (
                     <div className="flex h-[250px] flex-col items-center justify-center p-4 text-center">
-                        <div className="mb-2 rounded-full bg-muted p-3">
-                            <span className="text-xs font-semibold text-muted-foreground">
-                                Empty
-                            </span>
-                        </div>
-                        <p className="text-sm text-muted-foreground">
-                            No transaction data for this period.
+                        <p className="text-sm font-medium text-foreground">
+                            No paid transactions in this period
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            Complete an order in Cashier to see payment method
+                            splits.
                         </p>
                     </div>
                 ) : (
@@ -70,7 +69,7 @@ export function PaymentDistributionChart({ data, loading }: Props) {
                                             key={entry.method}
                                             fill={
                                                 COLORS[entry.method] ??
-                                                '#94a3b8'
+                                                '#64748b'
                                             }
                                         />
                                     ))}
@@ -107,9 +106,11 @@ export function PaymentDistributionChart({ data, loading }: Props) {
                                         <div className="flex items-center gap-2">
                                             <span
                                                 className="h-3 w-3 rounded-full"
+                                                aria-hidden="true"
                                                 style={{
                                                     backgroundColor:
-                                                        COLORS[item.method],
+                                                        COLORS[item.method] ??
+                                                        '#64748b',
                                                 }}
                                             />
                                             <span className="text-sm font-medium">
@@ -117,7 +118,7 @@ export function PaymentDistributionChart({ data, loading }: Props) {
                                                     item.method}
                                             </span>
                                         </div>
-                                        <div className="text-right">
+                                        <div className="text-right tabular-nums">
                                             <span className="text-sm font-semibold">
                                                 {pct}%
                                             </span>

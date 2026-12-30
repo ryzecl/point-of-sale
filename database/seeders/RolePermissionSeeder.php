@@ -2,34 +2,34 @@
 
 namespace Database\Seeders;
 
+use App\Enums\PermissionName;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Role;
 use Spatie\Permission\Models\Permission;
-use App\Enums\PermissionName;
+use Spatie\Permission\PermissionRegistrar;
 
 class RolePermissionSeeder extends Seeder
 {
-    public function run()
+    public function run(): void
     {
-        // Reset cached roles and permissions
-        app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
+        app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
-        // Create permissions
         foreach (PermissionName::cases() as $permission) {
             Permission::firstOrCreate(['name' => $permission->value]);
         }
 
-        // Create Roles
         $superAdmin = Role::firstOrCreate(['name' => 'super_admin']);
         $admin = Role::firstOrCreate(['name' => 'admin']);
         $cashier = Role::firstOrCreate(['name' => 'cashier']);
         $chef = Role::firstOrCreate(['name' => 'chef']);
-        $internship = Role::firstOrCreate(['name' => 'internship']);
-        $customer = Role::firstOrCreate(['name' => 'customer']);
+        Role::firstOrCreate(['name' => 'internship']);
+        Role::firstOrCreate(['name' => 'customer']);
 
-        // Give permissions to roles
-        $admin->givePermissionTo([
+        $admin->syncPermissions([
+            PermissionName::DASHBOARD_VIEW->value,
+            PermissionName::POS_ACCESS->value,
+            PermissionName::ORDER_ACCESS->value,
             PermissionName::USER_VIEW->value,
             PermissionName::USER_CREATE->value,
             PermissionName::USER_UPDATE->value,
@@ -45,22 +45,30 @@ class RolePermissionSeeder extends Seeder
             PermissionName::REPORT_VIEW->value,
         ]);
 
-        $cashier->givePermissionTo([
+        $cashier->syncPermissions([
+            PermissionName::DASHBOARD_VIEW->value,
             PermissionName::POS_ACCESS->value,
+            PermissionName::ORDER_ACCESS->value,
             PermissionName::REPORT_VIEW->value,
         ]);
 
-        // Assign roles to seeded users
-        $users = User::all();
-        foreach ($users as $user) {
-            if ($user->email === config('user.superadmin.email')) {
-                $user->assignRole($superAdmin);
-            } elseif ($user->email === config('user.admin.email')) {
-                $user->assignRole($admin);
-            } elseif ($user->email === 'cashier@gmail.com') {
-                $user->assignRole($cashier);
-            } elseif ($user->email === 'chef@gmail.com') {
-                $user->assignRole($chef);
+        $chef->syncPermissions([
+            PermissionName::DASHBOARD_VIEW->value,
+            PermissionName::ORDER_ACCESS->value,
+        ]);
+
+        $roleAssignments = [
+            config('user.superadmin.email') => $superAdmin,
+            config('user.admin.email') => $admin,
+            'cashier@gmail.com' => $cashier,
+            'chef@gmail.com' => $chef,
+        ];
+
+        foreach ($roleAssignments as $email => $role) {
+            $user = User::where('email', $email)->first();
+
+            if ($user) {
+                $user->syncRoles([$role]);
             }
         }
     }

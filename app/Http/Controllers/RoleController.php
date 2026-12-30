@@ -5,75 +5,74 @@ namespace App\Http\Controllers;
 use App\Http\Requests\RoleStoreRequest;
 use App\Http\Resources\RoleResource;
 use App\Models\Role;
-use App\Services\RoleService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
-
 use Spatie\Permission\Models\Permission;
-use App\Actions\Role\SyncRolePermissions;
 
 class RoleController extends Controller
 {
-    protected RoleService $roleService;
-    protected SyncRolePermissions $syncRolePermissions;
-
-    public function __construct(RoleService $roleService, SyncRolePermissions $syncRolePermissions)
-    {
-        $this->roleService = $roleService;
-        $this->syncRolePermissions = $syncRolePermissions;
-    }
-
     public function index(Request $request)
     {
         $perPage = $request->integer('perPage', 25);
-        $query = Role::with('permissions');
-        
-        if (!$request->user()->hasRole('super_admin')) {
+        $filters = $request->only(['search', 'perPage']);
+
+        $query = Role::with('permissions')
+            ->when($filters['search'] ?? null, fn ($q, $search) => $q->where('name', 'like', "%{$search}%"));
+
+        if (! $request->user()->hasRole('super_admin')) {
             $query->where('name', '!=', 'super_admin');
         }
 
         return Inertia::render('role/Index', [
-            'roles' => RoleResource::collection($query->paginate($perPage)),
-            'all_permissions' => Permission::all()->pluck('name'),
+            'roles' => RoleResource::collection($query->paginate($perPage)->withQueryString()),
+            'all_permissions' => Permission::pluck('name'),
+            'filters' => $filters,
         ]);
     }
 
     public function store(RoleStoreRequest $request)
     {
-        $role = $this->roleService->createRole($request->all());
-        
-        if ($request->has('permissions')) {
-            $this->syncRolePermissions->execute($role, $request->input('permissions'));
-        }
+        $validated = $request->validated();
 
-        return back()->with('success', 'Data saved successfully.');
+        DB::transaction(function () use ($validated) {
+            $role = Role::create(['name' => $validated['role_name']]);
+
+            if (! empty($validated['permissions'])) {
+                $role->syncPermissions($validated['permissions']);
+            }
+        });
+
+        return back()->with('success', 'Role created successfully.');
     }
 
-    public function update(RoleStoreRequest $request, $role_id)
+    public function update(RoleStoreRequest $request, Role $role)
     {
-        $role = Role::findOrFail($role_id);
         if ($role->name === 'super_admin') {
             abort(403, 'Super Admin role cannot be modified.');
         }
 
-        $role = $this->roleService->updateRole($role_id, $request->all());
+        $validated = $request->validated();
 
-        if ($request->has('permissions')) {
-            $this->syncRolePermissions->execute($role, $request->input('permissions'));
-        }
+        DB::transaction(function () use ($role, $validated) {
+            $role->update(['name' => $validated['role_name']]);
 
-        return back()->with('success', 'Data change update successfully');
+            if (array_key_exists('permissions', $validated)) {
+                $role->syncPermissions($validated['permissions'] ?? []);
+            }
+        });
+
+        return back()->with('success', 'Role updated successfully.');
     }
 
-    public function destroy($role_id)
+    public function destroy(Role $role)
     {
-        $role = Role::findOrFail($role_id);
         if ($role->name === 'super_admin') {
             abort(403, 'Super Admin role cannot be deleted.');
         }
 
-        $this->roleService->deleteRole($role_id);
+        $role->delete();
 
-        return back()->with('success', 'Role deleted successfully');
+        return back()->with('success', 'Role deleted successfully.');
     }
 }

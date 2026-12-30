@@ -7,10 +7,9 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { usePermission } from '@/hooks/use-permission';
 import { edit } from '@/routes/profile';
 import { send } from '@/routes/verification';
-
-import { usePermission } from '@/hooks/usePermission';
 
 export default function Profile({
     mustVerifyEmail,

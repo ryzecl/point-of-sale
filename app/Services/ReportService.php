@@ -3,86 +3,90 @@
 namespace App\Services;
 
 use App\Models\Order;
-use App\Enums\OrderStatus;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 class ReportService
 {
-    /**
-     * Membangun base query berdasarkan filter
-     */
-    public function buildQuery(array $filters)
+    public function buildQuery(array $filters): Builder
     {
         return Order::query()
-            ->with('user') // Ambil semua kolom user dulu agar lebih aman
-            ->whereIn('status', [
-                OrderStatus::SETTLEMENT,
-                OrderStatus::COOKED,
-                OrderStatus::SERVED,
-            ])
-            ->when(!empty($filters['start_date']), function ($query) use ($filters) {
-                $query->where('created_at', '>=', $filters['start_date'] . ' 00:00:00');
+            ->with('user')
+            ->paid()
+            ->when(! empty($filters['start_date']), function ($query) use ($filters) {
+                $query->where('created_at', '>=', $filters['start_date'].' 00:00:00');
             })
-            ->when(!empty($filters['end_date']), function ($query) use ($filters) {
-                $query->where('created_at', '<=', $filters['end_date'] . ' 23:59:59');
+            ->when(! empty($filters['end_date']), function ($query) use ($filters) {
+                $query->where('created_at', '<=', $filters['end_date'].' 23:59:59');
             })
-            ->when(!empty($filters['payment_method']), fn($query) => $query->where('payment_method', $filters['payment_method']));
+            ->when(! empty($filters['payment_method']), fn ($query) => $query->where('payment_method', $filters['payment_method']));
     }
 
     /**
-     * Mengambil summary metrik
+     * @return array<string, mixed>
      */
-    public function getReportData(array $filters): array
+    public function getSummaryAndCharts(array $filters): array
     {
         $baseQuery = $this->buildQuery($filters);
 
-        // Agregasi dilakukan di level database (SQL) bukan di memori (PHP) untuk optimasi
-        $totalTransactions = (clone $baseQuery)->count();
-        $totalRevenue = (float) (clone $baseQuery)->sum('grand_total');
-        $totalDiscount = (float) (clone $baseQuery)->sum('discount');
+        $summaryRow = (clone $baseQuery)
+            ->selectRaw('COUNT(*) as total_transactions, COALESCE(SUM(grand_total), 0) as total_revenue, COALESCE(SUM(discount), 0) as total_discount')
+            ->first();
+
+        $totalTransactions = (int) ($summaryRow->total_transactions ?? 0);
+        $totalRevenue = (float) ($summaryRow->total_revenue ?? 0);
+        $totalDiscount = (float) ($summaryRow->total_discount ?? 0);
         $averageTransaction = $totalTransactions > 0 ? $totalRevenue / $totalTransactions : 0;
 
-        // Peak Hour
+        $isSqlite = DB::connection()->getDriverName() === 'sqlite';
+        $hourExpression = $isSqlite
+            ? "CAST(strftime('%H', created_at) AS INTEGER) as hour"
+            : 'HOUR(created_at) as hour';
+        $dateExpression = $isSqlite
+            ? 'date(created_at) as date'
+            : 'DATE(created_at) as date';
+
         $peakHours = (clone $baseQuery)
-            ->selectRaw('HOUR(created_at) as hour, COUNT(*) as total')
+            ->selectRaw("{$hourExpression}, COUNT(*) as total")
             ->groupBy('hour')
             ->orderBy('hour')
             ->get();
 
-        // Payment Method (jumlah transaksi)
         $paymentMethods = (clone $baseQuery)
             ->selectRaw('payment_method, COUNT(*) as total')
             ->groupBy('payment_method')
             ->get();
 
-        // Payment Method (berdasarkan revenue 🔥)
         $paymentRevenue = (clone $baseQuery)
             ->selectRaw('payment_method, SUM(grand_total) as total')
             ->groupBy('payment_method')
             ->get();
 
-        // Daily Trend
         $dailyTrend = (clone $baseQuery)
-            ->selectRaw('DATE(created_at) as date, COUNT(*) as total')
+            ->selectRaw("{$dateExpression}, COUNT(*) as total")
             ->groupBy('date')
             ->orderBy('date')
             ->get();
 
-        $orders = (clone $baseQuery)
-            ->latest()
-            ->get();
-
         return [
-            'orders' => $orders,
-
-            'totalTransactions' => $totalTransactions,
-            'totalRevenue' => $totalRevenue,
-            'totalDiscount' => $totalDiscount,
-            'averageTransaction' => (float) $averageTransaction,
-
-            'peakHours' => $peakHours,
-            'paymentMethods' => $paymentMethods,
-            'paymentRevenue' => $paymentRevenue,
-            'dailyTrend' => $dailyTrend,
+            'summary' => [
+                'totalTransactions' => $totalTransactions,
+                'totalRevenue' => $totalRevenue,
+                'totalDiscount' => $totalDiscount,
+                'averageTransaction' => (float) $averageTransaction,
+            ],
+            'charts' => [
+                'peakHours' => $peakHours,
+                'paymentMethods' => $paymentMethods,
+                'paymentRevenue' => $paymentRevenue,
+                'dailyTrend' => $dailyTrend,
+            ],
         ];
+    }
+
+    public function getExportOrders(array $filters): Collection
+    {
+        return $this->buildQuery($filters)->latest()->get();
     }
 }

@@ -33,7 +33,6 @@ class AppServiceProvider extends ServiceProvider
             return $this->orderBy($column, 'desc')->orderBy('id', 'desc');
         });
 
-        // Super Admin bypass
         Gate::before(function ($user, $ability) {
             return $user->hasRole('super_admin') ? true : null;
         });

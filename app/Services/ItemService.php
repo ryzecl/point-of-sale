@@ -3,14 +3,11 @@
 namespace App\Services;
 
 use App\Models\Item;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Storage;
 
 class ItemService
 {
-    /**
-     * Menerapkan filter pada query Item.
-     */
     public function applyFilters(Builder $query, array $filters): Builder
     {
         return $query
@@ -20,9 +17,9 @@ class ItemService
                         ->orWhere('description', 'like', "%{$search}%");
                 });
             })
-            ->when($filters['category_id'] ?? null, fn($q, $id) => $q->where('category_id', $id))
-            ->when($filters['min_price'] ?? null, fn($q, $price) => $q->where('price', '>=', $price))
-            ->when($filters['max_price'] ?? null, fn($q, $price) => $q->where('price', '<=', $price))
+            ->when($filters['category_id'] ?? null, fn ($q, $id) => $q->where('category_id', $id))
+            ->when($filters['min_price'] ?? null, fn ($q, $price) => $q->where('price', '>=', $price))
+            ->when($filters['max_price'] ?? null, fn ($q, $price) => $q->where('price', '<=', $price))
             ->when($filters['stock_status'] ?? null, function ($q, $status) {
                 if ($status === 'available') {
                     $q->where('stock', '>', 0);
@@ -39,19 +36,26 @@ class ItemService
     }
 
     /**
-     * Get item statistics for dashboard/index.
+     * @return array{totalItemStats: int, total: int, active: int, inactive: int, low_stock: int}
      */
-    public function getStats(): array
+    public function getFilteredStats(Builder $query): array
     {
+        $row = (clone $query)
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw('SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as active')
+            ->selectRaw('SUM(CASE WHEN is_active = 0 THEN 1 ELSE 0 END) as inactive')
+            ->selectRaw('SUM(CASE WHEN stock <= min_stock THEN 1 ELSE 0 END) as low_stock')
+            ->first();
+
         return [
             'totalItemStats' => Item::count(),
-            'low_stock' => Item::whereColumn('stock', '<=', 'min_stock')->count(),
+            'total' => (int) ($row->total ?? 0),
+            'active' => (int) ($row->active ?? 0),
+            'inactive' => (int) ($row->inactive ?? 0),
+            'low_stock' => (int) ($row->low_stock ?? 0),
         ];
     }
 
-    /**
-     * Create a new item.
-     */
     public function createItem(array $data, $image = null): Item
     {
         if ($image) {
@@ -61,13 +65,9 @@ class ItemService
         return Item::create($data);
     }
 
-    /**
-     * Update an existing item.
-     */
     public function updateItem(Item $item, array $data, $image = null): bool
     {
         if ($image) {
-            // Delete old image
             if ($item->img && Storage::disk('public')->exists($item->img)) {
                 Storage::disk('public')->delete($item->img);
             }

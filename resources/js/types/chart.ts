@@ -47,4 +47,4 @@ export interface ChartDataResponse {
     meta: ChartMeta;
 }
 
-export type PeriodType = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'custom';
+export type PeriodType = 'daily' | 'weekly' | 'monthly' | 'yearly';

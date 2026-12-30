@@ -7,37 +7,23 @@ use App\Http\Resources\CategoryResource;
 use App\Http\Resources\ItemResource;
 use App\Models\Category;
 use App\Models\Item;
-use Illuminate\Support\Facades\Storage;
+use App\Services\ItemService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
-use App\Services\ItemService;
 
 class ItemController extends Controller
 {
-    protected ItemService $itemService;
-
-    public function __construct(ItemService $itemService)
-    {
-        $this->itemService = $itemService;
-    }
+    public function __construct(
+        private readonly ItemService $itemService
+    ) {}
 
     public function index(Request $request)
     {
         $filters = $request->only(['search', 'category_id', 'min_price', 'max_price', 'stock_status', 'is_active', 'is_low_stock', 'perPage']);
-
         $perPage = $request->integer('perPage', 25);
 
-        $query = Item::with('category');
-
-        $query = $this->itemService->applyFilters($query, $request->all());
-
-        $stats = [
-            'totalItemStats' => Item::count(),
-            'total' => (clone $query)->count(),
-            'active' => (clone $query)->where('is_active', 1)->count(),
-            'inactive' => (clone $query)->where('is_active', 0)->count(),
-            'low_stock' => (clone $query)->whereColumn('stock', '<=', 'min_stock')->count(),
-        ];
+        $query = $this->itemService->applyFilters(Item::with('category'), $filters);
+        $stats = $this->itemService->getFilteredStats($query);
 
         return Inertia::render('item/Index', [
             'items' => ItemResource::collection($query->paginate($perPage)->withQueryString()),
@@ -51,14 +37,14 @@ class ItemController extends Controller
     {
         $this->itemService->createItem($request->validated(), $request->file('img'));
 
-        return back()->with('success', 'Item created!');
+        return back()->with('success', 'Item created successfully.');
     }
 
     public function update(ItemStoreRequest $request, Item $item)
     {
         $this->itemService->updateItem($item, $request->validated(), $request->file('img'));
 
-        return back()->with('success', 'Item updated successfully!');
+        return back()->with('success', 'Item updated successfully.');
     }
 
     public function show(Item $item)
@@ -72,6 +58,7 @@ class ItemController extends Controller
     public function destroy(Item $item)
     {
         $item->delete();
-        return back()->with('success', 'Item deleted successfully');
+
+        return back()->with('success', 'Item deleted successfully.');
     }
 }

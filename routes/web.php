@@ -19,19 +19,18 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard')->middleware('permission:dashboard.view');
     Route::get('dashboard/chart-data', [DashboardController::class, 'chartData'])->name('dashboard.chartData')->middleware('permission:dashboard.view');
 
-
     Route::prefix('roles')->controller(RoleController::class)->group(function () {
-        Route::get('/', 'index')->middleware('permission:role.view');
-        Route::post('/', 'store')->middleware('permission:role.create');
-        Route::put('/{role_id}', 'update')->middleware('permission:role.update');
-        Route::delete('/{role_id}', 'destroy')->middleware('permission:role.delete');
+        Route::get('/', 'index')->name('roles.index')->middleware('permission:role.view');
+        Route::post('/', 'store')->name('roles.store')->middleware('permission:role.create');
+        Route::put('/{role}', 'update')->name('roles.update')->middleware('permission:role.update');
+        Route::delete('/{role}', 'destroy')->name('roles.destroy')->middleware('permission:role.delete');
     });
 
     Route::prefix('categories')->controller(CategoryController::class)->group(function () {
         Route::get('/', 'index')->name('categories.index')->middleware('permission:category.view');
         Route::post('/', 'store')->name('categories.store')->middleware('permission:category.create');
-        Route::put('/{category_id}', 'update')->name('categories.update')->middleware('permission:category.update');
-        Route::delete('/{category_id}', 'destroy')->name('categories.destroy')->middleware('permission:category.delete');
+        Route::put('/{category}', 'update')->name('categories.update')->middleware('permission:category.update');
+        Route::delete('/{category}', 'destroy')->name('categories.destroy')->middleware('permission:category.delete');
     });
 
     Route::prefix('users')->middleware('permission:user.view')->controller(UserController::class)->group(function () {
@@ -69,4 +68,4 @@ Route::middleware(['auth', 'verified'])->group(function () {
     });
 });
 
-require __DIR__ . '/settings.php';
+require __DIR__.'/settings.php';

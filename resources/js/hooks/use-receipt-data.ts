@@ -1,8 +1,10 @@
-import { useState, useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import type { OrderSuccessData } from '@/types';
 
 export function useReceiptData() {
-    const [receiptData, setReceiptData] = useState<OrderSuccessData | null>(null);
+    const [receiptData, setReceiptData] = useState<OrderSuccessData | null>(
+        null,
+    );
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -19,9 +21,11 @@ export function useReceiptData() {
 
             const data = await res.json();
             setReceiptData(data);
+
             return data as OrderSuccessData;
         } catch (err: any) {
             setError(err.message);
+
             return null;
         } finally {
             setLoading(false);

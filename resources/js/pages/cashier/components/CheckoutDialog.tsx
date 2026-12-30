@@ -1,6 +1,5 @@
 import { Banknote, CreditCard, QrCode } from 'lucide-react';
 import { useState } from 'react';
-
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -21,7 +20,7 @@ interface CheckoutDialogProps {
     open: boolean;
     setOpen: (open: boolean) => void;
     cartLength: number;
-    totalPembayaran: number;
+    totalAmount: number;
     onOrderSubmit: (data: CheckoutData) => void;
 }
 
@@ -29,7 +28,7 @@ export default function CheckoutDialog({
     open,
     setOpen,
     cartLength,
-    totalPembayaran,
+    totalAmount,
     onOrderSubmit,
 }: CheckoutDialogProps) {
     const [customerName, setCustomerName] = useState('');
@@ -38,15 +37,15 @@ export default function CheckoutDialog({
     const [tableNumber, setTableNumber] = useState<number | ''>('');
     const [note, setNote] = useState('');
 
-    const kembalian =
-        typeof paymentAmount === 'number' && paymentAmount >= totalPembayaran
-            ? paymentAmount - totalPembayaran
+    const changeAmount =
+        typeof paymentAmount === 'number' && paymentAmount >= totalAmount
+            ? paymentAmount - totalAmount
             : 0;
 
     const handleProcess = () => {
         const finalPaymentAmount =
             paymentMethod === 'transfer'
-                ? totalPembayaran
+                ? totalAmount
                 : (paymentAmount as number);
 
         onOrderSubmit({
@@ -57,6 +56,13 @@ export default function CheckoutDialog({
             note,
         });
     };
+
+    const isSubmitDisabled =
+        customerName.trim() === '' ||
+        tableNumber === '' ||
+        tableNumber < 1 ||
+        (paymentMethod === 'cash' &&
+            (paymentAmount === '' || paymentAmount < totalAmount));
 
     return (
         <Dialog
@@ -75,15 +81,15 @@ export default function CheckoutDialog({
         >
             <DialogTrigger asChild>
                 <Button
-                    className="w-full gap-3 rounded-2xl py-7 text-lg font-bold shadow-xl shadow-primary/20 transition-all duration-300 hover:shadow-2xl hover:shadow-primary/30"
+                    className="h-12 w-full gap-2 rounded-lg text-base font-semibold transition-colors"
                     disabled={cartLength === 0}
                 >
-                    <CreditCard className="h-6 w-6" />
+                    <CreditCard className="h-5 w-5" aria-hidden="true" />
                     Process Payment ({cartLength})
                 </Button>
             </DialogTrigger>
 
-            <DialogContent className="max-h-[95vh] overflow-y-auto sm:max-w-md md:max-w-xl">
+            <DialogContent className="max-h-[95vh] overflow-y-auto overscroll-contain sm:max-w-md md:max-w-xl">
                 <DialogHeader>
                     <DialogTitle className="text-2xl">
                         Payment Details
@@ -93,33 +99,30 @@ export default function CheckoutDialog({
                     </DialogDescription>
                 </DialogHeader>
 
-                {/* Billing Info */}
-                <div className="flex items-center justify-between rounded-xl bg-primary/10 p-4">
+                <div className="flex items-center justify-between rounded-lg border border-border bg-muted/40 p-4">
                     <div className="flex flex-col">
-                        <span className="text-sm font-medium text-muted-foreground">
+                        <span className="text-sm font-medium text-foreground">
                             Billing Info
                         </span>
                         <span className="text-xs text-muted-foreground">
                             Subtotal + Tax 10%
                         </span>
                     </div>
-                    <span className="text-2xl font-black text-primary">
-                        {formatCurrency(totalPembayaran)}
+                    <span className="text-2xl font-bold text-primary tabular-nums">
+                        {formatCurrency(totalAmount)}
                     </span>
                 </div>
 
-                {/* Customer Name */}
                 <div className="flex flex-col gap-2">
-                    <Label htmlFor="customerName" className="font-bold">
+                    <Label htmlFor="customerName" className="font-semibold">
                         Customer Name
                     </Label>
                     <Input
                         id="customerName"
                         type="text"
-                        placeholder="e.g. John Doe"
+                        placeholder="Customer name…"
                         autoComplete="off"
-                        autoFocus
-                        className="h-12 text-lg font-semibold"
+                        className="h-12 text-base font-medium md:text-lg"
                         value={customerName}
                         onChange={(e) => setCustomerName(e.target.value)}
                     />
@@ -127,13 +130,14 @@ export default function CheckoutDialog({
 
                 <div className="grid gap-4 py-2">
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                        {/* Table Number */}
                         <div className="flex flex-col gap-2">
                             <Label htmlFor="table">Table No.</Label>
                             <Input
                                 id="table"
                                 type="number"
+                                min={1}
                                 placeholder="e.g. 12"
+                                className="h-11 text-base md:text-sm"
                                 value={tableNumber}
                                 onChange={(e) =>
                                     setTableNumber(
@@ -144,50 +148,45 @@ export default function CheckoutDialog({
                                 }
                             />
                         </div>
-                        {/* Payment Method */}
+
                         <div className="flex flex-col gap-2">
                             <Label>Payment Method</Label>
                             <div className="grid grid-cols-2 gap-3">
-                                <div
+                                <button
+                                    type="button"
                                     onClick={() => setPaymentMethod('cash')}
-                                    className={`flex h-10 cursor-pointer items-center gap-3 rounded-xl border p-2 transition-all duration-200 hover:bg-primary/5 ${
+                                    className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
                                         paymentMethod === 'cash'
-                                            ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
-                                            : 'border-muted bg-background text-muted-foreground'
+                                            ? 'border-primary bg-primary/10 text-primary'
+                                            : 'border-input bg-background text-muted-foreground hover:bg-muted'
                                     }`}
                                 >
                                     <Banknote
-                                        className={`h-4 w-4 ${paymentMethod === 'cash' ? 'text-primary' : 'text-muted-foreground'}`}
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
                                     />
-                                    <span
-                                        className={`text-xs font-medium ${paymentMethod === 'cash' ? 'text-primary' : ''}`}
-                                    >
-                                        Cash
-                                    </span>
-                                </div>
+                                    <span>Cash</span>
+                                </button>
 
-                                <div
+                                <button
+                                    type="button"
                                     onClick={() => setPaymentMethod('transfer')}
-                                    className={`flex h-10 cursor-pointer items-center gap-3 rounded-xl border p-2 transition-all duration-200 hover:bg-primary/5 ${
+                                    className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
                                         paymentMethod === 'transfer'
-                                            ? 'border-primary bg-primary/10 ring-2 ring-primary/20'
-                                            : 'border-muted bg-background text-muted-foreground'
+                                            ? 'border-primary bg-primary/10 text-primary'
+                                            : 'border-input bg-background text-muted-foreground hover:bg-muted'
                                     }`}
                                 >
                                     <QrCode
-                                        className={`h-4 w-4 ${paymentMethod === 'transfer' ? 'text-primary' : 'text-muted-foreground'}`}
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
                                     />
-                                    <span
-                                        className={`text-xs font-medium ${paymentMethod === 'transfer' ? 'text-primary' : ''}`}
-                                    >
-                                        Bank / QRIS
-                                    </span>
-                                </div>
+                                    <span>Bank / QRIS</span>
+                                </button>
                             </div>
                         </div>
                     </div>
 
-                    {/* Cash Payment Details */}
                     {paymentMethod === 'cash' && (
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                             <div className="flex flex-col gap-2">
@@ -201,7 +200,8 @@ export default function CheckoutDialog({
                                     <Input
                                         id="payment"
                                         type="number"
-                                        className="h-12 pl-9 text-lg font-bold"
+                                        min={0}
+                                        className="h-12 pl-9 text-base font-bold tabular-nums md:text-lg"
                                         placeholder="0"
                                         value={paymentAmount}
                                         onChange={(e) =>
@@ -214,11 +214,12 @@ export default function CheckoutDialog({
                                     />
                                 </div>
                                 <Button
+                                    type="button"
                                     variant="outline"
                                     size="sm"
-                                    className="mt-1 h-7 w-max text-xs"
+                                    className="mt-1 h-8 w-max text-xs"
                                     onClick={() =>
-                                        setPaymentAmount(totalPembayaran)
+                                        setPaymentAmount(totalAmount)
                                     }
                                 >
                                     Exact Amount
@@ -228,46 +229,44 @@ export default function CheckoutDialog({
                             <div className="flex flex-col gap-2">
                                 <Label>Change</Label>
                                 <div
-                                    className={`flex h-12 items-center rounded-md border px-3 text-lg font-bold transition-colors ${kembalian > 0 ? 'border-green-500/20 bg-green-500/10 text-green-600' : 'bg-muted/50 text-muted-foreground'}`}
+                                    className={`flex h-12 items-center rounded-md border px-3 text-lg font-bold tabular-nums transition-colors ${
+                                        changeAmount > 0
+                                            ? 'border-emerald-200 bg-emerald-100 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                            : 'border-border bg-muted/50 text-muted-foreground'
+                                    }`}
                                 >
-                                    {formatCurrency(kembalian)}
+                                    {formatCurrency(changeAmount)}
                                 </div>
                             </div>
                         </div>
                     )}
 
                     {paymentMethod === 'transfer' && (
-                        <div className="rounded-xl border border-blue-500/20 bg-blue-500/5 p-4">
-                            <p className="text-sm text-blue-600 dark:text-blue-400">
-                                💡 You will be redirected to the payment page
-                                after clicking the button below.
+                        <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800/60 dark:bg-blue-950/40">
+                            <p className="text-sm text-blue-800 dark:text-blue-200">
+                                You will be redirected to the Midtrans payment
+                                modal after clicking the button below.
                             </p>
                         </div>
                     )}
 
-                    {/* Note */}
                     <div className="flex flex-col gap-2">
                         <Label htmlFor="note">Special Note (Optional)</Label>
                         <Textarea
                             id="note"
-                            className="min-h-[100px]"
-                            placeholder="e.g. No onions, separate billing..."
+                            className="min-h-[100px] text-base md:text-sm"
+                            placeholder="Order note…"
                             value={note}
                             onChange={(e) => setNote(e.target.value)}
                         />
                     </div>
                 </div>
 
-                <DialogFooter className="mt-4 border-t pt-4">
+                <DialogFooter className="mt-4 border-t border-border pt-4">
                     <Button
                         size="lg"
-                        className="text-md h-12 w-full rounded-xl font-bold"
-                        disabled={
-                            customerName === '' ||
-                            (paymentMethod === 'cash' &&
-                                (paymentAmount === '' ||
-                                    paymentAmount < totalPembayaran))
-                        }
+                        className="h-12 w-full rounded-lg text-base font-semibold"
+                        disabled={isSubmitDisabled}
                         onClick={handleProcess}
                     >
                         {paymentMethod === 'cash'

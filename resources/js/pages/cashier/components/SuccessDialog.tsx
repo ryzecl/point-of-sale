@@ -47,7 +47,6 @@ export default function SuccessDialog({
                     </DialogDescription>
                 </DialogHeader>
 
-                {/* Receipt Preview (scrollable) */}
                 <div className="max-h-[350px] overflow-y-auto rounded-xl border-2 border-muted bg-white p-2 shadow-inner">
                     <Receipt ref={receiptRef} data={data} />
                 </div>

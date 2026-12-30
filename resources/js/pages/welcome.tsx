@@ -1,111 +1,93 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import { motion } from 'framer-motion';
 import {
-    ArrowRight,
     BarChart3,
-    Boxes,
-    Building2,
-    Check,
-    CreditCard,
-    LayoutDashboard,
-    LockKeyhole,
-    ReceiptText,
-    ShieldCheck,
-    Sparkles,
-    Store,
-    UsersRound,
-    Zap,
+    ClipboardList,
+    Menu,
+    Moon,
+    Package,
+    Sun,
+    X,
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import AppLogoIcon from '@/components/app-logo-icon';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { useAppearance } from '@/hooks/use-appearance';
+import { getOrderStatusBadgeClass } from '@/lib/status-styles';
+import { dashboard, home, login, register } from '@/routes';
 
-import { dashboard, login, register } from '@/routes';
-
-const navItems = [
-    { label: 'Fitur', href: '#features' },
-    { label: 'Operasional', href: '#operations' },
-    { label: 'Harga', href: '#pricing' },
-    { label: 'Keamanan', href: '#security' },
+const navLinks = [
+    { label: 'Modules', href: '#modules' },
+    { label: 'Order Flow', href: '#workflow' },
+    { label: 'Roles', href: '#roles' },
 ];
 
-const stats = [
-    { value: '3x', label: 'checkout lebih cepat' },
-    { value: '24/7', label: 'laporan tersinkron' },
-    { value: '99%', label: 'stok lebih terpantau' },
-];
-
-const features = [
+const secondaryModules = [
     {
-        icon: ReceiptText,
-        title: 'Kasir Cepat',
+        icon: ClipboardList,
+        title: 'Order & Kitchen Queue',
         description:
-            'Alur checkout ringkas dengan pencarian produk, diskon, pajak, dan cetak struk dalam satu layar.',
+            'Track every order from pending payment through settlement, kitchen preparation, and table service. Pending orders can be cancelled with automatic stock restoration.',
     },
     {
-        icon: Boxes,
-        title: 'Kontrol Stok',
+        icon: Package,
+        title: 'Menu & Inventory Alerts',
         description:
-            'Pantau persediaan, produk menipis, mutasi stok, dan performa item tanpa spreadsheet manual.',
+            'Organize products by category, manage active visibility and product photos, and surface low-stock or out-of-stock warnings before items run dry.',
     },
     {
         icon: BarChart3,
-        title: 'Laporan Real-time',
+        title: 'Sales Analytics & Excel Export',
         description:
-            'Ringkasan penjualan, margin, kategori, dan performa toko siap dibaca setiap saat.',
-    },
-    {
-        icon: UsersRound,
-        title: 'Pelanggan & Loyalty',
-        description:
-            'Kelola data pelanggan, riwayat transaksi, dan pengalaman belanja yang lebih personal.',
+            'Review daily, weekly, monthly, and yearly paid revenue trends, payment method splits, top-selling items, and export filtered sales reports to Excel.',
     },
 ];
 
-const operations = [
-    'Manajemen produk, kategori, dan harga jual',
-    'Transaksi kasir dengan metode pembayaran fleksibel',
-    'Dashboard performa penjualan harian',
-    'Hak akses untuk owner, admin, dan kasir',
-];
-
-const plans = [
+const orderLifecycle = [
     {
-        name: 'Starter',
-        price: 'Rp49rb',
-        suffix: '/bulan',
-        description: 'Untuk toko kecil yang butuh sistem kasir rapi.',
-        features: ['1 cabang', '3 akun kasir', 'Laporan dasar'],
-        highlighted: false,
+        status: 'pending',
+        label: 'Pending',
+        description: 'Transfer/QRIS orders await payment or Midtrans webhook.',
     },
     {
-        name: 'Business',
-        price: 'Rp129rb',
-        suffix: '/bulan',
-        description: 'Untuk bisnis retail yang mulai scale operasional.',
-        features: [
-            'Multi cabang',
-            'Akun tanpa batas',
-            'Inventory lanjutan',
-            'Analitik penjualan',
-        ],
-        highlighted: true,
+        status: 'settlement',
+        label: 'Settlement',
+        description: 'Cash orders settle immediately; paid orders enter kitchen.',
     },
     {
-        name: 'Source Code',
-        price: 'Custom',
-        suffix: '',
-        description: 'Untuk tim yang ingin deploy dan modifikasi sendiri.',
-        features: [
-            'Full source code',
-            'Dokumentasi instalasi',
-            'Support setup',
-        ],
-        highlighted: false,
+        status: 'cooked',
+        label: 'Cooked',
+        description: 'Kitchen marks the order ready for table handoff.',
+    },
+    {
+        status: 'served',
+        label: 'Served',
+        description: 'Order is delivered and completed in reporting.',
     },
 ];
 
-const fadeUp = {
-    hidden: { opacity: 0, y: 24 },
-    visible: { opacity: 1, y: 0 },
-};
+const roleDefinitions = [
+    {
+        name: 'Super Admin',
+        summary:
+            'Full access across dashboard, cashier, orders, menu, categories, users, roles, and sales reports.',
+    },
+    {
+        name: 'Admin',
+        summary:
+            'Manages operations, users, roles (excluding Super Admin), menu catalog, orders, and reports.',
+    },
+    {
+        name: 'Cashier',
+        summary:
+            'Accesses the cashier catalog, creates cash or Midtrans orders, confirms payments, and serves cooked orders.',
+    },
+    {
+        name: 'Chef',
+        summary:
+            'Views incoming settled orders on the queue and marks them cooked when ready for service.',
+    },
+];
 
 type WelcomePageProps = {
     auth: {
@@ -120,489 +102,441 @@ export default function Welcome({
     canRegister?: boolean;
 }) {
     const { auth, name } = usePage<WelcomePageProps>().props;
-    const appName = name || 'Point Of Sale';
-    const primaryHref = auth.user
-        ? dashboard()
-        : canRegister
-          ? register()
-          : login();
+    const appName = name || 'Point of Sale';
+    const isAuthenticated = Boolean(auth.user);
+    const { resolvedAppearance, updateAppearance } = useAppearance();
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+    useEffect(() => {
+        if (!mobileMenuOpen) {
+            return;
+        }
+
+        const onKeyDown = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                setMobileMenuOpen(false);
+            }
+        };
+
+        window.addEventListener('keydown', onKeyDown);
+
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [mobileMenuOpen]);
+
+    const toggleTheme = () => {
+        updateAppearance(resolvedAppearance === 'dark' ? 'light' : 'dark');
+    };
 
     return (
-        <div className="min-h-screen bg-[#f8fafc] font-sans text-slate-950">
+        <div className="min-h-screen bg-background text-foreground">
             <Head title={appName} />
 
-            <motion.header
-                initial={{ opacity: 0, y: -18 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, ease: 'easeOut' }}
-                className="fixed inset-x-0 top-0 z-50 px-4 pt-4"
-            >
-                <nav className="mx-auto flex max-w-7xl items-center justify-between rounded-full border border-white/70 bg-white/85 px-4 py-3 shadow-[0_18px_60px_rgba(15,23,42,0.10)] backdrop-blur-xl sm:px-5">
-                    <a href="#" className="flex items-center gap-3">
-                        <span className="flex size-10 items-center justify-center rounded-full bg-slate-950 text-white shadow-lg shadow-slate-900/20">
-                            <Store className="size-5" />
+            <header className="sticky top-0 z-50 border-b border-border bg-background/95">
+                <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+                    <Link
+                        href={home()}
+                        className="flex min-h-11 items-center gap-2.5 rounded-md px-1 font-heading text-base font-semibold tracking-tight text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                    >
+                        <span className="flex size-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
+                            <AppLogoIcon className="size-4 fill-current" />
                         </span>
-                        <span className="font-heading text-base font-bold tracking-tight text-slate-950 sm:text-lg">
-                            {appName}
-                        </span>
-                    </a>
+                        <span translate="no">{appName}</span>
+                    </Link>
 
-                    <div className="hidden items-center gap-1 rounded-full bg-slate-100 p-1 lg:flex">
-                        {navItems.map((item) => (
+                    <nav
+                        aria-label="Primary"
+                        className="hidden items-center gap-1 md:flex"
+                    >
+                        {navLinks.map((link) => (
                             <a
-                                key={item.href}
-                                href={item.href}
-                                className="rounded-full px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-white hover:text-slate-950 hover:shadow-sm"
+                                key={link.href}
+                                href={link.href}
+                                className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                             >
-                                {item.label}
+                                {link.label}
                             </a>
                         ))}
-                    </div>
+                    </nav>
 
                     <div className="flex items-center gap-2">
-                        {auth.user ? (
-                            <Link
-                                href={dashboard()}
-                                className="inline-flex items-center gap-2 rounded-full bg-slate-950 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-slate-900/15 transition hover:bg-slate-800"
-                            >
-                                <LayoutDashboard className="size-4" />
-                                Dashboard
-                            </Link>
-                        ) : (
-                            <>
-                                <Link
-                                    href={login()}
-                                    className="hidden rounded-full px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-100 hover:text-slate-950 sm:inline-flex"
-                                >
-                                    Demo
-                                </Link>
-                                {canRegister && (
-                                    <Link
-                                        href={register()}
-                                        className="inline-flex items-center gap-2 rounded-full bg-slate-950 px-4 py-2.5 text-sm font-bold text-white shadow-lg shadow-slate-900/15 transition hover:bg-slate-800"
-                                    >
-                                        Mulai
-                                        <ArrowRight className="size-4" />
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-11 w-11"
+                            onClick={toggleTheme}
+                            aria-label="Toggle color theme"
+                        >
+                            {resolvedAppearance === 'dark' ? (
+                                <Sun className="size-4" aria-hidden="true" />
+                            ) : (
+                                <Moon className="size-4" aria-hidden="true" />
+                            )}
+                        </Button>
+
+                        <div className="hidden items-center gap-2 md:flex">
+                            {isAuthenticated ? (
+                                <Button asChild className="h-10">
+                                    <Link href={dashboard()}>
+                                        Open Dashboard
                                     </Link>
-                                )}
-                            </>
-                        )}
+                                </Button>
+                            ) : (
+                                <>
+                                    <Button
+                                        asChild
+                                        variant="ghost"
+                                        className="h-10"
+                                    >
+                                        <Link href={login()}>Sign In</Link>
+                                    </Button>
+                                    {canRegister && (
+                                        <Button asChild className="h-10">
+                                            <Link href={register()}>
+                                                Create Account
+                                            </Link>
+                                        </Button>
+                                    )}
+                                </>
+                            )}
+                        </div>
+
+                        <Button
+                            type="button"
+                            variant="outline"
+                            className="h-11 gap-2 px-3 md:hidden"
+                            onClick={() => setMobileMenuOpen((prev) => !prev)}
+                            aria-expanded={mobileMenuOpen}
+                            aria-controls="mobile-nav"
+                        >
+                            {mobileMenuOpen ? (
+                                <X className="size-4" aria-hidden="true" />
+                            ) : (
+                                <Menu className="size-4" aria-hidden="true" />
+                            )}
+                            <span>Menu</span>
+                        </Button>
                     </div>
-                </nav>
-            </motion.header>
+                </div>
+
+                {mobileMenuOpen && (
+                    <nav
+                        id="mobile-nav"
+                        aria-label="Mobile"
+                        className="border-t border-border bg-background px-4 py-3 md:hidden"
+                    >
+                        <div className="flex flex-col gap-1">
+                            {navLinks.map((link) => (
+                                <a
+                                    key={link.href}
+                                    href={link.href}
+                                    onClick={() => setMobileMenuOpen(false)}
+                                    className="flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                >
+                                    {link.label}
+                                </a>
+                            ))}
+                        </div>
+                        <div className="mt-3 flex flex-col gap-2 border-t border-border pt-3">
+                            {isAuthenticated ? (
+                                <Button asChild className="h-11 w-full">
+                                    <Link href={dashboard()}>
+                                        Open Dashboard
+                                    </Link>
+                                </Button>
+                            ) : (
+                                <>
+                                    <Button
+                                        asChild
+                                        variant="outline"
+                                        className="h-11 w-full"
+                                    >
+                                        <Link href={login()}>Sign In</Link>
+                                    </Button>
+                                    {canRegister && (
+                                        <Button asChild className="h-11 w-full">
+                                            <Link href={register()}>
+                                                Create Account
+                                            </Link>
+                                        </Button>
+                                    )}
+                                </>
+                            )}
+                        </div>
+                    </nav>
+                )}
+            </header>
 
             <main>
-                <section className="relative overflow-hidden pt-32 pb-16 sm:pt-36 lg:pt-40 lg:pb-24">
-                    <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_15%_10%,rgba(16,185,129,0.16),transparent_32%),radial-gradient(circle_at_85%_0%,rgba(59,130,246,0.16),transparent_30%)]" />
-                    <div className="mx-auto grid max-w-7xl gap-12 px-6 lg:grid-cols-[1.02fr_0.98fr] lg:items-center">
-                        <motion.div
-                            variants={fadeUp}
-                            initial="hidden"
-                            animate="visible"
-                            transition={{ duration: 0.55, ease: 'easeOut' }}
-                        >
-                            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-white px-3 py-1.5 text-xs font-bold text-emerald-700 shadow-sm">
-                                <Sparkles className="size-3.5" />
-                                POS modern untuk operasional retail
-                            </div>
-                            <h1 className="mt-6 max-w-4xl font-heading text-5xl leading-[1.02] font-bold tracking-tight text-slate-950 sm:text-6xl lg:text-7xl">
-                                Sistem kasir yang membuat toko berjalan lebih
-                                rapi.
+                <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-20">
+                    <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+                        <div className="lg:col-span-6">
+                            <h1 className="text-balance font-heading text-3xl leading-tight font-bold tracking-tight text-foreground sm:text-5xl">
+                                Point of sale for fast counter checkout and
+                                kitchen handoff.
                             </h1>
-                            <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-600">
-                                Kelola transaksi, stok, pelanggan, dan laporan
-                                bisnis dalam satu aplikasi POS yang cepat,
-                                bersih, dan siap dipakai tim toko setiap hari.
+                            <p className="mt-4 max-w-xl text-base leading-7 text-pretty text-muted-foreground sm:text-lg">
+                                Manage cash and Midtrans QRIS/transfer orders,
+                                stock levels, role-based permissions, thermal
+                                receipts, and Excel sales reports from one
+                                operational workspace.
                             </p>
 
-                            <div className="mt-9 flex flex-wrap items-center gap-3">
-                                <Link
-                                    href={primaryHref}
-                                    className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-6 py-3.5 text-sm font-bold text-white shadow-xl shadow-emerald-500/20 transition hover:bg-emerald-600"
+                            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+                                {isAuthenticated ? (
+                                    <Button asChild className="h-11 px-5">
+                                        <Link href={dashboard()}>
+                                            Open Dashboard
+                                        </Link>
+                                    </Button>
+                                ) : (
+                                    <Button asChild className="h-11 px-5">
+                                        <Link href={login()}>
+                                            Sign In to POS
+                                        </Link>
+                                    </Button>
+                                )}
+                                <Button
+                                    asChild
+                                    variant="outline"
+                                    className="h-11 px-5"
                                 >
-                                    {auth.user
-                                        ? 'Buka Dashboard'
-                                        : 'Coba Sekarang'}
-                                    <ArrowRight className="size-4" />
-                                </Link>
-                                <Link
-                                    href={login()}
-                                    className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-6 py-3.5 text-sm font-bold text-slate-900 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"
-                                >
-                                    <Zap className="size-4 text-blue-500" />
-                                    Lihat Demo
-                                </Link>
+                                    <a href="#modules">Explore Modules</a>
+                                </Button>
                             </div>
+                        </div>
 
-                            <div className="mt-10 grid max-w-xl grid-cols-3 gap-3">
-                                {stats.map((stat, index) => (
-                                    <motion.div
-                                        key={stat.label}
-                                        variants={fadeUp}
-                                        initial="hidden"
-                                        animate="visible"
-                                        transition={{
-                                            duration: 0.45,
-                                            delay: 0.15 + index * 0.08,
-                                        }}
-                                        className="rounded-2xl border border-white bg-white/80 p-4 shadow-sm"
-                                    >
-                                        <div className="font-heading text-2xl font-bold text-slate-950">
-                                            {stat.value}
-                                        </div>
-                                        <p className="mt-1 text-xs leading-5 font-semibold text-slate-500">
-                                            {stat.label}
-                                        </p>
-                                    </motion.div>
-                                ))}
-                            </div>
-                        </motion.div>
-
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.96, y: 28 }}
-                            animate={{ opacity: 1, scale: 1, y: 0 }}
-                            transition={{ duration: 0.7, ease: 'easeOut' }}
-                            className="relative"
-                        >
-                            <div className="absolute -inset-4 -z-10 rounded-[2rem] bg-emerald-200/50 blur-3xl" />
-                            <div className="overflow-hidden rounded-[2rem] border border-white bg-white p-3 shadow-2xl shadow-slate-900/15">
+                        <div className="lg:col-span-6">
+                            <div className="surface-ring overflow-hidden rounded-xl border border-border bg-card p-2">
                                 <img
                                     src="/images/landing/hero-mockup.png"
-                                    alt="Dashboard aplikasi point of sale"
-                                    className="aspect-[1.18/1] w-full rounded-[1.5rem] object-cover object-left-top"
+                                    alt="Point of Sale dashboard preview"
+                                    className="aspect-[1.18/1] w-full rounded-lg object-cover object-left-top"
                                 />
                             </div>
-                            <motion.div
-                                initial={{ opacity: 0, x: -18, y: 18 }}
-                                animate={{ opacity: 1, x: 0, y: 0 }}
-                                transition={{ delay: 0.45, duration: 0.45 }}
-                                className="absolute -bottom-6 left-4 max-w-xs rounded-2xl border border-white bg-white/95 p-4 shadow-xl shadow-slate-900/12 backdrop-blur"
-                            >
-                                <div className="flex items-center gap-3">
-                                    <span className="flex size-10 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-                                        <CreditCard className="size-5" />
-                                    </span>
-                                    <div>
-                                        <p className="text-xs font-semibold text-slate-500">
-                                            Transaksi hari ini
-                                        </p>
-                                        <p className="font-heading text-xl font-bold text-slate-950">
-                                            Rp12.840.000
-                                        </p>
-                                    </div>
-                                </div>
-                            </motion.div>
-                        </motion.div>
+                        </div>
                     </div>
                 </section>
 
-                <section className="border-y border-slate-200/70 bg-white py-10">
-                    <div className="mx-auto flex max-w-7xl flex-col items-center gap-6 px-6 text-center md:flex-row md:justify-between md:text-left">
-                        <p className="max-w-xl text-sm font-semibold text-slate-500">
-                            Dirancang untuk toko retail, minimarket, coffee
-                            shop, dan bisnis multi-cabang yang butuh kontrol
-                            harian.
-                        </p>
-                        <img
-                            src="/images/landing/brand-logos.png"
-                            alt="Brand yang menggunakan POS"
-                            className="h-8 object-contain opacity-55 grayscale"
-                        />
-                    </div>
-                </section>
-
-                <section id="features" className="py-20 lg:py-28">
-                    <div className="mx-auto max-w-7xl px-6">
-                        <motion.div
-                            variants={fadeUp}
-                            initial="hidden"
-                            whileInView="visible"
-                            viewport={{ once: true, amount: 0.25 }}
-                            transition={{ duration: 0.5 }}
-                            className="max-w-3xl"
-                        >
-                            <p className="text-sm font-bold text-emerald-600">
-                                Fitur inti
-                            </p>
-                            <h2 className="mt-3 font-heading text-4xl font-bold tracking-tight text-slate-950 lg:text-5xl">
-                                Semua kebutuhan operasional toko dalam satu
-                                workspace.
+                <section
+                    id="modules"
+                    className="border-t border-border bg-muted/30 py-14 md:py-20"
+                >
+                    <div className="mx-auto max-w-6xl px-4 sm:px-6">
+                        <div className="max-w-2xl">
+                            <h2 className="text-balance font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                                Built around daily store operations
                             </h2>
-                        </motion.div>
+                            <p className="mt-2 text-sm leading-6 text-muted-foreground sm:text-base">
+                                Every module maps directly to counter checkout,
+                                order fulfillment, inventory, and reporting.
+                            </p>
+                        </div>
 
-                        <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-                            {features.map((feature, index) => {
-                                const Icon = feature.icon;
+                        <div className="surface-ring mt-8 grid overflow-hidden rounded-xl border border-border bg-card lg:grid-cols-12">
+                            <div className="flex flex-col justify-center p-6 sm:p-8 lg:col-span-5">
+                                <h3 className="font-heading text-xl font-semibold tracking-tight text-foreground">
+                                    Cashier POS &amp; Midtrans Checkout
+                                </h3>
+                                <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                                    Filter the active catalog by category,
+                                    price, or availability. Cart quantities stop
+                                    at available stock, tax calculates at 10%
+                                    VAT, cash orders compute change, transfer
+                                    orders open Midtrans Snap, and completed
+                                    orders print as thermal receipts.
+                                </p>
+                            </div>
+                            <div className="border-t border-border bg-muted/40 p-3 lg:col-span-7 lg:border-t-0 lg:border-l">
+                                <img
+                                    src="/images/landing/feature-analytics.png"
+                                    alt="Sales analytics and checkout view"
+                                    className="aspect-[1.2/1] w-full rounded-lg object-cover"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="mt-6 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+                            {secondaryModules.map((mod) => {
+                                const Icon = mod.icon;
 
                                 return (
-                                    <motion.div
-                                        key={feature.title}
-                                        variants={fadeUp}
-                                        initial="hidden"
-                                        whileInView="visible"
-                                        viewport={{ once: true, amount: 0.25 }}
-                                        transition={{
-                                            duration: 0.45,
-                                            delay: index * 0.06,
-                                        }}
-                                        whileHover={{ y: -8 }}
-                                        className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition-shadow hover:shadow-xl hover:shadow-slate-900/8"
+                                    <div
+                                        key={mod.title}
+                                        className="flex flex-col gap-3 p-5 sm:flex-row sm:items-start sm:gap-4 sm:p-6"
                                     >
-                                        <span className="flex size-12 items-center justify-center rounded-xl bg-slate-950 text-white">
-                                            <Icon className="size-5" />
-                                        </span>
-                                        <h3 className="mt-6 font-heading text-xl font-bold text-slate-950">
-                                            {feature.title}
-                                        </h3>
-                                        <p className="mt-3 text-sm leading-6 text-slate-600">
-                                            {feature.description}
-                                        </p>
-                                    </motion.div>
+                                        <div className="flex size-10 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-foreground">
+                                            <Icon
+                                                className="size-5"
+                                                aria-hidden="true"
+                                            />
+                                        </div>
+                                        <div className="min-w-0">
+                                            <h3 className="font-heading text-base font-semibold text-foreground">
+                                                {mod.title}
+                                            </h3>
+                                            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                                                {mod.description}
+                                            </p>
+                                        </div>
+                                    </div>
                                 );
                             })}
                         </div>
                     </div>
                 </section>
 
-                <section id="operations" className="bg-white py-20 lg:py-28">
-                    <div className="mx-auto grid max-w-7xl gap-12 px-6 lg:grid-cols-2 lg:items-center">
-                        <motion.div
-                            variants={fadeUp}
-                            initial="hidden"
-                            whileInView="visible"
-                            viewport={{ once: true, amount: 0.25 }}
-                            transition={{ duration: 0.5 }}
-                            className="overflow-hidden rounded-[2rem] border border-slate-200 bg-slate-950 p-3 shadow-2xl shadow-slate-900/15"
-                        >
-                            <img
-                                src="/images/landing/feature-analytics.png"
-                                alt="Analitik penjualan point of sale"
-                                className="aspect-[1.2/1] w-full rounded-[1.5rem] object-cover"
-                            />
-                        </motion.div>
-
-                        <div>
-                            <p className="text-sm font-bold text-blue-600">
-                                Alur kerja
-                            </p>
-                            <h2 className="mt-3 font-heading text-4xl font-bold tracking-tight text-slate-950 lg:text-5xl">
-                                Dari checkout sampai laporan tutup toko,
-                                semuanya tersambung.
+                <section
+                    id="workflow"
+                    className="border-t border-border py-14 md:py-20"
+                >
+                    <div className="mx-auto max-w-6xl px-4 sm:px-6">
+                        <div className="max-w-2xl">
+                            <h2 className="text-balance font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                                Clear order lifecycle from payment to table
                             </h2>
-                            <p className="mt-5 text-base leading-8 text-slate-600">
-                                Aplikasi ini membantu owner melihat kondisi
-                                bisnis, sementara kasir tetap mendapat layar
-                                kerja yang cepat dan mudah dipahami.
+                            <p className="mt-2 text-sm leading-6 text-muted-foreground sm:text-base">
+                                Stock is reserved on order creation and restored
+                                automatically if a pending order is cancelled or
+                                expires.
                             </p>
-                            <div className="mt-8 space-y-3">
-                                {operations.map((item) => (
-                                    <div
-                                        key={item}
-                                        className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 p-4"
-                                    >
-                                        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-500 text-white">
-                                            <Check className="size-4" />
-                                        </span>
-                                        <span className="text-sm font-semibold text-slate-700">
-                                            {item}
-                                        </span>
-                                    </div>
-                                ))}
-                            </div>
                         </div>
+
+                        <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                            {orderLifecycle.map((step, index) => (
+                                <li
+                                    key={step.status}
+                                    className="rounded-xl border border-border bg-card p-5"
+                                >
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                                            0{index + 1}
+                                        </span>
+                                        <Badge
+                                            className={`font-mono text-xs uppercase ${getOrderStatusBadgeClass(step.status)}`}
+                                        >
+                                            {step.label}
+                                        </Badge>
+                                    </div>
+                                    <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                                        {step.description}
+                                    </p>
+                                </li>
+                            ))}
+                        </ol>
                     </div>
                 </section>
 
-                <section id="pricing" className="py-20 lg:py-28">
-                    <div className="mx-auto max-w-7xl px-6">
-                        <div className="mx-auto max-w-2xl text-center">
-                            <p className="text-sm font-bold text-emerald-600">
-                                Paket fleksibel
-                            </p>
-                            <h2 className="mt-3 font-heading text-4xl font-bold tracking-tight text-slate-950 lg:text-5xl">
-                                Mulai dari operasional sederhana sampai source
-                                code penuh.
+                <section
+                    id="roles"
+                    className="border-t border-border bg-muted/30 py-14 md:py-20"
+                >
+                    <div className="mx-auto max-w-6xl px-4 sm:px-6">
+                        <div className="max-w-2xl">
+                            <h2 className="text-balance font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                                Role-based access for your team
                             </h2>
+                            <p className="mt-2 text-sm leading-6 text-muted-foreground sm:text-base">
+                                Powered by Spatie Laravel Permission with
+                                route-level checks and sidebar filtering.
+                            </p>
                         </div>
 
-                        <div className="mt-12 grid gap-5 lg:grid-cols-3">
-                            {plans.map((plan, index) => (
-                                <motion.div
-                                    key={plan.name}
-                                    variants={fadeUp}
-                                    initial="hidden"
-                                    whileInView="visible"
-                                    viewport={{ once: true, amount: 0.2 }}
-                                    transition={{
-                                        duration: 0.45,
-                                        delay: index * 0.07,
-                                    }}
-                                    className={
-                                        plan.highlighted
-                                            ? 'relative rounded-2xl bg-slate-950 p-7 text-white shadow-2xl shadow-slate-900/20'
-                                            : 'rounded-2xl border border-slate-200 bg-white p-7 shadow-sm'
-                                    }
+                        <div className="mt-8 grid gap-4 sm:grid-cols-2">
+                            {roleDefinitions.map((role) => (
+                                <div
+                                    key={role.name}
+                                    className="rounded-xl border border-border bg-card p-5"
                                 >
-                                    {plan.highlighted && (
-                                        <span className="absolute top-6 right-6 rounded-full bg-emerald-500 px-3 py-1 text-xs font-bold text-white">
-                                            Populer
-                                        </span>
-                                    )}
-                                    <h3 className="font-heading text-xl font-bold">
-                                        {plan.name}
+                                    <h3 className="font-heading text-base font-semibold text-foreground">
+                                        {role.name}
                                     </h3>
-                                    <p
-                                        className={
-                                            plan.highlighted
-                                                ? 'mt-3 text-sm leading-6 text-slate-300'
-                                                : 'mt-3 text-sm leading-6 text-slate-600'
-                                        }
-                                    >
-                                        {plan.description}
+                                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                                        {role.summary}
                                     </p>
-                                    <div className="mt-7 flex items-end gap-1">
-                                        <span className="font-heading text-4xl font-bold">
-                                            {plan.price}
-                                        </span>
-                                        <span
-                                            className={
-                                                plan.highlighted
-                                                    ? 'pb-1 text-sm text-slate-400'
-                                                    : 'pb-1 text-sm text-slate-500'
-                                            }
-                                        >
-                                            {plan.suffix}
-                                        </span>
-                                    </div>
-                                    <ul className="mt-8 space-y-3">
-                                        {plan.features.map((feature) => (
-                                            <li
-                                                key={feature}
-                                                className="flex items-center gap-3 text-sm font-semibold"
-                                            >
-                                                <Check className="size-4 text-emerald-500" />
-                                                {feature}
-                                            </li>
-                                        ))}
-                                    </ul>
-                                    <Link
-                                        href={primaryHref}
-                                        className={
-                                            plan.highlighted
-                                                ? 'mt-8 inline-flex w-full items-center justify-center rounded-full bg-emerald-500 px-5 py-3 text-sm font-bold text-white transition hover:bg-emerald-600'
-                                                : 'mt-8 inline-flex w-full items-center justify-center rounded-full border border-slate-200 bg-white px-5 py-3 text-sm font-bold text-slate-950 transition hover:bg-slate-50'
-                                        }
-                                    >
-                                        Pilih Paket
-                                    </Link>
-                                </motion.div>
+                                </div>
                             ))}
                         </div>
                     </div>
                 </section>
 
-                <section id="security" className="bg-white py-20">
-                    <div className="mx-auto grid max-w-7xl gap-6 px-6 lg:grid-cols-[0.85fr_1.15fr] lg:items-stretch">
-                        <div className="rounded-2xl bg-slate-950 p-8 text-white">
-                            <ShieldCheck className="size-10 text-emerald-400" />
-                            <h2 className="mt-6 font-heading text-3xl font-bold tracking-tight">
-                                Dibuat untuk data transaksi yang sensitif.
+                <section className="border-t border-border py-14 md:py-20">
+                    <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 sm:px-6 md:flex-row md:items-center">
+                        <div>
+                            <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground">
+                                Ready to open the register?
                             </h2>
-                            <p className="mt-4 text-sm leading-7 text-slate-300">
-                                Struktur akses, aktivitas pengguna, dan data
-                                operasional disiapkan agar bisnis lebih mudah
-                                diaudit dan dikendalikan.
+                            <p className="mt-1 text-sm text-muted-foreground">
+                                Sign in to start processing orders or inspect
+                                today&apos;s sales report.
                             </p>
                         </div>
-                        <div className="grid gap-5 md:grid-cols-3">
-                            {[
-                                {
-                                    icon: LockKeyhole,
-                                    title: 'Role Access',
-                                    text: 'Pisahkan akses owner, admin, dan kasir.',
-                                },
-                                {
-                                    icon: Building2,
-                                    title: 'Multi Outlet',
-                                    text: 'Pantau beberapa cabang dari satu dashboard.',
-                                },
-                                {
-                                    icon: CreditCard,
-                                    title: 'Audit Transaksi',
-                                    text: 'Riwayat penjualan tersimpan dan mudah dilacak.',
-                                },
-                            ].map((item) => {
-                                const Icon = item.icon;
-
-                                return (
-                                    <div
-                                        key={item.title}
-                                        className="rounded-2xl border border-slate-200 bg-slate-50 p-6"
-                                    >
-                                        <Icon className="size-8 text-blue-600" />
-                                        <h3 className="mt-5 font-heading text-lg font-bold text-slate-950">
-                                            {item.title}
-                                        </h3>
-                                        <p className="mt-2 text-sm leading-6 text-slate-600">
-                                            {item.text}
-                                        </p>
-                                    </div>
-                                );
-                            })}
+                        <div className="flex flex-wrap gap-3">
+                            {isAuthenticated ? (
+                                <Button asChild className="h-11 px-5">
+                                    <Link href={dashboard()}>
+                                        Open Cashier Dashboard
+                                    </Link>
+                                </Button>
+                            ) : (
+                                <>
+                                    <Button asChild className="h-11 px-5">
+                                        <Link href={login()}>
+                                            Sign In to POS
+                                        </Link>
+                                    </Button>
+                                    {canRegister && (
+                                        <Button
+                                            asChild
+                                            variant="outline"
+                                            className="h-11 px-5"
+                                        >
+                                            <Link href={register()}>
+                                                Create Account
+                                            </Link>
+                                        </Button>
+                                    )}
+                                </>
+                            )}
                         </div>
                     </div>
-                </section>
-
-                <section className="px-6 py-20">
-                    <motion.div
-                        variants={fadeUp}
-                        initial="hidden"
-                        whileInView="visible"
-                        viewport={{ once: true, amount: 0.3 }}
-                        transition={{ duration: 0.5 }}
-                        className="mx-auto max-w-7xl overflow-hidden rounded-[2rem] bg-slate-950 px-6 py-14 text-center text-white shadow-2xl shadow-slate-900/20 sm:px-10"
-                    >
-                        <h2 className="mx-auto max-w-3xl font-heading text-4xl font-bold tracking-tight lg:text-5xl">
-                            Siapkan sistem kasir yang lebih cepat untuk tim toko
-                            Anda.
-                        </h2>
-                        <p className="mx-auto mt-5 max-w-2xl text-base leading-8 text-slate-300">
-                            Jalankan demo, cek alur transaksi, lalu sesuaikan
-                            aplikasi dengan kebutuhan bisnis Anda.
-                        </p>
-                        <div className="mt-8 flex flex-wrap justify-center gap-3">
-                            <Link
-                                href={primaryHref}
-                                className="inline-flex items-center gap-2 rounded-full bg-emerald-500 px-6 py-3.5 text-sm font-bold text-white transition hover:bg-emerald-600"
-                            >
-                                Mulai Sekarang
-                                <ArrowRight className="size-4" />
-                            </Link>
-                            <Link
-                                href={login()}
-                                className="inline-flex items-center gap-2 rounded-full bg-white px-6 py-3.5 text-sm font-bold text-slate-950 transition hover:bg-slate-100"
-                            >
-                                Demo App
-                            </Link>
-                        </div>
-                    </motion.div>
                 </section>
             </main>
 
-            <footer className="border-t border-slate-200 bg-white py-10">
-                <div className="mx-auto flex max-w-7xl flex-col gap-4 px-6 text-sm text-slate-500 md:flex-row md:items-center md:justify-between">
-                    <div className="flex items-center gap-3">
-                        <span className="flex size-9 items-center justify-center rounded-full bg-slate-950 text-white">
-                            <Store className="size-4" />
+            <footer className="border-t border-border bg-background py-8">
+                <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 text-sm text-muted-foreground sm:px-6 md:flex-row md:items-center md:justify-between">
+                    <div className="flex items-center gap-2 font-medium text-foreground">
+                        <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
+                            <AppLogoIcon className="size-3.5 fill-current" />
                         </span>
-                        <span className="font-heading font-bold text-slate-950">
-                            {appName}
-                        </span>
+                        <span translate="no">{appName}</span>
                     </div>
-                    <p>
-                        Copyright 2026 {appName}. Sistem POS untuk operasional
-                        toko modern.
-                    </p>
+                    <div className="flex flex-wrap items-center gap-5">
+                        <a
+                            href="#modules"
+                            className="transition-colors hover:text-foreground"
+                        >
+                            Modules
+                        </a>
+                        <a
+                            href="#workflow"
+                            className="transition-colors hover:text-foreground"
+                        >
+                            Order Flow
+                        </a>
+                        <a
+                            href="#roles"
+                            className="transition-colors hover:text-foreground"
+                        >
+                            Roles
+                        </a>
+                        <Link
+                            href={login()}
+                            className="transition-colors hover:text-foreground"
+                        >
+                            Sign In
+                        </Link>
+                    </div>
                 </div>
             </footer>
         </div>

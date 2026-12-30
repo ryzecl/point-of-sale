@@ -1,18 +1,15 @@
 import { Link } from '@inertiajs/react';
 import {
-    BookOpen,
+    ChartLine,
     ClipboardPen,
-    FolderGit2,
     LayoutGrid,
     NotepadText,
+    ShieldUser,
     ShoppingCart,
     Tags,
-    ShieldUser,
     Users,
-    ChartLine,
 } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
-import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
 import {
@@ -24,7 +21,7 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { usePermission } from '@/hooks/usePermission';
+import { usePermission } from '@/hooks/use-permission';
 import { dashboard } from '@/routes';
 import type { NavItem } from '@/types';
 
@@ -79,19 +76,6 @@ const mainNavItems: NavItem[] = [
     },
 ];
 
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/laravel/react-starter-kit',
-        icon: FolderGit2,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#react',
-        icon: BookOpen,
-    },
-];
-
 export function AppSidebar() {
     const { hasRole, hasAnyPermission } = usePermission();
 
@@ -100,8 +84,12 @@ export function AppSidebar() {
             return true;
         }
 
-        const roleMatch = item.roles ? item.roles.some((role) => hasRole(role)) : false;
-        const permissionMatch = item.permissions ? hasAnyPermission(item.permissions) : false;
+        const roleMatch = item.roles
+            ? item.roles.some((role) => hasRole(role))
+            : false;
+        const permissionMatch = item.permissions
+            ? hasAnyPermission(item.permissions)
+            : false;
 
         return roleMatch || permissionMatch;
     });
@@ -125,7 +113,6 @@ export function AppSidebar() {
             </SidebarContent>
 
             <SidebarFooter>
-                <NavFooter items={footerNavItems} className="mt-auto" />
                 <NavUser />
             </SidebarFooter>
         </Sidebar>

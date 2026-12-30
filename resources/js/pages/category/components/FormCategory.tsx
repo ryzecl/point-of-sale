@@ -1,6 +1,6 @@
 import { useForm } from '@inertiajs/react';
 import { EditIcon, Plus } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -44,7 +44,6 @@ const FormCategory = ({ category }: FormCategoryProps) => {
     const handleOpenChange = (isOpen: boolean) => {
         setOpen(isOpen);
 
-        // Jika dialog ditutup, hapus semua error dan reset field ke awal
         if (!isOpen) {
             clearErrors();
             reset();
@@ -55,15 +54,13 @@ const FormCategory = ({ category }: FormCategoryProps) => {
         e.preventDefault();
 
         if (isEdit) {
-            // Mode Edit → PUT /categories/{id}
             put(`/categories/${category.id}`, {
                 onSuccess: () => {
                     reset();
-                    setOpen(false); // tutup dialog setelah berhasil
+                    setOpen(false);
                 },
             });
         } else {
-            // Mode Add → POST /categories
             post('/categories', {
                 onSuccess: () => {
                     reset();
@@ -77,10 +74,17 @@ const FormCategory = ({ category }: FormCategoryProps) => {
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogTrigger asChild>
                 <Button
-                    onClick={() => setOpen(true)}
+                    type="button"
                     variant={isEdit ? 'ghost' : 'default'}
                     size={isEdit ? 'icon' : 'default'}
-                    className={isEdit ? 'h-8 w-8 hover:text-primary' : ''}
+                    aria-label={
+                        isEdit ? `Edit category ${category.cat_name}` : undefined
+                    }
+                    className={
+                        isEdit
+                            ? 'h-10 w-10 hover:text-primary sm:h-8 sm:w-8'
+                            : 'min-h-10'
+                    }
                 >
                     {isEdit ? (
                         <EditIcon className="h-4 w-4" />
@@ -94,15 +98,17 @@ const FormCategory = ({ category }: FormCategoryProps) => {
             <DialogContent className="sm:max-w-sm">
                 <form onSubmit={handleSubmit}>
                     <DialogHeader>
-                        <DialogTitle>Form Category</DialogTitle>
+                        <DialogTitle>
+                            {isEdit ? 'Edit Category' : 'Add Category'}
+                        </DialogTitle>
                         <DialogDescription>
-                            Add category for your company here. Click save when
+                            Add a category for your menu items. Click save when
                             you&apos;re done.
                         </DialogDescription>
                     </DialogHeader>
                     <FieldGroup>
                         <Field>
-                            <Label htmlFor="name-1" required>
+                            <Label htmlFor="cat_name" required>
                                 Category Name
                             </Label>
                             <Input
@@ -117,21 +123,23 @@ const FormCategory = ({ category }: FormCategoryProps) => {
                             <InputError message={errors.cat_name} />
                         </Field>
                         <Field>
-                            <Label htmlFor="username-1">Description</Label>
+                            <Label htmlFor="description">Description</Label>
                             <Input
                                 id="description"
                                 value={data.description}
                                 onChange={(e) =>
                                     setData('description', e.target.value)
                                 }
-                                placeholder="Deskripsi category..."
+                                placeholder="Category description..."
                             />
                             <InputError message={errors.description} />
                         </Field>
                     </FieldGroup>
                     <DialogFooter>
                         <DialogClose asChild>
-                            <Button variant="outline">Cancel</Button>
+                            <Button variant="outline" type="button">
+                                Cancel
+                            </Button>
                         </DialogClose>
                         <Button disabled={processing} type="submit">
                             {processing ? 'Saving...' : 'Save'}

@@ -24,23 +24,39 @@ interface OrderItem {
     };
 }
 
+interface PaginationLink {
+    url: string | null;
+    label: string;
+    active: boolean;
+}
+
 interface PaginatedData {
     data: OrderItem[];
-    links: any[];
-    current_page: number;
+    meta: {
+        current_page: number;
+        last_page: number;
+        links: PaginationLink[];
+    };
 }
 
 interface ReportDataTableProps {
     orders: PaginatedData;
 }
 
+function formatPaginationLabel(label: string): string {
+    return label
+        .replace(/&laquo;/g, '«')
+        .replace(/&raquo;/g, '»')
+        .trim();
+}
+
 export default function ReportDataTable({ orders }: ReportDataTableProps) {
     return (
-        <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
             <Table>
                 <TableHeader>
                     <TableRow className="bg-muted/50">
-                        <TableHead className="w-[150px]">Order Code</TableHead>
+                        <TableHead className="w-[160px]">Order Code</TableHead>
                         <TableHead>Date</TableHead>
                         <TableHead>Customer</TableHead>
                         <TableHead>Cashier</TableHead>
@@ -52,22 +68,26 @@ export default function ReportDataTable({ orders }: ReportDataTableProps) {
                 <TableBody>
                     {orders.data.length === 0 ? (
                         <TableRow>
-                            <TableCell colSpan={7} className="h-24 text-center">
-                                No records found.
+                            <TableCell
+                                colSpan={7}
+                                className="h-28 text-center text-muted-foreground"
+                            >
+                                No paid transactions found for this date range
+                                or payment method. Try widening the date filter.
                             </TableCell>
                         </TableRow>
                     ) : (
                         orders.data.map((order) => (
                             <TableRow key={order.id}>
-                                <TableCell className="font-medium">
+                                <TableCell className="font-mono text-xs font-medium">
                                     <Link
                                         href={`/orders/${order.id}`}
-                                        className="text-blue-600 hover:underline"
+                                        className="text-primary underline-offset-4 hover:underline"
                                     >
                                         {order.order_code}
                                     </Link>
                                 </TableCell>
-                                <TableCell>
+                                <TableCell className="tabular-nums">
                                     {format(
                                         new Date(order.created_at),
                                         'dd MMM yyyy HH:mm',
@@ -85,12 +105,12 @@ export default function ReportDataTable({ orders }: ReportDataTableProps) {
                                         {order.payment_method}
                                     </Badge>
                                 </TableCell>
-                                <TableCell className="text-right text-red-500">
+                                <TableCell className="text-right text-red-700 tabular-nums dark:text-red-400">
                                     {order.discount > 0
                                         ? `-${formatCurrency(order.discount)}`
                                         : '-'}
                                 </TableCell>
-                                <TableCell className="text-right font-bold">
+                                <TableCell className="text-right font-bold tabular-nums">
                                     {formatCurrency(order.grand_total)}
                                 </TableCell>
                             </TableRow>
@@ -99,21 +119,24 @@ export default function ReportDataTable({ orders }: ReportDataTableProps) {
                 </TableBody>
             </Table>
 
-            {/* Simple Pagination Info */}
-            <div className="flex items-center justify-between border-t px-4 py-4 text-sm text-muted-foreground">
-                <div>Showing page {orders.current_page}</div>
-                <div className="flex gap-2">
-                    {orders.links.map((link, idx) => (
+            <div className="flex flex-col gap-3 border-t border-border px-4 py-4 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
+                <div className="tabular-nums">
+                    Showing page {orders.meta.current_page} of{' '}
+                    {orders.meta.last_page}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                    {orders.meta.links.map((link, idx) => (
                         <Link
                             key={idx}
                             href={link.url || '#'}
-                            className={`rounded-md border px-3 py-1 ${
+                            className={`inline-flex min-h-9 items-center rounded-md border px-3 py-1 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
                                 link.active
-                                    ? 'bg-primary text-primary-foreground'
-                                    : 'bg-background hover:bg-muted'
-                            } ${!link.url ? 'cursor-not-allowed opacity-50' : ''}`}
-                            dangerouslySetInnerHTML={{ __html: link.label }}
-                        />
+                                    ? 'border-primary bg-primary text-primary-foreground'
+                                    : 'border-border bg-background hover:bg-muted'
+                            } ${!link.url ? 'pointer-events-none opacity-50' : ''}`}
+                        >
+                            {formatPaginationLabel(link.label)}
+                        </Link>
                     ))}
                 </div>
             </div>

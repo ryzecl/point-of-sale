@@ -2,26 +2,45 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Item extends Model
 {
     use HasFactory, SoftDeletes;
 
-    protected $fillable = ['name', 'description', 'price', 'stock', 'min_stock', 'category_id', 'img', 'is_active'];
-
-    protected $casts = [
-        'is_active' => 'boolean',
+    protected $fillable = [
+        'name',
+        'description',
+        'price',
+        'stock',
+        'min_stock',
+        'category_id',
+        'img',
+        'is_active',
     ];
 
-    public function setNameAttribute($value)
+    protected function casts(): array
     {
-        $this->attributes['name'] = strtolower($value);
+        return [
+            'price' => 'decimal:2',
+            'stock' => 'integer',
+            'min_stock' => 'integer',
+            'is_active' => 'boolean',
+        ];
     }
 
-    public function category()
+    protected function name(): Attribute
+    {
+        return Attribute::make(
+            set: fn (string $value) => strtolower($value),
+        );
+    }
+
+    public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
     }

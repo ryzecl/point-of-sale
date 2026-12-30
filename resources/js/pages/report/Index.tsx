@@ -1,4 +1,4 @@
-import { router, Head } from '@inertiajs/react';
+import { Head, router } from '@inertiajs/react';
 import { Download, FileText } from 'lucide-react';
 import ReportDataTable from './components/ReportDataTable';
 import ReportFilter from './components/ReportFilter';
@@ -8,7 +8,7 @@ interface Props {
     filters: {
         start_date: string;
         end_date: string;
-        payment_method: string;
+        payment_method: string | null;
     };
     summary: {
         totalRevenue: number;
@@ -28,7 +28,21 @@ export default function Index({ filters, summary, orders }: Props) {
         });
     };
 
-    console.log('current filters: ', filters);
+    const normalizedFilters = {
+        start_date: filters.start_date || '',
+        end_date: filters.end_date || '',
+        payment_method: filters.payment_method || '',
+    };
+
+    const exportParams = new URLSearchParams();
+
+    Object.entries(normalizedFilters).forEach(([key, value]) => {
+        if (value) {
+            exportParams.set(key, value);
+        }
+    });
+
+    const filterKey = `${normalizedFilters.start_date}|${normalizedFilters.end_date}|${normalizedFilters.payment_method}`;
 
     return (
         <>
@@ -51,14 +65,18 @@ export default function Index({ filters, summary, orders }: Props) {
                     </div>
 
                     <a
-                        href={`/reports/export-sales?${new URLSearchParams(filters as any).toString()}&t${new Date().getTime()}`}
+                        href={`/reports/export-sales?${exportParams.toString()}`}
                         className="inline-flex items-center gap-2 rounded-md border border-input bg-background px-4 py-2 text-sm font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground"
                     >
                         <Download className="size-4" /> Export to Excel
                     </a>
                 </div>
 
-                <ReportFilter params={filters} onChange={applyFilters} />
+                <ReportFilter
+                    key={filterKey}
+                    params={normalizedFilters}
+                    onChange={applyFilters}
+                />
 
                 <SummaryCards summary={summary} />
 

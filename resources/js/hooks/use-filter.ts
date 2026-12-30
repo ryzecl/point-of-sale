@@ -8,13 +8,9 @@ interface UseFilterOptions {
 }
 
 export function useFilter({ routeName, initialFilters }: UseFilterOptions) {
-    // 1. Local state untuk pencarian agar input terasa "enteng" (responsive)
     const [search, setSearch] = useState(initialFilters.search || '');
-
-    // 2. Gunakan debounce pada nilai pencarian
     const debouncedSearch = useDebounce(search, 500);
 
-    // 3. Fungsi utama untuk mengirim request ke server
     const applyFilters = useCallback(
         (newFilters: Record<string, any>) => {
             router.get(
@@ -26,14 +22,12 @@ export function useFilter({ routeName, initialFilters }: UseFilterOptions) {
         [routeName, initialFilters],
     );
 
-    // 4. Effect untuk memicu pencarian saat debouncedSearch berubah
     useEffect(() => {
         if (debouncedSearch !== (initialFilters.search || '')) {
             applyFilters({ search: debouncedSearch });
         }
     }, [debouncedSearch, applyFilters, initialFilters.search]);
 
-    // 5. Fungsi untuk reset semua filter
     const handleReset = () => {
         setSearch('');
         router.get(routeName, {}, { replace: true });

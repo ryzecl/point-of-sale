@@ -2,45 +2,32 @@
 
 namespace App\Http\Controllers;
 
-use App\Enums\OrderStatus;
 use App\Http\Resources\OrderResource;
 use App\Models\Order;
 use App\Services\OrderService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
 class OrderController extends Controller
 {
-    protected OrderService $orderService;
-
-    public function __construct(OrderService $orderService)
-    {
-        $this->orderService = $orderService;
-    }
+    public function __construct(
+        private readonly OrderService $orderService
+    ) {}
 
     public function index(Request $request)
     {
         $perPage = $request->integer('perPage', 25);
-        $query = Order::with(['user', 'orderItems.item']);
+        $filters = $request->only(['search', 'status', 'perPage', 'date', 'date_from', 'date_to', 'payment_method']);
 
-        // Search by Order Code
-        $query = $this->orderService->applyFilters($query, $request->all());
-
-        $stats = [
-            'totalOrderStats' => Order::count(),
-            'total' => (clone $query)->count(),
-            'pending' => (clone $query)->where('status', 'pending')->count(),
-            'settlement' => (clone $query)->where('status', 'settlement')->count(),
-            'cooked' => (clone $query)->where('status', 'cooked')->count(),
-            'served' => (clone $query)->where('status', 'served')->count(),
-            'cancel' => (clone $query)->whereIn('status', ['expire', 'cancel'])->count(),
-        ];
+        $query = $this->orderService->applyFilters(Order::with(['user', 'orderItems.item']), $filters);
+        $stats = $this->orderService->getOrderStats($query);
 
         return Inertia::render('order/Index', [
-            'orders' => OrderResource::collection($query->latestDeterministic()->paginate((int) $perPage)->withQueryString()),
+            'orders' => OrderResource::collection($query->latestDeterministic()->paginate($perPage)->withQueryString()),
             'stats' => $stats,
-            'filters' => $request->only(['search', 'status', 'perPage', 'date', 'date_from', 'date_to', 'payment_method']),
+            'filters' => $filters,
         ]);
     }
 
@@ -53,44 +40,24 @@ class OrderController extends Controller
 
     public function updateStatus(Order $order)
     {
-        $this->orderService->updateStatus($order, Auth::user());
+        if (! $this->orderService->updateStatus($order, Auth::user())) {
+            return back()->with('error', 'You are not allowed to perform this status transition.');
+        }
 
-        return back()->with('success', 'Order status updated successfully');
+        return back()->with('success', 'Order status updated successfully.');
     }
 
     public function cancel(Order $order)
     {
-        if (!$this->orderService->cancelOrder($order)) {
-            return back()->with('error', 'Only pending orders can be cancelled');
+        if (! $this->orderService->cancelOrder($order)) {
+            return back()->with('error', 'Only pending orders can be cancelled.');
         }
 
-        return back()->with('success', 'Order cancelled successfully');
+        return back()->with('success', 'Order cancelled successfully.');
     }
 
-    public function receipt(Order $order)
+    public function receipt(Order $order): JsonResponse
     {
-        $order->load(['user', 'orderItems.item']);
-
-        return response()->json([
-            'orderCode'     => $order->order_code,
-            'grandTotal'    => (float) $order->grand_total,
-            'subtotal'      => (float) $order->subtotal,
-            'tax'           => (float) $order->tax,
-            'discount'      => (float) $order->discount,
-            'customerName'  => $order->customer_name,
-            'cashierName'   => $order->user->name ?? 'System',
-            'tableNumber'   => $order->table_number,
-            'paymentMethod' => $order->payment_method,
-            'paymentAmount' => (float) $order->payment_amount,
-            'changeAmount'  => (float) $order->change_amount,
-            'note'          => $order->note,
-            'createdAt'     => $order->created_at->toISOString(),
-            'items'         => $order->orderItems->map(fn($oi) => [
-                'name'     => $oi->item->name ?? 'Unknown',
-                'quantity' => $oi->quantity,
-                'price'    => (float) $oi->price,
-                'total'    => (float) $oi->total_price,
-            ])->toArray(),
-        ]);
+        return response()->json($this->orderService->formatReceiptPayload($order));
     }
 }

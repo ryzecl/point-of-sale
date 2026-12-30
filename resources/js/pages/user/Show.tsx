@@ -26,7 +26,6 @@ interface ShowProps {
 export default function Show({ user }: ShowProps) {
     const userData = user.data;
 
-    // Fallbacks if undefined
     const name = userData.name || 'Unknown User';
     const initials = name
         .split(' ')
@@ -35,7 +34,6 @@ export default function Show({ user }: ShowProps) {
         .join('')
         .toUpperCase();
 
-    // Format dates if available, fallback to '-'
     const createdAt = userData.created_at
         ? new Date(userData.created_at).toLocaleDateString('en-US', {
               year: 'numeric',
@@ -82,7 +80,6 @@ export default function Show({ user }: ShowProps) {
                 </div>
 
                 <div className="grid items-start gap-6 md:grid-cols-3">
-                    {/* Profile Summary Card */}
                     <Card className="relative h-full overflow-hidden border-none bg-gradient-to-b from-primary/10 via-background to-background shadow-md md:col-span-1">
                         <div className="absolute top-0 left-0 h-24 w-full bg-primary/20"></div>
                         <CardContent className="relative z-10 flex flex-col items-center p-6 pt-12 text-center">
@@ -107,7 +104,6 @@ export default function Show({ user }: ShowProps) {
                         </CardContent>
                     </Card>
 
-                    {/* Detailed Information Card */}
                     <Card className="h-full border shadow-sm md:col-span-2">
                         <CardHeader className="border-b bg-muted/20 pb-5">
                             <CardTitle className="flex items-center gap-2 text-lg">

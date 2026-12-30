@@ -8,17 +8,12 @@ use Illuminate\Validation\Rule;
 
 class RoleStoreRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
     /**
-     * Get the validation rules that apply to the request.
-     *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
@@ -28,7 +23,7 @@ class RoleStoreRequest extends FormRequest
                 'required',
                 'string',
                 'max:255',
-                Rule::unique('roles', 'name')->ignore($this->route('role_id'))
+                Rule::unique('roles', 'name')->ignore($this->route('role')),
             ],
             'permissions' => 'nullable|array',
             'permissions.*' => 'string|exists:permissions,name',

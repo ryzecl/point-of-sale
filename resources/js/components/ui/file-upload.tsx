@@ -1,8 +1,8 @@
-import * as React from "react"
-import { useRef, useState, useEffect } from 'react'
-import { ImagePlus, X, UploadCloud, RefreshCw, ImageIcon } from 'lucide-react'
-import { cn } from '@/lib/utils'
-import { Button } from './button'
+import { RefreshCw, UploadCloud, X } from 'lucide-react';
+import * as React from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { cn } from '@/lib/utils';
+import { Button } from './button';
 
 interface FileUploadProps {
     value?: File | string | null;
@@ -21,56 +21,69 @@ export function FileUpload({
     accept = 'image/*',
     id,
 }: FileUploadProps) {
-    const [preview, setPreview] = useState<string | null>(null)
-    const [isDragging, setIsDragging] = useState(false)
-    const fileInputRef = useRef<HTMLInputElement>(null)
+    const [preview, setPreview] = useState<string | null>(null);
+    const [isDragging, setIsDragging] = useState(false);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
         if (!value) {
-            setPreview(null)
-            return
+            setPreview(null);
+            return;
         }
 
         if (typeof value === 'string') {
-            setPreview(value)
+            setPreview(value);
         } else if (value instanceof File) {
-            const objectUrl = URL.createObjectURL(value)
-            setPreview(objectUrl)
-            return () => URL.revokeObjectURL(objectUrl)
+            const objectUrl = URL.createObjectURL(value);
+            setPreview(objectUrl);
+            return () => URL.revokeObjectURL(objectUrl);
         }
-    }, [value])
+    }, [value]);
 
     const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0] || null
-        if (onChange) onChange(file)
+        const file = e.target.files?.[0] || null;
+        if (onChange) {
+            onChange(file);
+        }
     };
 
     const handleDragOver = (e: React.DragEvent) => {
-        e.preventDefault()
-        setIsDragging(true)
+        e.preventDefault();
+        setIsDragging(true);
     };
 
     const handleDragLeave = () => {
-        setIsDragging(false)
+        setIsDragging(false);
     };
 
     const handleDrop = (e: React.DragEvent) => {
-        e.preventDefault()
-        setIsDragging(false)
-        const file = e.dataTransfer.files?.[0] || null
-        if (onChange) onChange(file)
+        e.preventDefault();
+        setIsDragging(false);
+        const file = e.dataTransfer.files?.[0] || null;
+        if (onChange) {
+            onChange(file);
+        }
     };
 
     const triggerFileInput = () => {
-        fileInputRef.current?.click()
+        fileInputRef.current?.click();
+    };
+
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            triggerFileInput();
+        }
     };
 
     return (
-        <div 
+        <div
             className={cn(
-                "relative group w-full min-h-[160px] rounded-xl border-2 border-dashed transition-all duration-300 ease-in-out flex flex-col items-center justify-center overflow-hidden bg-muted/30 hover:bg-muted/50",
-                isDragging ? "border-primary bg-primary/5 shadow-inner" : "border-muted-foreground/20",
-                className
+                'group relative flex min-h-[160px] w-full flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed bg-muted/30 transition-colors hover:bg-muted/50',
+                isDragging
+                    ? 'border-primary bg-primary/5'
+                    : 'border-muted-foreground/30',
+                className,
             )}
             onDragOver={handleDragOver}
             onDragLeave={handleDragLeave}
@@ -86,57 +99,70 @@ export function FileUpload({
             />
 
             {preview ? (
-                <div className="absolute inset-0 w-full h-full animate-in fade-in zoom-in duration-500">
-                    <img 
-                        src={preview} 
-                        alt="Preview" 
-                        className="w-full h-full object-contain bg-background/50 backdrop-blur-sm"
+                <div className="absolute inset-0 h-full w-full">
+                    <img
+                        src={preview}
+                        alt="Uploaded product preview"
+                        className="h-full w-full bg-background object-contain"
                     />
-                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center gap-3">
-                        <Button 
+                    <div className="absolute inset-0 flex items-center justify-center gap-3 bg-zinc-950/60 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">
+                        <Button
                             type="button"
-                            variant="secondary" 
+                            variant="secondary"
                             size="sm"
                             onClick={triggerFileInput}
-                            className="h-10 px-4 gap-2 backdrop-blur-md bg-white/20 hover:bg-white/30 text-white border-white/20"
+                            className="h-10 gap-2 px-4"
                         >
-                            <RefreshCw className="w-4 h-4" />
-                            Ubah
+                            <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                            Change
                         </Button>
-                        <Button 
+                        <Button
                             type="button"
-                            variant="destructive" 
+                            variant="destructive"
                             size="sm"
                             onClick={(e) => {
                                 e.stopPropagation();
-                                if (onRemove) onRemove();
+                                if (onRemove) {
+                                    onRemove();
+                                }
                             }}
-                            className="h-10 px-4 gap-2 shadow-lg"
+                            className="h-10 gap-2 px-4"
                         >
-                            <X className="w-4 h-4" />
-                            Hapus
+                            <X className="h-4 w-4" aria-hidden="true" />
+                            Remove
                         </Button>
                     </div>
                 </div>
             ) : (
-                <div 
-                    className="flex flex-col items-center justify-center p-6 cursor-pointer w-full h-full"
+                <div
+                    role="button"
+                    tabIndex={0}
                     onClick={triggerFileInput}
+                    onKeyDown={handleKeyDown}
+                    aria-label="Upload product image"
+                    className="flex h-full w-full cursor-pointer flex-col items-center justify-center p-6 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
                 >
-                    <div className={cn(
-                        "w-14 h-14 rounded-2xl bg-background flex items-center justify-center mb-4 shadow-sm border border-border transition-all duration-500 group-hover:shadow-md group-hover:-translate-y-1",
-                        isDragging ? "scale-110 border-primary shadow-primary/20" : ""
-                    )}>
-                        <UploadCloud className={cn(
-                            "w-7 h-7 transition-colors duration-300",
-                            isDragging ? "text-primary" : "text-muted-foreground group-hover:text-primary"
-                        )} />
+                    <div
+                        className={cn(
+                            'mb-3 flex h-12 w-12 items-center justify-center rounded-lg border border-border bg-background transition-colors',
+                            isDragging ? 'border-primary text-primary' : '',
+                        )}
+                    >
+                        <UploadCloud
+                            className={cn(
+                                'h-6 w-6 transition-colors',
+                                isDragging
+                                    ? 'text-primary'
+                                    : 'text-muted-foreground',
+                            )}
+                            aria-hidden="true"
+                        />
                     </div>
-                    <p className="text-sm font-semibold text-foreground mb-1 group-hover:text-primary transition-colors">
-                        Klik atau seret foto ke sini
+                    <p className="mb-1 text-sm font-semibold text-foreground">
+                        Click or drag an image here
                     </p>
-                    <p className="text-xs text-muted-foreground/80">
-                        PNG, JPG atau WEBP (Maks. 2MB)
+                    <p className="text-xs text-muted-foreground">
+                        PNG, JPG, or WEBP (Max 2MB)
                     </p>
                 </div>
             )}

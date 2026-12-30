@@ -8,8 +8,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class RoleResource extends JsonResource
 {
     /**
-     * Transform the resource into an array.
-     *
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
@@ -17,7 +15,7 @@ class RoleResource extends JsonResource
         return [
             'id' => $this->id,
             'role_name' => $this->name,
-            'permissions' => $this->getPermissionNames(),
+            'permissions' => $this->whenLoaded('permissions', fn () => $this->permissions->pluck('name')->values()),
         ];
     }
 }

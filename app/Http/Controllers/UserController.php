@@ -13,33 +13,39 @@ use Inertia\Inertia;
 
 class UserController extends Controller
 {
-    protected UserService $userService;
-
-    public function __construct(UserService $userService)
-    {
-        // test ssh key github (tadinya pake gpg males jir)
-        $this->userService = $userService;
-    }
+    public function __construct(
+        private readonly UserService $userService
+    ) {}
 
     public function index(Request $request)
     {
         $perPage = $request->integer('perPage', 25);
-        $query = User::with('roles');
+        $filters = $request->only(['search', 'perPage']);
+
+        $query = User::with('roles')
+            ->when($filters['search'] ?? null, function ($q, $search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%");
+                });
+            });
 
         $rolesQuery = Role::query();
-        if (!$request->user()->hasRole('super_admin')) {
+
+        if (! $request->user()->hasRole('super_admin')) {
             $rolesQuery->where('name', '!=', 'super_admin');
         }
 
         return Inertia::render('user/Index', [
-            'users' => UserResource::collection($query->paginate($perPage)),
-            'roles' => RoleResource::collection($rolesQuery->get())
+            'users' => UserResource::collection($query->paginate($perPage)->withQueryString()),
+            'roles' => RoleResource::collection($rolesQuery->get()),
+            'filters' => $filters,
         ]);
     }
 
     public function store(UserStoreRequest $request)
     {
-        if ($request->input('role') === 'super_admin' && !$request->user()->hasRole('super_admin')) {
+        if ($request->input('role') === 'super_admin' && ! $request->user()->hasRole('super_admin')) {
             abort(403, 'Only Super Admin can assign the Super Admin role.');
         }
 
@@ -51,16 +57,17 @@ class UserController extends Controller
     public function show(User $user)
     {
         return Inertia::render('user/Show', [
-            'user' => new UserResource($user->load('roles'))
+            'user' => new UserResource($user->load('roles')),
         ]);
     }
 
     public function update(UserStoreRequest $request, User $user)
     {
-        if ($user->hasRole('super_admin') && !$request->user()->hasRole('super_admin')) {
+        if ($user->hasRole('super_admin') && ! $request->user()->hasRole('super_admin')) {
             abort(403, 'Cannot modify a Super Admin user.');
         }
-        if ($request->input('role') === 'super_admin' && !$request->user()->hasRole('super_admin')) {
+
+        if ($request->input('role') === 'super_admin' && ! $request->user()->hasRole('super_admin')) {
             abort(403, 'Only Super Admin can assign the Super Admin role.');
         }
 
@@ -71,7 +78,7 @@ class UserController extends Controller
 
     public function destroy(Request $request, User $user)
     {
-        if ($user->hasRole('super_admin') && !$request->user()->hasRole('super_admin')) {
+        if ($user->hasRole('super_admin') && ! $request->user()->hasRole('super_admin')) {
             abort(403, 'Cannot delete a Super Admin user.');
         }
 

@@ -86,13 +86,14 @@ const FormUser = ({ user, roles }: FormUserProps) => {
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogTrigger asChild>
                 <Button
-                    onClick={() => setOpen(true)}
+                    type="button"
                     variant={isEdit ? 'ghost' : 'default'}
                     size={isEdit ? 'icon' : 'default'}
+                    aria-label={isEdit ? `Edit user ${user.name}` : undefined}
                     className={
                         isEdit
-                            ? 'h-8 w-8 transition-colors hover:text-primary'
-                            : ''
+                            ? 'h-10 w-10 transition-colors hover:text-primary sm:h-8 sm:w-8'
+                            : 'min-h-10'
                     }
                 >
                     {isEdit ? (
@@ -127,7 +128,7 @@ const FormUser = ({ user, roles }: FormUserProps) => {
                                 onChange={(e) =>
                                     setData('name', e.target.value)
                                 }
-                                placeholder="John Doe"
+                                placeholder="Full name"
                                 required
                             />
                             <InputError message={errors.name} />
@@ -143,7 +144,7 @@ const FormUser = ({ user, roles }: FormUserProps) => {
                                 onChange={(e) =>
                                     setData('email', e.target.value)
                                 }
-                                placeholder="john@example.com"
+                                placeholder="name@company.com"
                                 required
                             />
                             <InputError message={errors.email} />

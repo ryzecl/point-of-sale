@@ -1,8 +1,6 @@
-// resources/js/pages/item/components/FormItem.tsx
-
-import { useForm, router } from '@inertiajs/react'; // Tambahkan router
+import { useForm } from '@inertiajs/react';
 import { EditIcon, Plus } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -16,7 +14,7 @@ import {
     DialogTrigger,
 } from '@/components/ui/dialog';
 import { Field, FieldGroup } from '@/components/ui/field';
-import { FileUpload } from '@/components/ui/file-upload'; // Import FileUpload
+import { FileUpload } from '@/components/ui/file-upload';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -27,7 +25,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import type { Item, Category } from '@/types';
+import type { Category, Item } from '@/types';
 
 interface FormItemProps {
     item?: Item;
@@ -38,20 +36,26 @@ const FormItem = ({ item, categories }: FormItemProps) => {
     const isEdit = !!item;
     const [open, setOpen] = useState(false);
 
-    // Initial Data Form - Kita definisikan tipe datanya agar tidak merah
-    const { data, setData, post, processing, errors, reset, clearErrors } =
-        useForm({
-            name: item?.name || '',
-            description: item?.description || '',
-            price: item?.price,
-            stock: item?.stock,
-            min_stock: item?.min_stock,
-            category_id: item?.category_id?.toString(),
-            is_active: item ? !!item.is_active : true,
-            img: null as File | string | null, // Pakai "as" agar bisa menerima File atau String (path lama)
-        });
+    const {
+        data,
+        setData,
+        post,
+        transform,
+        processing,
+        errors,
+        reset,
+        clearErrors,
+    } = useForm({
+        name: item?.name || '',
+        description: item?.description || '',
+        price: item?.price,
+        stock: item?.stock,
+        min_stock: item?.min_stock,
+        category_id: item?.category_id?.toString() || '',
+        is_active: item ? !!item.is_active : true,
+        img: null as File | string | null,
+    });
 
-    // Sinkronisasi data saat item berubah atau modal dibuka
     useEffect(() => {
         if (open && item) {
             setData({
@@ -60,9 +64,9 @@ const FormItem = ({ item, categories }: FormItemProps) => {
                 price: item.price,
                 stock: item.stock,
                 min_stock: item.min_stock,
-                category_id: item.category_id?.toString(),
-                is_active: item.is_active,
-                img: null,
+                category_id: item.category_id?.toString() || '',
+                is_active: !!item.is_active,
+                img: item.img || null,
             });
         }
     }, [open, item, setData]);
@@ -80,22 +84,20 @@ const FormItem = ({ item, categories }: FormItemProps) => {
         e.preventDefault();
 
         if (isEdit) {
-            // KHUSUS EDIT DENGAN FILE:
-            // Gunakan router.post + _method: 'put' agar file ter-upload dengan benar
-            router.post(
-                `/items/${item.id}`,
-                {
-                    ...data,
-                    _method: 'put',
+            // POST with _method=put so multipart file uploads are parsed by PHP.
+            transform((formData) => ({
+                ...formData,
+                img: formData.img instanceof File ? formData.img : null,
+                _method: 'put',
+            }));
+            post(`/items/${item.id}`, {
+                onSuccess: () => {
+                    setOpen(false);
+                    reset();
                 },
-                {
-                    onSuccess: () => {
-                        setOpen(false);
-                        reset();
-                    },
-                },
-            );
+            });
         } else {
+            transform((formData) => formData);
             post('/items', {
                 onSuccess: () => {
                     setOpen(false);
@@ -109,12 +111,14 @@ const FormItem = ({ item, categories }: FormItemProps) => {
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogTrigger asChild>
                 <Button
+                    type="button"
                     variant={isEdit ? 'ghost' : 'default'}
                     size={isEdit ? 'icon' : 'default'}
+                    aria-label={isEdit ? `Edit item ${item.name}` : undefined}
                     className={
                         isEdit
-                            ? 'h-8 w-8 transition-colors hover:text-primary'
-                            : ''
+                            ? 'h-10 w-10 transition-colors hover:text-primary sm:h-8 sm:w-8'
+                            : 'min-h-10'
                     }
                 >
                     {isEdit ? (
@@ -127,7 +131,7 @@ const FormItem = ({ item, categories }: FormItemProps) => {
                 </Button>
             </DialogTrigger>
 
-            <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
+            <DialogContent className="max-h-[90vh] overflow-y-auto overscroll-contain sm:max-w-md">
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <DialogHeader>
                         <DialogTitle>
@@ -148,9 +152,7 @@ const FormItem = ({ item, categories }: FormItemProps) => {
                             <Input
                                 id="name"
                                 value={data.name}
-                                onChange={(e) =>
-                                    setData('name', e.target.value)
-                                }
+                                onChange={(e) => setData('name', e.target.value)}
                                 placeholder="Enter item name..."
                                 required
                             />
@@ -192,7 +194,8 @@ const FormItem = ({ item, categories }: FormItemProps) => {
                             <Input
                                 id="price"
                                 type="number"
-                                value={data.price}
+                                min={0}
+                                value={data.price ?? ''}
                                 onChange={(e) =>
                                     setData('price', Number(e.target.value))
                                 }
@@ -210,7 +213,8 @@ const FormItem = ({ item, categories }: FormItemProps) => {
                                 <Input
                                     id="stock"
                                     type="number"
-                                    value={data.stock}
+                                    min={0}
+                                    value={data.stock ?? ''}
                                     onChange={(e) =>
                                         setData('stock', Number(e.target.value))
                                     }
@@ -227,7 +231,8 @@ const FormItem = ({ item, categories }: FormItemProps) => {
                                 <Input
                                     id="min_stock"
                                     type="number"
-                                    value={data.min_stock}
+                                    min={0}
+                                    value={data.min_stock ?? ''}
                                     onChange={(e) =>
                                         setData(
                                             'min_stock',
@@ -283,11 +288,8 @@ const FormItem = ({ item, categories }: FormItemProps) => {
                             </div>
                         </Field>
 
-                        {/* Input Gambar (Filament Style) */}
                         <Field>
-                            <Label htmlFor="img" required={!isEdit}>
-                                Product Image
-                            </Label>
+                            <Label htmlFor="img">Product Image</Label>
                             <FileUpload
                                 id="img"
                                 value={data.img}

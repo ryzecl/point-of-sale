@@ -1,14 +1,10 @@
 <table>
     <thead>
-        <!-- TITLE -->
         <tr>
             <th colspan="8" style="font-size: 18pt; font-weight: bold; text-align: center; color: #1e40af;">
                 LAPORAN PENJUALAN
             </th>
         </tr>
-
-
-        <!-- PERIODE -->
         <tr>
             <th colspan="8" style="text-align: center; color: #64748b;">
                 Periode: {{ !empty($start_date) ? \Carbon\Carbon::parse($start_date)->format('d M Y') : '-' }} s/d
@@ -20,11 +16,9 @@
                 Dicetak pada: {{ now()->format('d/m/Y H:i') }}
             </th>
         </tr>
-        <!-- Baris Kosong -->
         <tr>
             <th colspan="8"></th>
         </tr>
-        <!-- Header Tabel (Warna Biru Modern) -->
         <tr style="background-color: #1e40af; color: #ffffff;">
             <th style="font-weight: bold; border: 2px solid #000000; text-align: center; width: 50px;">NO</th>
             <th style="font-weight: bold; border: 2px solid #000000; text-align: center; width: 150px;">KODE TRANSAKSI
@@ -47,7 +41,6 @@
             @php
                 $totalDiskon += $order->discount;
                 $totalHarga += $order->grand_total;
-                // Warna belang-belang (Zebra)
                 $bgColor = $index % 2 == 0 ? '#ffffff' : '#f1f5f9';
             @endphp
             <tr style="background-color: {{ $bgColor }};">
@@ -64,7 +57,6 @@
         @endforeach
     </tbody>
     <tfoot>
-        <!-- Footer Total (Warna Hijau Lembut) -->
         <tr style="background-color: #dcfce7; font-weight: bold;">
             <td colspan="4" style="border: 2px solid #000000; text-align: center;">TOTAL KESELURUHAN</td>
             <td style="border: 2px solid #000000; text-align: right;">{{ $totalDiskon }}</td>

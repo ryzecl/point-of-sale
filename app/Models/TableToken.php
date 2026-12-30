@@ -13,22 +13,19 @@ class TableToken extends Model
         'is_active',
     ];
 
-    protected $casts = [
-        'expires_at' => 'datetime',
-        'is_active' => 'boolean',
-    ];
+    protected function casts(): array
+    {
+        return [
+            'expires_at' => 'datetime',
+            'is_active' => 'boolean',
+        ];
+    }
 
-    /**
-     * Check if the token is still valid (active and not expired).
-     */
     public function isValid(): bool
     {
         return $this->is_active && $this->expires_at->isFuture();
     }
 
-    /**
-     * Find a valid token by token string.
-     */
     public static function findValidToken(string $token): ?self
     {
         return static::where('token', $token)

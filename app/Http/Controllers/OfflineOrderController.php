@@ -11,6 +11,9 @@ use App\Services\ItemService;
 use App\Services\OrderService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class OfflineOrderController extends Controller
@@ -21,28 +24,23 @@ class OfflineOrderController extends Controller
 
     public function index(Request $request, ItemService $itemService)
     {
-        $query = Item::query()->with('category')
-            ->where('is_active', true);
-
-        // Use the same service
+        $query = Item::query()->with('category')->where('is_active', true);
         $query = $itemService->applyFilters($query, $request->all());
 
-        // Detect if request is from mobile
-        $isMobile = \Illuminate\Support\Str::contains(
-            strtolower($request->userAgent()),
+        $isMobile = Str::contains(
+            strtolower((string) $request->userAgent()),
             ['mobile', 'android', 'iphone', 'ipad']
         );
 
-        // If mobile take 10 (to be fast & fit 2 cols x 5), if Desktop 25 (fits 8 or 6 cols)
         $defaultPerPage = $isMobile ? 10 : 25;
-        $perPage = $request->input('perPage', $defaultPerPage);
+        $perPage = $request->integer('perPage', $defaultPerPage);
 
         return Inertia::render('cashier/Index', [
-            'items' => ItemResource::collection($query->paginate((int) $perPage)->withQueryString()),
+            'items' => ItemResource::collection($query->paginate($perPage)->withQueryString()),
             'categories' => CategoryResource::collection(Category::all()),
-            'filters' => $request->only(['search', 'category_id', 'min_price', 'max_price']),
+            'filters' => $request->only(['search', 'category_id', 'min_price', 'max_price', 'stock_status']),
             'midtransClientKey' => config('midtrans.client_key'),
-            'midtransSnapUrl'   => config('midtrans.snap_url'),
+            'midtransSnapUrl' => config('midtrans.snap_url'),
         ]);
     }
 
@@ -50,65 +48,26 @@ class OfflineOrderController extends Controller
     {
         try {
             $validated = $request->validated();
-            $result = $this->orderService->createOfflineOrder($validated, Auth::id());
+            $result = $this->orderService->createOfflineOrder($validated, (int) Auth::id());
 
             $order = $result['order'];
             $snapToken = $result['snapToken'];
 
-            // If cash method: redirect as usual
-            if ($validated['paymentMethod'] === 'cash') {
-                return back()->with('orderSuccess', [
-                    'orderCode'     => $order->order_code,
-                    'grandTotal'    => $order->grand_total,
-                    'subtotal'      => $order->subtotal,
-                    'tax'           => $order->tax,
-                    'discount'      => $order->discount,
-                    'customerName'  => $order->customer_name,
-                    'cashierName'   => Auth::user()->name,
-                    'tableNumber'   => $order->table_number,
-                    'paymentMethod' => $order->payment_method,
-                    'paymentAmount' => $order->payment_amount,
-                    'changeAmount'  => $order->change_amount,
-                    'note'          => $order->note,
-                    'createdAt'     => $order->created_at->toISOString(),
-                    'items'         => $order->orderItems->map(fn($oi) => [
-                        'name'     => $oi->item->name ?? 'Unknown',
-                        'quantity' => $oi->quantity,
-                        'price'    => $oi->price,
-                        'total'    => $oi->total_price,
-                    ])->toArray(),
-                    'message'    => "Order #{$order->order_code} processed successfully!",
-                ]);
-            }
+            $message = $validated['paymentMethod'] === 'cash'
+                ? "Order #{$order->order_code} processed successfully!"
+                : 'Please complete the payment.';
 
-            // If transfer method: return snap token to frontend
-            return back()->with('orderSuccess', [
-                'orderCode'     => $order->order_code,
-                'grandTotal'    => $order->grand_total,
-                'subtotal'      => $order->subtotal,
-                'tax'           => $order->tax,
-                'discount'      => $order->discount,
-                'customerName'  => $order->customer_name,
-                'cashierName'   => Auth::user()->name,
-                'tableNumber'   => $order->table_number,
-                'paymentMethod' => $order->payment_method,
-                'paymentAmount' => $order->payment_amount,
-                'changeAmount'  => $order->change_amount,
-                'note'          => $order->note,
-                'createdAt'     => $order->created_at->toISOString(),
-                'items'         => $order->orderItems->map(fn($oi) => [
-                    'name'     => $oi->item->name ?? 'Unknown',
-                    'quantity' => $oi->quantity,
-                    'price'    => $oi->price,
-                    'total'    => $oi->total_price,
-                ])->toArray(),
-                'snapToken'  => $snapToken,
-                'message'    => "Please complete the payment.",
-            ]);
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Order Error: ' . $e->getMessage(), ['trace' => $e->getTraceAsString()]);
+            return back()->with(
+                'orderSuccess',
+                $this->orderService->formatReceiptPayload($order, $snapToken, $message)
+            );
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            Log::error('Order Error: '.$e->getMessage(), ['trace' => $e->getTraceAsString()]);
+
             return back()->withErrors([
-                'message' => 'An error occurred: ' . $e->getMessage()
+                'message' => 'Failed to process order. Please try again.',
             ]);
         }
     }

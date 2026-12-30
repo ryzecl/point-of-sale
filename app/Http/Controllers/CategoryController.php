@@ -5,46 +5,48 @@ namespace App\Http\Controllers;
 use App\Http\Requests\CategoryStoreRequest;
 use App\Http\Resources\CategoryResource;
 use App\Models\Category;
-use App\Services\CategoryService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class CategoryController extends Controller
 {
-    protected CategoryService $categoryService;
-
-    public function __construct(CategoryService $categoryService)
-    {
-        $this->categoryService = $categoryService;
-    }
-
     public function index(Request $request)
     {
         $perPage = $request->integer('perPage', 25);
+        $filters = $request->only(['search', 'perPage']);
 
-        $query = Category::query();
+        $query = Category::query()
+            ->when($filters['search'] ?? null, function ($q, $search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('cat_name', 'like', "%{$search}%")
+                        ->orWhere('description', 'like', "%{$search}%");
+                });
+            });
 
         return Inertia::render('category/Index', [
-            'categories' => CategoryResource::collection($query->paginate($perPage))
+            'categories' => CategoryResource::collection($query->paginate($perPage)->withQueryString()),
+            'filters' => $filters,
         ]);
     }
 
     public function store(CategoryStoreRequest $request)
     {
-        $this->categoryService->createCategory($request->all());
-        return back()->with('success', 'Data saved successfully.');
+        Category::create($request->validated());
+
+        return back()->with('success', 'Category created successfully.');
     }
 
-    public function update(CategoryStoreRequest $request, $category_id)
+    public function update(CategoryStoreRequest $request, Category $category)
     {
-        $this->categoryService->updateCategory($category_id, $request->all());
-        return back()->with('success', 'Data change update successfully');
+        $category->update($request->validated());
+
+        return back()->with('success', 'Category updated successfully.');
     }
 
-    public function destroy($category_id)
+    public function destroy(Category $category)
     {
-        $this->categoryService->deleteCategory($category_id);
+        $category->delete();
 
-        return back()->with('success', 'Category deleted successfully');
+        return back()->with('success', 'Category deleted successfully.');
     }
 }

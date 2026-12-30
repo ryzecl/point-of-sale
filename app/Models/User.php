@@ -2,15 +2,14 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
-
 use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['name', 'email', 'password'])]
@@ -18,13 +17,8 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable, TwoFactorAuthenticatable, HasRoles;
+    use HasFactory, HasRoles, Notifiable, TwoFactorAuthenticatable;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
     protected function casts(): array
     {
         return [
@@ -34,13 +28,17 @@ class User extends Authenticatable
         ];
     }
 
-    public function setNameAttribute($value)
+    protected function name(): Attribute
     {
-        $this->attributes['name'] = ucwords(strtolower($value));
+        return Attribute::make(
+            set: fn (string $value) => ucwords(strtolower($value)),
+        );
     }
 
-    public function setEmailAttribute($value)
+    protected function email(): Attribute
     {
-        $this->attributes['email'] = strtolower($value);
+        return Attribute::make(
+            set: fn (string $value) => strtolower($value),
+        );
     }
 }

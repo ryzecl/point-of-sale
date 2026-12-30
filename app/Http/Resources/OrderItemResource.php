@@ -8,8 +8,6 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class OrderItemResource extends JsonResource
 {
     /**
-     * Transform the resource into an array.
-     *
      * @return array<string, mixed>
      */
     public function toArray(Request $request): array
@@ -20,9 +18,9 @@ class OrderItemResource extends JsonResource
             'item_id' => $this->item_id,
             'item' => new ItemResource($this->whenLoaded('item')),
             'quantity' => $this->quantity,
-            'price' => $this->price,
-            'tax' => $this->tax,
-            'total_price' => $this->total_price,
+            'price' => (float) $this->price,
+            'tax' => (float) $this->tax,
+            'total_price' => (float) $this->total_price,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

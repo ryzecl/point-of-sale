@@ -3,6 +3,7 @@ import {
     AlertTriangle,
     Banknote,
     Calculator,
+    RefreshCw,
     ShoppingCart,
     TrendingUp,
     XCircle,
@@ -12,6 +13,7 @@ import { RecentOrdersList } from '@/components/charts/recent-orders-list';
 import { RevenueTrendChart } from '@/components/charts/revenue-trend-chart';
 import { TopItemsList } from '@/components/charts/top-items-list';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDashboardChart } from '@/hooks/use-dashboard-chart';
@@ -20,7 +22,7 @@ import { dashboard } from '@/routes';
 
 interface Stats {
     todayRevenue: number;
-    ThisMonthRevenue: number;
+    thisMonthRevenue: number;
     totalOrdersToday: number;
     averageRevenue: number;
     lowStockCount: number;
@@ -33,13 +35,13 @@ interface DashboardProps {
 
 export default function Dashboard({ stats }: DashboardProps) {
     const chartHook = useDashboardChart();
-    console.log('Dashboard Stats:', stats);
 
     if (!stats) {
         return (
             <div className="flex h-full items-center justify-center p-8">
                 <p className="text-muted-foreground">
-                    No statistics available.
+                    Dashboard statistics could not be loaded. Refresh the page
+                    to try again.
                 </p>
             </div>
         );
@@ -55,10 +57,8 @@ export default function Dashboard({ stats }: DashboardProps) {
             ).toString(),
             icon: ShoppingCart,
             description: chartHook.data
-                ? 'Orders in selected period'
-                : 'Number of orders today',
-            color: 'text-orange-600 dark:text-orange-400',
-            bgColor: 'bg-orange-100/50 dark:bg-orange-500/10',
+                ? 'Paid orders in selected period'
+                : 'Paid orders today',
         },
         {
             title: chartHook.data ? 'Total Revenue' : "Today's Revenue",
@@ -67,18 +67,14 @@ export default function Dashboard({ stats }: DashboardProps) {
             ),
             icon: Banknote,
             description: chartHook.data
-                ? 'Revenue in selected period'
-                : 'Total revenue collected today',
-            color: 'text-emerald-600 dark:text-emerald-400',
-            bgColor: 'bg-emerald-100/50 dark:bg-emerald-500/10',
+                ? 'Paid revenue in selected period'
+                : 'Paid revenue collected today',
         },
         {
             title: 'Monthly Revenue',
-            value: formatCurrency(stats.ThisMonthRevenue),
+            value: formatCurrency(stats.thisMonthRevenue),
             icon: TrendingUp,
-            description: 'Total revenue this month',
-            color: 'text-blue-600 dark:text-blue-400',
-            bgColor: 'bg-blue-100/50 dark:bg-blue-500/10',
+            description: 'Paid revenue this month',
         },
         {
             title: 'Average Revenue',
@@ -87,10 +83,8 @@ export default function Dashboard({ stats }: DashboardProps) {
             ),
             icon: Calculator,
             description: chartHook.data
-                ? 'Average in selected period'
-                : 'Average revenue per order',
-            color: 'text-purple-600 dark:text-purple-400',
-            bgColor: 'bg-purple-100/50 dark:bg-purple-500/10',
+                ? 'Average order value in selected period'
+                : 'Average paid revenue per order',
         },
     ];
 
@@ -98,48 +92,84 @@ export default function Dashboard({ stats }: DashboardProps) {
         <>
             <Head title="Dashboard" />
             <div className="flex h-full flex-1 flex-col gap-4 overflow-x-auto rounded-xl p-4">
-                {stats.lowStockCount > 0 && (
-                    <Alert className="border-amber-500/50 bg-amber-50 text-amber-900 dark:bg-amber-950/20 dark:text-amber-200">
-                        <AlertTriangle className="size-4 text-amber-600! dark:text-amber-400!" />
-                        <AlertTitle className="font-bold">
-                            Low Stock Warning!
-                        </AlertTitle>
-                        <AlertDescription className="text-amber-800/80 dark:text-amber-200/80">
-                            There are {stats.lowStockCount} items that have
-                            reached the minimum stock level. Please check
-                            inventory.
+                {chartHook.error && (
+                    <Alert variant="destructive">
+                        <AlertTriangle
+                            className="size-4"
+                            aria-hidden="true"
+                        />
+                        <AlertTitle>Analytics Unavailable</AlertTitle>
+                        <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <span>{chartHook.error}</span>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="w-fit gap-2"
+                                onClick={chartHook.refetch}
+                            >
+                                <RefreshCw
+                                    className="size-3.5"
+                                    aria-hidden="true"
+                                />
+                                Retry
+                            </Button>
                         </AlertDescription>
                     </Alert>
                 )}
-                {stats.outOfStockCount > 0 && (
-                    <Alert className="border-red-500/50 bg-red-50 text-red-900 dark:bg-red-950/20 dark:text-red-200">
-                        <XCircle className="size-4 text-red-600! dark:text-red-400!" />
-                        <AlertTitle className="font-bold">
-                            Out of Stock!
+
+                {stats.lowStockCount > 0 && (
+                    <Alert className="border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-200">
+                        <AlertTriangle
+                            className="size-4 text-amber-700 dark:text-amber-300"
+                            aria-hidden="true"
+                        />
+                        <AlertTitle className="font-semibold">
+                            Low Stock Warning
                         </AlertTitle>
-                        <AlertDescription className="text-red-800/80 dark:text-red-200/80">
-                            There are {stats.outOfStockCount} items out of
-                            stock. Please restock immediately.
+                        <AlertDescription className="text-amber-900/90 dark:text-amber-200/90">
+                            <span className="tabular-nums">
+                                {stats.lowStockCount}
+                            </span>{' '}
+                            items have reached the minimum stock level. Review
+                            Menu inventory to restock.
+                        </AlertDescription>
+                    </Alert>
+                )}
+
+                {stats.outOfStockCount > 0 && (
+                    <Alert className="border-red-200 bg-red-50 text-red-900 dark:border-red-800/60 dark:bg-red-950/30 dark:text-red-200">
+                        <XCircle
+                            className="size-4 text-red-700 dark:text-red-300"
+                            aria-hidden="true"
+                        />
+                        <AlertTitle className="font-semibold">
+                            Out of Stock
+                        </AlertTitle>
+                        <AlertDescription className="text-red-900/90 dark:text-red-200/90">
+                            <span className="tabular-nums">
+                                {stats.outOfStockCount}
+                            </span>{' '}
+                            items are out of stock and disabled in the cashier
+                            catalog.
                         </AlertDescription>
                     </Alert>
                 )}
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    {statCards.map((stat, index) => (
+                    {statCards.map((stat) => (
                         <Card
-                            key={index}
-                            className="animate-in fade-in slide-in-from-bottom-4 overflow-hidden border-none shadow-md transition-all duration-500 hover:scale-[1.02] hover:shadow-xl"
-                            style={{ animationDelay: `${index * 100}ms` }}
+                            key={stat.title}
+                            className="surface-ring overflow-hidden border border-border bg-card"
                         >
                             <CardHeader className="flex flex-row items-center justify-between pb-2">
                                 <CardTitle className="text-sm font-medium text-muted-foreground">
                                     {stat.title}
                                 </CardTitle>
-                                <div
-                                    className={`rounded-xl bg-linear-to-br p-2.5 shadow-sm ${stat.bgColor}`}
-                                >
+                                <div className="rounded-md border border-border bg-muted p-2 text-foreground">
                                     <stat.icon
-                                        className={`size-5 ${stat.color}`}
+                                        className="size-4"
+                                        aria-hidden="true"
                                     />
                                 </div>
                             </CardHeader>
@@ -151,7 +181,7 @@ export default function Dashboard({ stats }: DashboardProps) {
                                     </div>
                                 ) : (
                                     <>
-                                        <div className="text-2xl font-bold tracking-tight">
+                                        <div className="text-2xl font-bold tracking-tight tabular-nums">
                                             {stat.value}
                                         </div>
                                         <p className="mt-1 text-xs text-muted-foreground">

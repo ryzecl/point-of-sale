@@ -1,11 +1,11 @@
 import {
-    Filter,
-    RotateCcw,
-    Layers,
     BadgeDollarSign,
     ClipboardList,
+    Filter,
+    Layers,
+    RotateCcw,
 } from 'lucide-react';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -28,26 +28,43 @@ import {
 } from '@/components/ui/sheet';
 import type { Category } from '@/types';
 
-interface PosFilterProps {
-    categories: Category[];
-    initialFilters: {
-        category_id?: string;
-        min_price?: string;
-        max_price?: string;
-        stock_status?: string;
-    };
-    onFilter: (filters: any) => void;
-    onReset: () => void;
+export interface ItemFilterValues {
+    category_id?: string;
+    min_price?: string;
+    max_price?: string;
+    stock_status?: string;
 }
 
-export default function PosFilter({
+interface ItemFilterSheetProps {
+    categories: Category[];
+    initialFilters: ItemFilterValues;
+    onFilter: (filters: ItemFilterValues) => void;
+    onReset: () => void;
+    compactTrigger?: boolean;
+}
+
+export function ItemFilterSheet({
     categories,
     initialFilters,
     onFilter,
     onReset,
-}: PosFilterProps) {
+    compactTrigger = false,
+}: ItemFilterSheetProps) {
     const [open, setOpen] = useState(false);
-    const [filters, setFilters] = useState(initialFilters);
+    const [filters, setFilters] = useState<ItemFilterValues>(initialFilters);
+
+    const handleOpenChange = (nextOpen: boolean) => {
+        if (nextOpen) {
+            setFilters({
+                category_id: initialFilters.category_id,
+                min_price: initialFilters.min_price,
+                max_price: initialFilters.max_price,
+                stock_status: initialFilters.stock_status,
+            });
+        }
+
+        setOpen(nextOpen);
+    };
 
     const handleApply = () => {
         onFilter(filters);
@@ -60,15 +77,21 @@ export default function PosFilter({
         setOpen(false);
     };
 
-    const activeFilterCount =
-        Object.values(initialFilters).filter(Boolean).length;
+    const activeFilterCount = [
+        initialFilters.category_id,
+        initialFilters.min_price,
+        initialFilters.max_price,
+        initialFilters.stock_status,
+    ].filter(Boolean).length;
 
     return (
-        <Sheet open={open} onOpenChange={setOpen}>
+        <Sheet open={open} onOpenChange={handleOpenChange}>
             <SheetTrigger asChild>
                 <Button variant="outline" className="relative h-9 px-4 lg:px-5">
-                    <Filter className="h-4 w-4 md:mr-1" />
-                    <span className="hidden md:flex">Filter</span>
+                    <Filter className={compactTrigger ? 'h-4 w-4 md:mr-1' : 'mr-2 h-4 w-4'} />
+                    <span className={compactTrigger ? 'hidden md:flex' : undefined}>
+                        Filter
+                    </span>
                     {activeFilterCount > 0 && (
                         <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground shadow-sm">
                             {activeFilterCount}
@@ -80,14 +103,12 @@ export default function PosFilter({
                 <SheetHeader className="p-6 pb-2">
                     <SheetTitle className="text-xl">Filter Menu</SheetTitle>
                     <SheetDescription className="text-sm">
-                        Narrow down your menu items by category, price, or
-                        stock.
+                        Narrow down menu items by category, price, or stock.
                     </SheetDescription>
                 </SheetHeader>
 
                 <div className="flex-1 overflow-y-auto px-6 py-4">
                     <div className="space-y-8">
-                        {/* Category Filter */}
                         <div className="space-y-4">
                             <Label className="flex items-center gap-2 text-sm font-semibold opacity-80">
                                 <Layers className="h-4 w-4" />
@@ -98,8 +119,7 @@ export default function PosFilter({
                                 onValueChange={(val) =>
                                     setFilters({
                                         ...filters,
-                                        category_id:
-                                            val === 'all' ? undefined : val,
+                                        category_id: val === 'all' ? undefined : val,
                                     })
                                 }
                             >
@@ -107,14 +127,9 @@ export default function PosFilter({
                                     <SelectValue placeholder="All Categories" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="all">
-                                        All Categories
-                                    </SelectItem>
+                                    <SelectItem value="all">All Categories</SelectItem>
                                     {categories.map((cat) => (
-                                        <SelectItem
-                                            key={cat.id}
-                                            value={cat.id.toString()}
-                                        >
+                                        <SelectItem key={cat.id} value={cat.id.toString()}>
                                             {cat.cat_name}
                                         </SelectItem>
                                     ))}
@@ -124,7 +139,6 @@ export default function PosFilter({
 
                         <Separator className="opacity-50" />
 
-                        {/* Price Range */}
                         <div className="space-y-4">
                             <Label className="flex items-center gap-2 text-sm font-semibold opacity-80">
                                 <BadgeDollarSign className="h-4 w-4" />
@@ -137,6 +151,7 @@ export default function PosFilter({
                                     </span>
                                     <Input
                                         type="number"
+                                        min={0}
                                         placeholder="0"
                                         className="h-11"
                                         value={filters.min_price || ''}
@@ -154,6 +169,7 @@ export default function PosFilter({
                                     </span>
                                     <Input
                                         type="number"
+                                        min={0}
                                         placeholder="Max"
                                         className="h-11"
                                         value={filters.max_price || ''}
@@ -170,7 +186,6 @@ export default function PosFilter({
 
                         <Separator className="opacity-50" />
 
-                        {/* Stock Status */}
                         <div className="space-y-4">
                             <Label className="flex items-center gap-2 text-sm font-semibold opacity-80">
                                 <ClipboardList className="h-4 w-4" />
@@ -181,8 +196,7 @@ export default function PosFilter({
                                 onValueChange={(val) =>
                                     setFilters({
                                         ...filters,
-                                        stock_status:
-                                            val === 'all' ? undefined : val,
+                                        stock_status: val === 'all' ? undefined : val,
                                     })
                                 }
                             >
@@ -190,15 +204,11 @@ export default function PosFilter({
                                     <SelectValue placeholder="All Status" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="all">
-                                        All Status
-                                    </SelectItem>
+                                    <SelectItem value="all">All Status</SelectItem>
                                     <SelectItem value="available">
                                         Available (Stock &gt; 0)
                                     </SelectItem>
-                                    <SelectItem value="out_of_stock">
-                                        Out of Stock
-                                    </SelectItem>
+                                    <SelectItem value="out_of_stock">Out of Stock</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
@@ -207,18 +217,11 @@ export default function PosFilter({
 
                 <SheetFooter className="mt-auto border-t bg-muted/20 p-6">
                     <div className="flex w-full gap-3">
-                        <Button
-                            variant="outline"
-                            className="h-11 flex-1"
-                            onClick={handleReset}
-                        >
+                        <Button variant="outline" className="h-11 flex-1" onClick={handleReset}>
                             <RotateCcw className="mr-2 h-4 w-4" />
                             Reset
                         </Button>
-                        <Button
-                            className="h-11 flex-1 shadow-md"
-                            onClick={handleApply}
-                        >
+                        <Button className="h-11 flex-1 shadow-md" onClick={handleApply}>
                             Apply Filters
                         </Button>
                     </div>

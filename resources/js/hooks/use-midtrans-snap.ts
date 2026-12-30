@@ -1,6 +1,5 @@
-import { useEffect, useState, useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
-// Deklarasi window.snap agar TypeScript tidak error
 declare global {
     interface Window {
         snap: {
@@ -31,12 +30,7 @@ export function useMidtransSnap({
     });
 
     useEffect(() => {
-        // Jangan load ulang jika sudah ada
-        if (typeof window === 'undefined') {
-            return;
-        }
-
-        if (window.snap) {
+        if (typeof window === 'undefined' || window.snap) {
             return;
         }
 
@@ -46,7 +40,6 @@ export function useMidtransSnap({
         ) as HTMLScriptElement | null;
 
         if (!script) {
-            // Jika benar-benar belum ada, buat baru
             script = document.createElement('script');
             script.id = scriptId;
             script.src = snapUrl;
@@ -55,8 +48,6 @@ export function useMidtransSnap({
             document.head.appendChild(script);
         }
 
-        // 3. Pasang listener untuk mengupdate state
-        // Kita gunakan fungsi terpisah agar bisa di-cleanup
         const targetScript = script;
         const onScriptLoad = () => setIsLoaded(true);
         const onScriptError = () =>
@@ -66,13 +57,11 @@ export function useMidtransSnap({
         targetScript.addEventListener('error', onScriptError);
 
         return () => {
-            // Cleanup: copot listener agar tidak memory leak
             targetScript.removeEventListener('load', onScriptLoad);
             targetScript.removeEventListener('error', onScriptError);
         };
     }, [clientKey, snapUrl]);
 
-    // ✅ FIX: Gunakan useCallback agar object tidak terecreate sembarangan
     const pay = useCallback(
         (
             token: string,
@@ -86,7 +75,7 @@ export function useMidtransSnap({
             if (typeof window !== 'undefined' && window.snap && isLoaded) {
                 window.snap.pay(token, callbacks);
             } else {
-                console.error('Snap.js belum siap. Memaksa abort koneksi.');
+                console.error('Snap.js is not ready yet.');
             }
         },
         [isLoaded],

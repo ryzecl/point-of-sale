@@ -1,39 +1,30 @@
 import { Head, Link, router } from '@inertiajs/react';
 import {
+    AlertTriangle,
     ArrowLeft,
+    CheckCircle2,
+    Clock,
+    History,
+    Info,
+    Layers,
     Package,
     Tag,
-    Layers,
-    Info,
-    History,
-    Clock,
-    AlertTriangle,
-    CheckCircle2,
-    XCircle,
     Trash2,
+    XCircle,
 } from 'lucide-react';
-import React from 'react';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import { DeleteConfirmDialog } from '@/components/delete-confirm-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Card,
     CardContent,
+    CardDescription,
     CardHeader,
     CardTitle,
-    CardDescription,
 } from '@/components/ui/card';
-import type { Item, Category } from '@/types';
+import { formatCurrency } from '@/lib/format-utils';
+import { getActiveBadgeClass } from '@/lib/status-styles';
+import type { Category, Item } from '@/types';
 import FormItem from './components/FormItem';
 
 interface ShowProps {
@@ -44,14 +35,6 @@ interface ShowProps {
 export default function Show({ item, categories }: ShowProps) {
     const itemData = item.data;
     const categoriesData = categories.data;
-
-    const formatCurrency = (amount: number) => {
-        return new Intl.NumberFormat('id-ID', {
-            style: 'currency',
-            currency: 'IDR',
-            minimumFractionDigits: 0,
-        }).format(amount);
-    };
 
     const createdAt = itemData.created_at
         ? new Date(itemData.created_at).toLocaleDateString('id-ID', {
@@ -83,9 +66,12 @@ export default function Show({ item, categories }: ShowProps) {
                             <Button
                                 variant="outline"
                                 size="icon"
-                                className="h-9 w-9 shrink-0 shadow-sm transition-all hover:bg-muted"
+                                className="h-10 w-10 shrink-0 transition-colors hover:bg-muted sm:h-9 sm:w-9"
                             >
-                                <ArrowLeft className="h-4 w-4" />
+                                <ArrowLeft
+                                    className="h-4 w-4"
+                                    aria-hidden="true"
+                                />
                                 <span className="sr-only">Back</span>
                             </Button>
                         </Link>
@@ -99,18 +85,27 @@ export default function Show({ item, categories }: ShowProps) {
                         </div>
                     </div>
                     <div className="flex items-center gap-3">
-                        {itemData.is_active ? (
-                            <Badge className="flex items-center gap-1.5 border-green-200 bg-green-100 px-3 py-1 text-green-700 shadow-sm hover:bg-green-100">
-                                <CheckCircle2 className="h-3.5 w-3.5" /> Active
-                            </Badge>
-                        ) : (
-                            <Badge
-                                variant="destructive"
-                                className="flex items-center gap-1.5 px-3 py-1 shadow-sm"
-                            >
-                                <XCircle className="h-3.5 w-3.5" /> Inactive
-                            </Badge>
-                        )}
+                        <Badge
+                            className={`flex items-center gap-1.5 px-3 py-1 ${getActiveBadgeClass(itemData.is_active)}`}
+                        >
+                            {itemData.is_active ? (
+                                <>
+                                    <CheckCircle2
+                                        className="h-3.5 w-3.5"
+                                        aria-hidden="true"
+                                    />{' '}
+                                    Active
+                                </>
+                            ) : (
+                                <>
+                                    <XCircle
+                                        className="h-3.5 w-3.5"
+                                        aria-hidden="true"
+                                    />{' '}
+                                    Inactive
+                                </>
+                            )}
+                        </Badge>
 
                         <div className="flex items-center gap-2 border-l pl-3">
                             <FormItem
@@ -118,56 +113,40 @@ export default function Show({ item, categories }: ShowProps) {
                                 categories={categoriesData}
                             />
 
-                            <AlertDialog>
-                                <AlertDialogTrigger asChild>
+                            <DeleteConfirmDialog
+                                title="Delete Item?"
+                                description={
+                                    <>
+                                        Are you sure you want to delete{' '}
+                                        <b>{itemData.name}</b>? This action
+                                        cannot be undone.
+                                    </>
+                                }
+                                onConfirm={() =>
+                                    router.delete(`/items/${itemData.id}`, {
+                                        onSuccess: () => router.visit('/items'),
+                                    })
+                                }
+                                trigger={
                                     <Button
+                                        type="button"
                                         variant="outline"
                                         size="icon"
-                                        className="h-9 w-9 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                                        aria-label={`Delete item ${itemData.name}`}
+                                        className="h-10 w-10 text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive sm:h-9 sm:w-9"
                                     >
-                                        <Trash2 className="h-4 w-4" />
+                                        <Trash2
+                                            className="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
                                     </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent className="sm:max-w-sm">
-                                    <AlertDialogHeader>
-                                        <AlertDialogTitle>
-                                            Delete Item?
-                                        </AlertDialogTitle>
-                                        <AlertDialogDescription>
-                                            Are you sure you want to delete{' '}
-                                            <b>{itemData.name}</b>? This action
-                                            cannot be undone.
-                                        </AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                        <AlertDialogCancel>
-                                            Cancel
-                                        </AlertDialogCancel>
-                                        <AlertDialogAction
-                                            onClick={() =>
-                                                router.delete(
-                                                    `/items/${itemData.id}`,
-                                                    {
-                                                        onSuccess: () =>
-                                                            router.visit(
-                                                                '/items',
-                                                            ),
-                                                    },
-                                                )
-                                            }
-                                            className="bg-destructive text-white hover:bg-destructive/90"
-                                        >
-                                            Delete
-                                        </AlertDialogAction>
-                                    </AlertDialogFooter>
-                                </AlertDialogContent>
-                            </AlertDialog>
+                                }
+                            />
                         </div>
                     </div>
                 </div>
 
                 <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-2">
-                    {/* Visual & Summary Column (KIRI) */}
                     <div className="space-y-6">
                         <Card className="group relative overflow-hidden border shadow-md">
                             <div className="relative aspect-[4/3] overflow-hidden bg-muted">
@@ -205,16 +184,14 @@ export default function Show({ item, categories }: ShowProps) {
                                 <h2 className="text-2xl leading-tight font-bold text-foreground capitalize">
                                     {itemData.name}
                                 </h2>
-                                <p className="mt-3 text-3xl font-black tracking-tight text-primary">
+                                <p className="mt-3 text-3xl font-bold tracking-tight text-primary tabular-nums">
                                     {formatCurrency(itemData.price)}
                                 </p>
                             </CardContent>
                         </Card>
                     </div>
 
-                    {/* Detailed Specifications & Inventory Column (KANAN) */}
                     <div className="space-y-6">
-                        {/* Specifications */}
                         <Card className="flex flex-col overflow-hidden border border-muted/60 shadow-md">
                             <CardHeader className="border-b bg-muted/10 pb-5">
                                 <CardTitle className="flex items-center gap-2 text-lg text-foreground">
@@ -278,7 +255,6 @@ export default function Show({ item, categories }: ShowProps) {
                             </CardContent>
                         </Card>
 
-                        {/* Inventory Status (Now on the Right) */}
                         <Card className="overflow-hidden border border-primary/20 bg-muted/20 shadow-sm">
                             <CardHeader className="border-b bg-muted/40 py-4 pb-3">
                                 <CardTitle className="flex items-center gap-2 text-sm font-semibold">
@@ -293,13 +269,16 @@ export default function Show({ item, categories }: ShowProps) {
                                     </span>
                                     <div className="flex items-center gap-2">
                                         <span
-                                            className={`text-lg font-bold ${itemData.stock <= itemData.min_stock ? 'text-destructive' : 'text-foreground'}`}
+                                            className={`text-lg font-bold tabular-nums ${itemData.stock <= itemData.min_stock ? 'text-destructive' : 'text-foreground'}`}
                                         >
                                             {itemData.stock}
                                         </span>
                                         {itemData.stock <=
                                             itemData.min_stock && (
-                                            <AlertTriangle className="h-4 w-4 animate-pulse text-destructive" />
+                                            <AlertTriangle
+                                                className="h-4 w-4 text-destructive"
+                                                aria-hidden="true"
+                                            />
                                         )}
                                     </div>
                                 </div>

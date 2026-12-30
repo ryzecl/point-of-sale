@@ -1,24 +1,26 @@
-// user/columns.tsx
 import { router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { Eye, CheckCircle2, XCircle, Send, Check } from 'lucide-react';
+import { Check, CheckCircle2, Eye, Send, XCircle } from 'lucide-react';
+import { DeleteConfirmDialog } from '@/components/delete-confirm-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Tooltip,
     TooltipContent,
-    TooltipProvider,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { formatRelativeTime, formatDateTime } from '@/lib/date-utils';
+import { formatDateTime, formatRelativeTime } from '@/lib/date-utils';
 import { formatCurrency } from '@/lib/format-utils';
+import { getOrderStatusBadgeClass } from '@/lib/status-styles';
 import type { Order } from '@/types';
 
 export const columns = (roles: string[]): ColumnDef<Order>[] => [
     {
         id: 'No',
         header: 'No',
-        cell: ({ row }) => row.index + 1,
+        cell: ({ row }) => (
+            <span className="tabular-nums">{row.index + 1}</span>
+        ),
         meta: {
             className: 'w-10 text-center',
         },
@@ -26,32 +28,29 @@ export const columns = (roles: string[]): ColumnDef<Order>[] => [
     {
         accessorKey: 'order_code',
         header: 'Order Code',
+        cell: ({ row }) => (
+            <span className="font-mono text-xs font-medium">
+                {row.original.order_code}
+            </span>
+        ),
     },
     {
         accessorKey: 'customer_name',
-        header: 'Cust Name',
-        cell: ({ row }) => {
-            const custName = row.original.customer_name || 'Kasir';
-
-            return (
-                <div className="flex items-center gap-2">
-                    <span className="font-medium text-foreground capitalize">
-                        {custName}
-                    </span>
-                </div>
-            );
-        },
+        header: 'Customer',
+        cell: ({ row }) => (
+            <span className="font-medium text-foreground capitalize">
+                {row.original.customer_name || 'Walk-in'}
+            </span>
+        ),
     },
     {
         accessorKey: 'grand_total',
         header: 'Total',
-        cell: ({ row }) => {
-            return (
-                <span className="font-bold text-primary">
-                    {formatCurrency(Number(row.original.grand_total))}
-                </span>
-            );
-        },
+        cell: ({ row }) => (
+            <span className="font-bold text-primary tabular-nums">
+                {formatCurrency(Number(row.original.grand_total))}
+            </span>
+        ),
     },
     {
         accessorKey: 'status',
@@ -59,33 +58,10 @@ export const columns = (roles: string[]): ColumnDef<Order>[] => [
         cell: ({ row }) => {
             const status = row.original.status;
 
-            let badgeVariant:
-                | 'default'
-                | 'destructive'
-                | 'outline'
-                | 'secondary' = 'default';
-            let badgeClassName = '';
-
-            if (status == 'cancel') {
-                badgeVariant = 'destructive';
-            } else if (status == 'pending') {
-                badgeClassName =
-                    'bg-amber-500 text-white hover:bg-amber-600 border-none';
-            } else if (status == 'settlement') {
-                badgeClassName =
-                    'bg-emerald-500 text-white hover:bg-emerald-600 border-none';
-            } else if (status == 'cooked') {
-                badgeClassName =
-                    'bg-indigo-500 text-white hover:bg-indigo-600 border-none';
-            } else if (status == 'served') {
-                badgeClassName =
-                    'bg-blue-500 text-white hover:bg-blue-600 border-none';
-            } else {
-                badgeVariant = 'default';
-            }
-
             return (
-                <Badge variant={badgeVariant} className={badgeClassName}>
+                <Badge
+                    className={`capitalize ${getOrderStatusBadgeClass(status)}`}
+                >
                     {status}
                 </Badge>
             );
@@ -93,14 +69,17 @@ export const columns = (roles: string[]): ColumnDef<Order>[] => [
     },
     {
         accessorKey: 'table_number',
-        header: 'No. Table',
+        header: 'Table',
+        cell: ({ row }) => (
+            <span className="tabular-nums">{row.original.table_number}</span>
+        ),
         meta: {
-            className: 'w-10 text-center',
+            className: 'w-14 text-center',
         },
     },
     {
         accessorKey: 'payment_method',
-        header: 'Payment Method',
+        header: 'Payment',
         meta: {
             className: 'capitalize',
         },
@@ -108,11 +87,7 @@ export const columns = (roles: string[]): ColumnDef<Order>[] => [
     {
         accessorKey: 'note',
         header: 'Note',
-        cell: ({ row }) => {
-            const note = row.original.note;
-
-            return note || '-';
-        },
+        cell: ({ row }) => row.original.note || '-',
     },
     {
         accessorKey: 'created_at',
@@ -125,7 +100,7 @@ export const columns = (roles: string[]): ColumnDef<Order>[] => [
                     <span className="font-medium text-foreground">
                         {formatRelativeTime(date)}
                     </span>
-                    <span className="text-[10px] text-muted-foreground">
+                    <span className="text-[11px] text-muted-foreground tabular-nums">
                         {formatDateTime(date)}
                     </span>
                 </div>
@@ -136,123 +111,141 @@ export const columns = (roles: string[]): ColumnDef<Order>[] => [
         id: 'actions',
         header: 'Actions',
         meta: {
-            className: 'w-40 text-center',
+            className: 'w-44 text-center',
         },
         cell: ({ row }) => {
             const order = row.original;
 
-            const isSuperAdmin = roles.includes('super_admin');
-            const isAdmin = roles.includes('admin');
+            const isManager =
+                roles.includes('super_admin') || roles.includes('admin');
             const isCashier = roles.includes('cashier');
             const isChef = roles.includes('chef');
+
+            const canConfirmPayment =
+                (isManager || isCashier) && order.status === 'pending';
+            const canCancel =
+                (isManager || isCashier) && order.status === 'pending';
+            const canMarkCooked =
+                (isManager || isChef) && order.status === 'settlement';
+            const canServe =
+                (isManager || isCashier) && order.status === 'cooked';
 
             const handleUpdateStatus = () => {
                 router.post(`/orders/${order.id}/status`);
             };
 
-            const handleCancel = () => {
-                if (confirm('Yakin ingin membatalkan pesanan ini?')) {
-                    router.post(`/orders/${order.id}/cancel`);
-                }
-            };
-
             return (
                 <div className="flex items-center justify-center gap-1">
-                    <TooltipProvider>
+                    <Tooltip>
+                        <TooltipTrigger asChild>
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                aria-label={`View order ${order.order_code}`}
+                                className="h-10 w-10 text-muted-foreground hover:bg-muted hover:text-primary sm:h-8 sm:w-8"
+                                onClick={() => router.get(`/orders/${order.id}`)}
+                            >
+                                <Eye className="h-4 w-4" aria-hidden="true" />
+                            </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Order Details</TooltipContent>
+                    </Tooltip>
+
+                    {canConfirmPayment && (
                         <Tooltip>
                             <TooltipTrigger asChild>
                                 <Button
+                                    type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className="h-8 w-8 text-muted-foreground transition-colors hover:text-primary"
-                                    onClick={() =>
-                                        router.get(`/orders/${order.id}`)
-                                    }
+                                    aria-label={`Confirm payment for ${order.order_code}`}
+                                    className="h-10 w-10 text-emerald-700 hover:bg-muted dark:text-emerald-300 sm:h-8 sm:w-8"
+                                    onClick={handleUpdateStatus}
                                 >
-                                    <Eye className="h-4 w-4" />
+                                    <CheckCircle2
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                    />
                                 </Button>
                             </TooltipTrigger>
-                            <TooltipContent>Detail Pesanan</TooltipContent>
+                            <TooltipContent>Confirm Payment</TooltipContent>
                         </Tooltip>
+                    )}
 
-                        {/* Logic Admin / Cashier */}
-                        {(isSuperAdmin || isAdmin || isCashier) && (
-                            <>
-                                {order.status === 'pending' &&
-                                    order.payment_method === 'cash' && (
-                                        <>
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        className="h-8 w-8 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
-                                                        onClick={
-                                                            handleUpdateStatus
-                                                        }
-                                                    >
-                                                        <CheckCircle2 className="h-4 w-4" />
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    Terima Pembayaran
-                                                </TooltipContent>
-                                            </Tooltip>
-                                            <Tooltip>
-                                                <TooltipTrigger asChild>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        className="h-8 w-8 text-destructive hover:bg-destructive/5 hover:text-destructive"
-                                                        onClick={handleCancel}
-                                                    >
-                                                        <XCircle className="h-4 w-4" />
-                                                    </Button>
-                                                </TooltipTrigger>
-                                                <TooltipContent>
-                                                    Batalkan Pesanan
-                                                </TooltipContent>
-                                            </Tooltip>
-                                        </>
-                                    )}
+                    {canCancel && (
+                        <DeleteConfirmDialog
+                            title="Cancel Order?"
+                            description={
+                                <>
+                                    Are you sure you want to cancel order{' '}
+                                    <b>{order.order_code}</b>? Stock will be
+                                    restored.
+                                </>
+                            }
+                            confirmLabel="Cancel Order"
+                            cancelLabel="Keep Order"
+                            onConfirm={() =>
+                                router.post(`/orders/${order.id}/cancel`)
+                            }
+                            trigger={
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label={`Cancel order ${order.order_code}`}
+                                    className="h-10 w-10 text-destructive hover:bg-muted hover:text-destructive sm:h-8 sm:w-8"
+                                >
+                                    <XCircle
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                    />
+                                </Button>
+                            }
+                        />
+                    )}
 
-                                {order.status === 'cooked' && (
-                                    <Tooltip>
-                                        <TooltipTrigger asChild>
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                className="h-8 w-8 text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700"
-                                                onClick={handleUpdateStatus}
-                                            >
-                                                <Send className="h-4 w-4" />
-                                            </Button>
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                            Sajikan Pesanan
-                                        </TooltipContent>
-                                    </Tooltip>
-                                )}
-                            </>
-                        )}
+                    {canMarkCooked && (
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label={`Mark order ${order.order_code} as cooked`}
+                                    className="h-10 w-10 text-emerald-700 hover:bg-muted dark:text-emerald-300 sm:h-8 sm:w-8"
+                                    onClick={handleUpdateStatus}
+                                >
+                                    <Check
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                    />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Mark as Cooked</TooltipContent>
+                        </Tooltip>
+                    )}
 
-                        {/* Logic Chef */}
-                        {isChef && order.status === 'settlement' && (
-                            <Tooltip>
-                                <TooltipTrigger asChild>
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        className="h-8 w-8 text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700"
-                                        onClick={handleUpdateStatus}
-                                    >
-                                        <Check className="h-4 w-4" />
-                                    </Button>
-                                </TooltipTrigger>
-                                <TooltipContent>Pesanan Siap</TooltipContent>
-                            </Tooltip>
-                        )}
-                    </TooltipProvider>
+                    {canServe && (
+                        <Tooltip>
+                            <TooltipTrigger asChild>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    aria-label={`Serve order ${order.order_code}`}
+                                    className="h-10 w-10 text-indigo-700 hover:bg-muted dark:text-indigo-300 sm:h-8 sm:w-8"
+                                    onClick={handleUpdateStatus}
+                                >
+                                    <Send
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                    />
+                                </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>Serve Order</TooltipContent>
+                        </Tooltip>
+                    )}
                 </div>
             );
         },

@@ -10,7 +10,6 @@ export function usePermission() {
     };
 
     const hasPermission = (permission: string) => {
-        // Super admin bypass on frontend
         if (hasRole('super_admin')) {
             return true;
         }
@@ -23,7 +22,9 @@ export function usePermission() {
             return true;
         }
 
-        return permissions.some((permission) => auth.permissions.includes(permission));
+        return permissions.some((permission) =>
+            auth.permissions.includes(permission),
+        );
     };
 
     return { hasRole, hasPermission, hasAnyPermission };

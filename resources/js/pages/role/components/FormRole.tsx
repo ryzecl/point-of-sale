@@ -83,10 +83,15 @@ const FormRole = ({ role, all_permissions }: FormRoleProps) => {
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogTrigger asChild>
                 <Button
-                    onClick={() => setOpen(true)}
+                    type="button"
                     variant={isEdit ? 'ghost' : 'default'}
                     size={isEdit ? 'icon' : 'default'}
-                    className={isEdit ? 'h-8 w-8 hover:text-primary' : ''}
+                    aria-label={isEdit ? `Edit role ${role.role_name}` : undefined}
+                    className={
+                        isEdit
+                            ? 'h-10 w-10 hover:text-primary sm:h-8 sm:w-8'
+                            : 'min-h-10'
+                    }
                 >
                     {isEdit ? (
                         <EditIcon className="h-4 w-4" />
@@ -116,7 +121,7 @@ const FormRole = ({ role, all_permissions }: FormRoleProps) => {
                                 onChange={(e) =>
                                     setData('role_name', e.target.value)
                                 }
-                                placeholder="Admin, Kasir, dll"
+                                placeholder="e.g. manager, barista, staff"
                                 required
                             />
                             <InputError message={errors.role_name} />
@@ -146,7 +151,9 @@ const FormRole = ({ role, all_permissions }: FormRoleProps) => {
                     </FieldGroup>
                     <DialogFooter className="mt-6">
                         <DialogClose asChild>
-                            <Button variant="outline">Cancel</Button>
+                            <Button variant="outline" type="button">
+                                Cancel
+                            </Button>
                         </DialogClose>
                         <Button disabled={processing} type="submit">
                             {processing ? 'Saving...' : 'Save'}

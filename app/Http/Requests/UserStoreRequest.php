@@ -2,27 +2,23 @@
 
 namespace App\Http\Requests;
 
+use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class UserStoreRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
         return true;
     }
 
     /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
+     * @return array<string, ValidationRule|array<mixed>|string>
      */
     public function rules(): array
     {
-        $userId = $this->route('user');
+        $user = $this->route('user');
 
         return [
             'name' => 'required|string|max:255',
@@ -30,9 +26,9 @@ class UserStoreRequest extends FormRequest
                 'required',
                 'email',
                 'max:255',
-                Rule::unique('users', 'email')->ignore($userId),
+                Rule::unique('users', 'email')->ignore($user),
             ],
-            'password' => $userId ? 'nullable|string|min:8' : 'required|string|min:8',
+            'password' => $user ? 'nullable|string|min:8' : 'required|string|min:8',
             'role' => 'required|string|exists:roles,name',
         ];
     }

@@ -1,18 +1,7 @@
-// role/columns.tsx
 import { router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import { Trash2 } from 'lucide-react';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import { DeleteConfirmDialog } from '@/components/delete-confirm-dialog';
 import { Button } from '@/components/ui/button';
 import type { Role } from '@/types';
 import FormRole from './components/FormRole';
@@ -41,7 +30,7 @@ export const columns = (
         accessorKey: 'permissions',
         header: 'Permissions',
         cell: ({ row }) => (
-            <div className="flex flex-wrap gap-1 max-w-[400px]">
+            <div className="flex max-w-[400px] flex-wrap gap-1">
                 {row.original.permissions?.map((p) => (
                     <span
                         key={p}
@@ -64,45 +53,37 @@ export const columns = (
 
             return (
                 <div className="flex items-center justify-center gap-1">
-                    {canUpdate && <FormRole role={role} all_permissions={all_permissions} />}
+                    {canUpdate && (
+                        <FormRole
+                            role={role}
+                            all_permissions={all_permissions}
+                        />
+                    )}
                     {canDelete && (
-                        <AlertDialog>
-                            <AlertDialogTrigger asChild>
+                        <DeleteConfirmDialog
+                            description={
+                                <>
+                                    Do you really want to delete role{' '}
+                                    <b>{role.role_name}</b>? This action cannot
+                                    be undone.
+                                </>
+                            }
+                            onConfirm={() => router.delete(`/roles/${role.id}`)}
+                            trigger={
                                 <Button
+                                    type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                                    aria-label={`Delete role ${role.role_name}`}
+                                    className="h-10 w-10 text-muted-foreground hover:text-destructive sm:h-8 sm:w-8"
                                 >
-                                    <Trash2 className="h-4 w-4" />
+                                    <Trash2
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                    />
                                 </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent className="sm:max-w-sm">
-                                <AlertDialogHeader>
-                                    <AlertDialogTitle>
-                                        Tunggu Dulu!
-                                    </AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                        Apakah kamu yakin ingin menghapus role{' '}
-                                        <b>{role.role_name}</b>? Data yang
-                                        dihapus tidak dapat dikembalikan.
-                                    </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                    <AlertDialogCancel>
-                                        Cancel
-                                    </AlertDialogCancel>
-                                    {/* 3. Panggil router.delete di tombol Action */}
-                                    <AlertDialogAction
-                                        onClick={() =>
-                                            router.delete(`/roles/${role.id}`)
-                                        }
-                                        className="bg-destructive text-white hover:bg-destructive/90"
-                                    >
-                                        Ya, Hapus
-                                    </AlertDialogAction>
-                                </AlertDialogFooter>
-                            </AlertDialogContent>
-                        </AlertDialog>
+                            }
+                        />
                     )}
                 </div>
             );

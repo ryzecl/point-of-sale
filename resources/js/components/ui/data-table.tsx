@@ -1,19 +1,22 @@
-import { useEffect, useState } from 'react';
+import type { ColumnDef, SortingState } from '@tanstack/react-table';
 import {
-    ColumnDef,
-    ColumnFiltersState,
-    SortingState,
     flexRender,
     getCoreRowModel,
     getFilteredRowModel,
-    getPaginationRowModel,
     getSortedRowModel,
     useReactTable,
 } from '@tanstack/react-table';
+import { Search, X } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Search, X } from 'lucide-react';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
 import {
     Table,
     TableBody,
@@ -26,12 +29,10 @@ import {
 interface DataTableProps<TData, TValue> {
     columns: ColumnDef<TData, TValue>[];
     data: TData[];
-    searchKey?: string;
     searchPlaceholder?: string;
     toolbar?: React.ReactNode;
     onSearch?: (value: string) => void;
     searchValue?: string;
-    // Server-side pagination
     meta?: {
         current_page: number;
         last_page: number;
@@ -47,7 +48,6 @@ interface DataTableProps<TData, TValue> {
 export function DataTable<TData, TValue>({
     columns,
     data,
-    searchKey,
     searchPlaceholder,
     toolbar,
     onSearch,
@@ -58,25 +58,6 @@ export function DataTable<TData, TValue>({
 }: DataTableProps<TData, TValue>) {
     const [sorting, setSorting] = useState<SortingState>([]);
     const [globalFilter, setGlobalFilter] = useState('');
-    const [localSearch, setLocalSearch] = useState(searchValue);
-
-    // Debounce effect for server-side search
-    useEffect(() => {
-        if (!onSearch) return;
-
-        const timer = setTimeout(() => {
-            if (localSearch !== searchValue) {
-                onSearch(localSearch);
-            }
-        }, 500);
-
-        return () => clearTimeout(timer);
-    }, [localSearch, onSearch, searchValue]);
-
-    // Sync local search when searchValue prop changes (e.g. from URL)
-    useEffect(() => {
-        setLocalSearch(searchValue);
-    }, [searchValue]);
 
     const table = useReactTable({
         data,
@@ -89,21 +70,24 @@ export function DataTable<TData, TValue>({
         state: { sorting, globalFilter: onSearch ? '' : globalFilter },
     });
 
+    const activeSearch = onSearch ? searchValue : globalFilter;
+
     const handleSearchChange = (value: string) => {
         if (onSearch) {
-            setLocalSearch(value);
+            onSearch(value);
         } else {
             setGlobalFilter(value);
         }
     };
 
     const handleSearchSubmit = () => {
-        if (onSearch) onSearch(localSearch);
+        if (onSearch) {
+            onSearch(searchValue);
+        }
     };
 
     const handleReset = () => {
         if (onSearch) {
-            setLocalSearch('');
             onSearch('');
         } else {
             setGlobalFilter('');
@@ -117,22 +101,23 @@ export function DataTable<TData, TValue>({
     };
 
     return (
-        <div className='p-5'>
-            {/* Search Input & Controls */}
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 py-4">
+        <div className="p-5">
+            <div className="flex flex-col items-start justify-between gap-4 py-4 sm:flex-row sm:items-center">
                 <div className="flex w-full max-w-sm items-center space-x-2">
                     <div className="relative flex-1">
                         <Input
                             placeholder={searchPlaceholder ?? 'Search...'}
-                            value={onSearch ? localSearch : globalFilter}
-                            onChange={(event) => handleSearchChange(event.target.value)}
+                            value={activeSearch}
+                            onChange={(event) =>
+                                handleSearchChange(event.target.value)
+                            }
                             onKeyDown={handleKeyDown}
                             className="pr-10"
                         />
-                        {(onSearch ? localSearch : globalFilter) && (
+                        {activeSearch && (
                             <button
                                 onClick={handleReset}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                                className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
                                 type="button"
                             >
                                 <X className="h-4 w-4" />
@@ -140,9 +125,9 @@ export function DataTable<TData, TValue>({
                             </button>
                         )}
                     </div>
-                    <Button 
-                        onClick={handleSearchSubmit} 
-                        className="gap-2 shrink-0"
+                    <Button
+                        onClick={handleSearchSubmit}
+                        className="shrink-0 gap-2"
                         type="button"
                     >
                         <Search className="h-4 w-4" />
@@ -151,13 +136,12 @@ export function DataTable<TData, TValue>({
                 </div>
 
                 {toolbar && (
-                    <div className='flex items-center gap-2 w-full sm:w-auto overflow-x-auto pb-1 sm:pb-0'>
+                    <div className="flex w-full items-center gap-2 overflow-x-auto pb-1 sm:w-auto sm:pb-0">
                         {toolbar}
                     </div>
                 )}
             </div>
 
-            {/* Table */}
             <div className="overflow-hidden rounded-md border">
                 <Table>
                     <TableHeader>
@@ -211,9 +195,10 @@ export function DataTable<TData, TValue>({
                             <TableRow>
                                 <TableCell
                                     colSpan={columns.length}
-                                    className="h-24 text-center"
+                                    className="h-28 text-center text-muted-foreground"
                                 >
-                                    No results.
+                                    No matching records found. Try adjusting
+                                    your search or filters.
                                 </TableCell>
                             </TableRow>
                         )}
@@ -221,33 +206,50 @@ export function DataTable<TData, TValue>({
                 </Table>
             </div>
 
-            {/* Pagination & Metadata */}
-            <div className="flex items-center justify-between py-4">
-                <div className="flex-1 text-sm text-muted-foreground font-medium">
+            <div className="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex-1 text-sm font-medium text-muted-foreground tabular-nums">
                     {meta ? (
                         <>
-                            Showing <span className="text-foreground">{meta.from}</span> to <span className="text-foreground">{meta.to}</span> of <span className="text-foreground">{meta.total}</span> entries
+                            Showing{' '}
+                            <span className="text-foreground">
+                                {meta.from ?? 0}
+                            </span>{' '}
+                            to{' '}
+                            <span className="text-foreground">
+                                {meta.to ?? 0}
+                            </span>{' '}
+                            of{' '}
+                            <span className="text-foreground">
+                                {meta.total}
+                            </span>{' '}
+                            entries
                         </>
                     ) : (
                         `Total ${data.length} entries`
                     )}
                 </div>
 
-                <div className="flex items-center space-x-6 lg:space-x-8">
-                    {/* Rows per page */}
+                <div className="flex flex-wrap items-center gap-4 sm:gap-6">
                     {onPerPageChange && meta && (
                         <div className="flex items-center space-x-2">
                             <p className="text-sm font-medium">Rows per page</p>
                             <Select
                                 value={meta.per_page.toString()}
-                                onValueChange={(value) => onPerPageChange(Number(value))}
+                                onValueChange={(value) =>
+                                    onPerPageChange(Number(value))
+                                }
                             >
-                                <SelectTrigger className="h-8 w-[70px]">
-                                    <SelectValue placeholder={meta.per_page.toString()} />
+                                <SelectTrigger className="h-9 w-[72px]">
+                                    <SelectValue
+                                        placeholder={meta.per_page.toString()}
+                                    />
                                 </SelectTrigger>
                                 <SelectContent side="top">
                                     {[10, 25, 50, 100].map((pageSize) => (
-                                        <SelectItem key={pageSize} value={pageSize.toString()}>
+                                        <SelectItem
+                                            key={pageSize}
+                                            value={pageSize.toString()}
+                                        >
                                             {pageSize}
                                         </SelectItem>
                                     ))}
@@ -256,10 +258,9 @@ export function DataTable<TData, TValue>({
                         </div>
                     )}
 
-                    {/* Page Info & Nav */}
                     <div className="flex items-center space-x-2">
                         {meta ? (
-                            <div className="flex items-center justify-center text-sm font-medium">
+                            <div className="flex items-center justify-center text-sm font-medium tabular-nums">
                                 Page {meta.current_page} of {meta.last_page}
                             </div>
                         ) : null}
@@ -267,7 +268,7 @@ export function DataTable<TData, TValue>({
                         <div className="flex items-center space-x-2">
                             <Button
                                 variant="outline"
-                                className="h-8 w-16 p-0"
+                                className="min-h-10 px-3 sm:min-h-8"
                                 onClick={() => {
                                     if (meta && onPageChange) {
                                         onPageChange(meta.current_page - 1);
@@ -275,14 +276,20 @@ export function DataTable<TData, TValue>({
                                         table.previousPage();
                                     }
                                 }}
-                                disabled={meta ? meta.current_page === 1 : !table.getCanPreviousPage()}
+                                disabled={
+                                    meta
+                                        ? meta.current_page === 1
+                                        : !table.getCanPreviousPage()
+                                }
                             >
-                                <span className="sr-only">Go to previous page</span>
+                                <span className="sr-only">
+                                    Go to previous page
+                                </span>
                                 Previous
                             </Button>
                             <Button
                                 variant="outline"
-                                className="h-8 w-16 p-0"
+                                className="min-h-10 px-3 sm:min-h-8"
                                 onClick={() => {
                                     if (meta && onPageChange) {
                                         onPageChange(meta.current_page + 1);
@@ -290,7 +297,11 @@ export function DataTable<TData, TValue>({
                                         table.nextPage();
                                     }
                                 }}
-                                disabled={meta ? meta.current_page === meta.last_page : !table.getCanNextPage()}
+                                disabled={
+                                    meta
+                                        ? meta.current_page === meta.last_page
+                                        : !table.getCanNextPage()
+                                }
                             >
                                 <span className="sr-only">Go to next page</span>
                                 Next

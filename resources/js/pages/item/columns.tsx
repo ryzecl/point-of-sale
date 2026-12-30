@@ -1,22 +1,12 @@
-// user/columns.tsx
 import { router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { Trash2, Eye } from 'lucide-react';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import { Eye, Trash2 } from 'lucide-react';
+import { DeleteConfirmDialog } from '@/components/delete-confirm-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { formatCurrency } from '@/lib/format-utils';
-import type { Item, Category } from '@/types';
+import { getActiveBadgeClass, getStockBadgeClass } from '@/lib/status-styles';
+import type { Category, Item } from '@/types';
 import FormItem from './components/FormItem';
 
 export const columns = (
@@ -27,7 +17,9 @@ export const columns = (
     {
         id: 'No',
         header: 'No',
-        cell: ({ row }) => row.index + 1,
+        cell: ({ row }) => (
+            <span className="tabular-nums">{row.index + 1}</span>
+        ),
         meta: {
             className: 'w-10 text-center',
         },
@@ -37,17 +29,15 @@ export const columns = (
         header: 'Image',
         cell: ({ row }) => {
             const item = row.original;
-            // Generate URL inisial sebagai cadangan jika gambar utama kosong atau error
-            const initialUrl = `https://ui-avatars.com/api/?name=${urlencode(item.name)}&background=random&color=fff`;
+            const initialUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(item.name)}&background=random&color=fff`;
 
             return (
                 <div className="flex items-center justify-center">
-                    <div className="h-10 w-10 overflow-hidden rounded-md border bg-muted">
+                    <div className="h-10 w-10 overflow-hidden rounded-md border border-border bg-muted">
                         <img
                             src={item.img || initialUrl}
                             alt={item.name}
                             className="h-full w-full object-cover"
-                            // Jika gambar di storage tidak ditemukan/error, ganti ke inisial
                             onError={(e) => {
                                 (e.target as HTMLImageElement).src = initialUrl;
                             }}
@@ -83,13 +73,11 @@ export const columns = (
     {
         accessorKey: 'price',
         header: 'Price',
-        cell: ({ row }) => {
-            return (
-                <span className="font-bold text-primary">
-                    {formatCurrency(Number(row.original.price))}
-                </span>
-            );
-        },
+        cell: ({ row }) => (
+            <span className="font-bold text-primary tabular-nums">
+                {formatCurrency(Number(row.original.price))}
+            </span>
+        ),
     },
     {
         accessorKey: 'category.cat_name',
@@ -105,26 +93,10 @@ export const columns = (
             const stock = row.original.stock;
             const minStock = row.original.min_stock;
 
-            let badgeVariant:
-                | 'default'
-                | 'destructive'
-                | 'outline'
-                | 'secondary' = 'default';
-            let badgeClassName = '';
-
-            if (stock <= 0) {
-                badgeVariant = 'destructive';
-            } else if (stock <= minStock) {
-                badgeClassName =
-                    'bg-amber-500 text-white hover:bg-amber-600 border-none';
-            } else {
-                badgeVariant = 'default';
-                badgeClassName =
-                    'bg-green-500 text-white hover:bg-green-600 border-none';
-            }
-
             return (
-                <Badge variant={badgeVariant} className={badgeClassName}>
+                <Badge
+                    className={`tabular-nums ${getStockBadgeClass(stock, minStock)}`}
+                >
                     {stock} / {minStock}
                 </Badge>
             );
@@ -137,14 +109,7 @@ export const columns = (
             const isActive = row.original.is_active;
 
             return (
-                <Badge
-                    variant={isActive ? 'default' : 'destructive'}
-                    className={
-                        isActive
-                            ? 'bg-green-500 text-white hover:bg-green-600'
-                            : ''
-                    }
-                >
+                <Badge className={getActiveBadgeClass(isActive)}>
                     {isActive ? 'Active' : 'Inactive'}
                 </Badge>
             );
@@ -154,7 +119,7 @@ export const columns = (
         id: 'actions',
         header: 'Actions',
         meta: {
-            className: 'w-32 text-center',
+            className: 'w-36 text-center',
         },
         cell: ({ row }) => {
             const item = row.original;
@@ -162,61 +127,46 @@ export const columns = (
             return (
                 <div className="flex items-center justify-center gap-1">
                     <Button
+                        type="button"
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-muted-foreground transition-colors hover:text-primary"
+                        aria-label={`View item ${item.name}`}
+                        className="h-10 w-10 text-muted-foreground transition-colors hover:text-primary sm:h-8 sm:w-8"
                         onClick={() => router.get(`/items/${item.id}`)}
                     >
-                        <Eye className="h-4 w-4" />
+                        <Eye className="h-4 w-4" aria-hidden="true" />
                     </Button>
-                    {canUpdate && <FormItem item={item} categories={categories} />}
+                    {canUpdate && (
+                        <FormItem item={item} categories={categories} />
+                    )}
                     {canDelete && (
-                        <AlertDialog>
-                            <AlertDialogTrigger asChild>
+                        <DeleteConfirmDialog
+                            description={
+                                <>
+                                    Do you really want to delete item{' '}
+                                    <b>{item.name}</b>? This action cannot be
+                                    undone.
+                                </>
+                            }
+                            onConfirm={() => router.delete(`/items/${item.id}`)}
+                            trigger={
                                 <Button
+                                    type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                                    aria-label={`Delete item ${item.name}`}
+                                    className="h-10 w-10 text-muted-foreground hover:text-destructive sm:h-8 sm:w-8"
                                 >
-                                    <Trash2 className="h-4 w-4" />
+                                    <Trash2
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                    />
                                 </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent className="sm:max-w-sm">
-                                <AlertDialogHeader>
-                                    <AlertDialogTitle>
-                                        Are you sure?
-                                    </AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                        Do you really want to delete item{' '}
-                                        <b>{item.name}</b>? This action cannot
-                                        be undone.
-                                    </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                    <AlertDialogCancel>
-                                        Cancel
-                                    </AlertDialogCancel>
-                                    <AlertDialogAction
-                                        onClick={() =>
-                                            router.delete(`/items/${item.id}`)
-                                        }
-                                        className="bg-destructive text-white hover:bg-destructive/90"
-                                    >
-                                        Delete
-                                    </AlertDialogAction>
-                                </AlertDialogFooter>
-                            </AlertDialogContent>
-                        </AlertDialog>
+                            }
+                        />
                     )}
                 </div>
             );
         },
     },
 ];
-
-function urlencode(str: string) {
-    return encodeURIComponent(str).replace(
-        /[!'()*]/g,
-        (c) => '%' + c.charCodeAt(0).toString(16),
-    );
-}

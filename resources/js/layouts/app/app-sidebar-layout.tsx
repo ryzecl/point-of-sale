@@ -8,25 +8,31 @@ import { AppSidebarHeader } from '@/components/app-sidebar-header';
 import { Toaster } from '@/components/ui/sonner';
 import type { AppLayoutProps } from '@/types';
 
+interface FlashMessages {
+    success?: string | null;
+    error?: string | null;
+    warning?: string | null;
+}
+
 export default function AppSidebarLayout({
     children,
     breadcrumbs = [],
 }: AppLayoutProps) {
-    const { flash } = usePage().props as any;
-    // Gunakan useEffect agar toast muncul setiap kali nilai flash berubah
+    const { flash } = usePage<{ flash?: FlashMessages }>().props;
+
     useEffect(() => {
-        if (flash.success) {
-            toast.success(flash.success); // Panggil notif hijau
+        if (flash?.success) {
+            toast.success(flash.success);
         }
 
-        if (flash.error) {
-            toast.error(flash.error); // Panggil notif merah
+        if (flash?.error) {
+            toast.error(flash.error);
         }
 
-        if (flash.warning) {
-            toast.warning(flash.warning); // Panggil notif kuning
+        if (flash?.warning) {
+            toast.warning(flash.warning);
         }
-    }, [flash]); // Dependen
+    }, [flash]);
 
     return (
         <AppShell variant="sidebar">

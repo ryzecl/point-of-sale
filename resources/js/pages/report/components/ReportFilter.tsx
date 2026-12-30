@@ -1,5 +1,5 @@
-import { Search, RotateCcw } from 'lucide-react';
-import { useState, useEffect } from 'react';
+import { RotateCcw, Search } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -24,10 +24,6 @@ interface ReportFilterProps {
 
 export default function ReportFilter({ params, onChange }: ReportFilterProps) {
     const [localParams, setLocalParams] = useState(params);
-
-    useEffect(() => {
-        setLocalParams(params);
-    }, [params]);
 
     const handleApply = () => {
         onChange(localParams);

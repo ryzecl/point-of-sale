@@ -1,20 +1,9 @@
-// user/columns.tsx
 import { router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { Trash2, Eye } from 'lucide-react';
-import {
-    AlertDialog,
-    AlertDialogAction,
-    AlertDialogCancel,
-    AlertDialogContent,
-    AlertDialogDescription,
-    AlertDialogFooter,
-    AlertDialogHeader,
-    AlertDialogTitle,
-    AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
+import { Eye, Trash2 } from 'lucide-react';
+import { DeleteConfirmDialog } from '@/components/delete-confirm-dialog';
 import { Button } from '@/components/ui/button';
-import type { User, Role } from '@/types';
+import type { Role, User } from '@/types';
 import FormUser from './components/FormUser';
 
 export const columns = (
@@ -60,51 +49,41 @@ export const columns = (
             return (
                 <div className="flex items-center justify-center gap-1">
                     <Button
+                        type="button"
                         variant="ghost"
                         size="icon"
-                        className="h-8 w-8 text-muted-foreground hover:text-primary transition-colors"
+                        aria-label={`View user ${user.name}`}
+                        className="h-10 w-10 text-muted-foreground transition-colors hover:text-primary sm:h-8 sm:w-8"
                         onClick={() => router.get(`/users/${user.id}`)}
                     >
-                        <Eye className="h-4 w-4" />
+                        <Eye className="h-4 w-4" aria-hidden="true" />
                     </Button>
                     {canUpdate && <FormUser user={user} roles={roles} />}
                     {canDelete && (
-                        <AlertDialog>
-                            <AlertDialogTrigger asChild>
+                        <DeleteConfirmDialog
+                            description={
+                                <>
+                                    Do you really want to delete user{' '}
+                                    <b>{user.name}</b>? This action cannot be
+                                    undone.
+                                </>
+                            }
+                            onConfirm={() => router.delete(`/users/${user.id}`)}
+                            trigger={
                                 <Button
+                                    type="button"
                                     variant="ghost"
                                     size="icon"
-                                    className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                                    aria-label={`Delete user ${user.name}`}
+                                    className="h-10 w-10 text-muted-foreground hover:text-destructive sm:h-8 sm:w-8"
                                 >
-                                    <Trash2 className="h-4 w-4" />
+                                    <Trash2
+                                        className="h-4 w-4"
+                                        aria-hidden="true"
+                                    />
                                 </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent className="sm:max-w-sm">
-                                <AlertDialogHeader>
-                                    <AlertDialogTitle>
-                                        Are you sure?
-                                    </AlertDialogTitle>
-                                    <AlertDialogDescription>
-                                        Do you really want to delete user{' '}
-                                        <b>{user.name}</b>? This action cannot
-                                        be undone.
-                                    </AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                    <AlertDialogCancel>
-                                        Cancel
-                                    </AlertDialogCancel>
-                                    <AlertDialogAction
-                                        onClick={() =>
-                                            router.delete(`/users/${user.id}`)
-                                        }
-                                        className="bg-destructive text-white hover:bg-destructive/90"
-                                    >
-                                        Delete
-                                    </AlertDialogAction>
-                                </AlertDialogFooter>
-                            </AlertDialogContent>
-                        </AlertDialog>
+                            }
+                        />
                     )}
                 </div>
             );

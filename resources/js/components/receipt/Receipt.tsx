@@ -11,16 +11,9 @@ interface ReceiptProps {
 }
 
 const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(
-    (
-        {
-            data,
-            storeName,
-            storeAddress = 'Jl. Digital No. 101, Jakarta Pusat',
-        },
-        ref,
-    ) => {
+    ({ data, storeName, storeAddress = '' }, ref) => {
         const { name } = usePage<{ name?: string }>().props;
-        const finalStoreName = storeName || name || 'Ryzecl POS';
+        const finalStoreName = storeName || name || 'POS Store';
 
         const date = new Date(data.createdAt);
         const formattedDate = date.toLocaleDateString('id-ID', {
@@ -35,14 +28,14 @@ const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(
 
         return (
             <div ref={ref} className="receipt-container">
-                {/* Header Toko */}
                 <div className="receipt-header">
                     <h2 className="receipt-store-name">{finalStoreName}</h2>
-                    <p className="receipt-store-address">{storeAddress}</p>
+                    {storeAddress && (
+                        <p className="receipt-store-address">{storeAddress}</p>
+                    )}
                     <div className="receipt-divider-double" />
                 </div>
 
-                {/* Info Transaksi */}
                 <div className="receipt-info text-[10px]">
                     <div className="receipt-row">
                         <span>No</span>
@@ -72,7 +65,6 @@ const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(
 
                 <div className="receipt-divider-dashed" />
 
-                {/* Daftar Item */}
                 <div className="receipt-items">
                     {data.items.map((item, idx) => (
                         <div key={idx} className="receipt-item">
@@ -90,8 +82,7 @@ const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(
 
                 <div className="receipt-divider-dashed" />
 
-                {/* Totals */}
-                <div className="receipt-totals">
+                <div className="receipt-totals tabular-nums">
                     <div className="receipt-row">
                         <span>Subtotal</span>
                         <span>{formatCurrency(data.subtotal)}</span>
@@ -115,7 +106,6 @@ const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(
 
                 <div className="receipt-divider-dashed" />
 
-                {/* Payment Info */}
                 <div className="receipt-payment">
                     <div className="receipt-row">
                         <span>Payment</span>
@@ -139,7 +129,6 @@ const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(
                     )}
                 </div>
 
-                {/* Note */}
                 {data.note && (
                     <>
                         <div className="receipt-divider-dashed" />
@@ -150,7 +139,6 @@ const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(
                     </>
                 )}
 
-                {/* Footer */}
                 <div className="receipt-divider-double" />
                 <div className="receipt-footer">
                     <p>Thank you for your visit!</p>

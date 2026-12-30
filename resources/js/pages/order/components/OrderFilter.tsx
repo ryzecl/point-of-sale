@@ -1,5 +1,5 @@
-import { Filter, RotateCcw, Calendar, Tag } from 'lucide-react';
-import React, { useState } from 'react';
+import { Calendar, Filter, RotateCcw, Tag } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -21,14 +21,16 @@ import {
     SheetTrigger,
 } from '@/components/ui/sheet';
 
+interface OrderFilterValues {
+    status?: string;
+    date_from?: string;
+    date_to?: string;
+    payment_method?: string;
+}
+
 interface OrderFilterProps {
-    initialFilters: {
-        status?: string;
-        date_from?: string;
-        date_to?: string;
-        payment_method?: string;
-    };
-    onFilter: (filters: any) => void;
+    initialFilters: OrderFilterValues;
+    onFilter: (filters: OrderFilterValues) => void;
     onReset: () => void;
 }
 
@@ -38,7 +40,20 @@ export default function OrderFilter({
     onReset,
 }: OrderFilterProps) {
     const [open, setOpen] = useState(false);
-    const [filters, setFilters] = useState(initialFilters);
+    const [filters, setFilters] = useState<OrderFilterValues>(initialFilters);
+
+    const handleOpenChange = (nextOpen: boolean) => {
+        if (nextOpen) {
+            setFilters({
+                status: initialFilters.status,
+                date_from: initialFilters.date_from,
+                date_to: initialFilters.date_to,
+                payment_method: initialFilters.payment_method,
+            });
+        }
+
+        setOpen(nextOpen);
+    };
 
     const handleApply = () => {
         onFilter(filters);
@@ -51,11 +66,15 @@ export default function OrderFilter({
         setOpen(false);
     };
 
-    const activeFilterCount =
-        Object.values(initialFilters).filter(Boolean).length;
+    const activeFilterCount = [
+        initialFilters.status,
+        initialFilters.payment_method,
+        initialFilters.date_from,
+        initialFilters.date_to,
+    ].filter(Boolean).length;
 
     return (
-        <Sheet open={open} onOpenChange={setOpen}>
+        <Sheet open={open} onOpenChange={handleOpenChange}>
             <SheetTrigger asChild>
                 <Button variant="outline" className="relative h-9 px-4 lg:px-5">
                     <Filter className="mr-2 h-4 w-4" />
@@ -77,7 +96,6 @@ export default function OrderFilter({
 
                 <div className="flex-1 overflow-y-auto px-6 py-4">
                     <div className="space-y-8">
-                        {/* Status Filter */}
                         <div className="space-y-4">
                             <Label className="flex items-center gap-2 text-sm font-semibold opacity-80">
                                 <Tag className="h-4 w-4" />
@@ -96,32 +114,17 @@ export default function OrderFilter({
                                     <SelectValue placeholder="All Status" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="all">
-                                        All Status
-                                    </SelectItem>
-                                    <SelectItem value="pending">
-                                        Pending
-                                    </SelectItem>
-                                    <SelectItem value="settlement">
-                                        Settled
-                                    </SelectItem>
-                                    <SelectItem value="cooked">
-                                        Cooked
-                                    </SelectItem>
-                                    <SelectItem value="served">
-                                        Served
-                                    </SelectItem>
-                                    <SelectItem value="cancel">
-                                        Cancelled
-                                    </SelectItem>
-                                    <SelectItem value="expire">
-                                        Expired
-                                    </SelectItem>
+                                    <SelectItem value="all">All Status</SelectItem>
+                                    <SelectItem value="pending">Pending</SelectItem>
+                                    <SelectItem value="settlement">Settled</SelectItem>
+                                    <SelectItem value="cooked">Cooked</SelectItem>
+                                    <SelectItem value="served">Served</SelectItem>
+                                    <SelectItem value="cancel">Cancelled</SelectItem>
+                                    <SelectItem value="expire">Expired</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
 
-                        {/* Payment_method */}
                         <div className="space-y-4">
                             <Label className="flex items-center gap-2 text-sm font-semibold opacity-80">
                                 <Tag className="h-4 w-4" />
@@ -138,23 +141,18 @@ export default function OrderFilter({
                                 }
                             >
                                 <SelectTrigger className="h-11">
-                                    <SelectValue placeholder="All Method" />
+                                    <SelectValue placeholder="All Methods" />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="all">
-                                        All Status
-                                    </SelectItem>
+                                    <SelectItem value="all">All Methods</SelectItem>
                                     <SelectItem value="cash">Cash</SelectItem>
-                                    <SelectItem value="transfer">
-                                        Transfer
-                                    </SelectItem>
+                                    <SelectItem value="transfer">Transfer</SelectItem>
                                 </SelectContent>
                             </Select>
                         </div>
 
                         <Separator className="opacity-50" />
 
-                        {/* Date Range */}
                         <div className="space-y-4">
                             <Label className="flex items-center gap-2 text-sm font-semibold opacity-80">
                                 <Calendar className="h-4 w-4" />
