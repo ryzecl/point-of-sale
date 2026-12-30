@@ -19,6 +19,8 @@ export interface ChartSummary {
 export interface ChartMeta {
     period: 'daily' | 'weekly' | 'monthly' | 'yearly';
     date: string;
+    from: string;
+    to: string;
     rangeStart: string;
     rangeEnd: string;
 }
