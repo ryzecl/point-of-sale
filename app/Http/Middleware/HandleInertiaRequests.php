@@ -2,8 +2,8 @@
 
 namespace App\Http\Middleware;
 
+use App\Contracts\AppSettingsStore;
 use App\Enums\PermissionName;
-use App\Services\SettingService;
 use App\Support\Modules\MenuRegistry;
 use App\Support\Modules\ModuleRegistry;
 use Illuminate\Http\Request;
@@ -19,7 +19,7 @@ class HandleInertiaRequests extends Middleware
     protected $rootView = 'app';
 
     public function __construct(
-        private readonly SettingService $settings,
+        private readonly AppSettingsStore $settings,
         private readonly ModuleRegistry $modules,
         private readonly MenuRegistry $menuRegistry,
     ) {}

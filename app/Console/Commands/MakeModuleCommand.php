@@ -28,9 +28,17 @@ class MakeModuleCommand extends Command
 
         $directories = [
             "{$basePath}/Contracts",
+            "{$basePath}/Database/Migrations",
+            "{$basePath}/Database/Seeders",
+            "{$basePath}/Events",
+            "{$basePath}/Listeners",
             "{$basePath}/Http/Controllers",
             "{$basePath}/Http/Requests",
+            "{$basePath}/Models",
             "{$basePath}/Services",
+            "{$basePath}/Resources/js/Pages",
+            "{$basePath}/Resources/js/Components",
+            "{$basePath}/Resources/views",
             "{$basePath}/Routes",
             "{$basePath}/Providers",
             "{$basePath}/Tests",
@@ -67,6 +75,8 @@ class {$name}ServiceProvider extends ServiceProvider
             impact: 'When off, routes under /{$slug} return 404 and the menu link is hidden.',
         ));
 
+        \$modules->registerInertiaNamespace('{$name}', __DIR__.'/../Resources/js/Pages');
+
         \$menu->register(new MenuItemDefinition(
             group: 'Operations',
             title: '{$name}',
@@ -77,7 +87,31 @@ class {$name}ServiceProvider extends ServiceProvider
             order: 50,
         ));
 
+        \$this->loadMigrationsFrom(__DIR__.'/../Database/Migrations');
+        \$this->loadViewsFrom(__DIR__.'/../Resources/views', '{$slug}');
         \$this->loadRoutesFrom(__DIR__.'/../Routes/web.php');
+        \$this->loadRoutesFrom(__DIR__.'/../Routes/api.php');
+    }
+}
+PHP,
+        );
+
+        File::put(
+            "{$basePath}/Http/Controllers/{$name}Controller.php",
+            <<<PHP
+<?php
+
+namespace App\\Modules\\{$name}\\Http\\Controllers;
+
+use App\\Http\\Controllers\\Controller;
+use Inertia\\Inertia;
+use Inertia\\Response;
+
+class {$name}Controller extends Controller
+{
+    public function index(): Response
+    {
+        return Inertia::render('{$name}::Index');
     }
 }
 PHP,
@@ -88,15 +122,52 @@ PHP,
             <<<PHP
 <?php
 
+use App\\Modules\\{$name}\\Http\\Controllers\\{$name}Controller;
 use Illuminate\\Support\\Facades\\Route;
 
 Route::middleware(['web', 'auth', 'verified', 'module:{$key}'])
     ->prefix('{$slug}')
     ->name('{$key}.')
     ->group(function (): void {
-        // Register module routes here.
+        Route::get('/', [{$name}Controller::class, 'index'])->name('index');
     });
 PHP,
+        );
+
+        File::put(
+            "{$basePath}/Routes/api.php",
+            <<<PHP
+<?php
+
+use Illuminate\\Support\\Facades\\Route;
+
+Route::middleware(['api', 'module:{$key}'])
+    ->prefix('api/{$slug}')
+    ->name('api.{$key}.')
+    ->group(function (): void {
+        // Register module API routes here.
+    });
+PHP,
+        );
+
+        File::put(
+            "{$basePath}/Resources/js/Pages/Index.tsx",
+            <<<TSX
+import { Head } from '@inertiajs/react';
+import Heading from '@/components/heading';
+
+export default function {$name}Index() {
+    return (
+        <div className="space-y-6 p-4 md:p-6">
+            <Head title="{$name}" />
+            <Heading
+                title="{$name}"
+                description="{$description}"
+            />
+        </div>
+    );
+}
+TSX,
         );
 
         File::put(
@@ -111,9 +182,13 @@ use Tests\\TestCase;
 
 class {$name}ModuleTest extends TestCase
 {
-    public function test_module_is_registered(): void
+    public function test_module_is_registered_and_inertia_page_resolves(): void
     {
-        \$this->assertTrue(app(ModuleRegistry::class)->has('{$key}'));
+        \$modules = app(ModuleRegistry::class);
+
+        \$this->assertTrue(\$modules->has('{$key}'));
+        \$this->assertFileExists(app('inertia.view-finder')->find('{$name}::Index'));
+        \$this->assertFileExists(base_path(\$modules->resolveVitePageEntry('{$name}::Index')));
     }
 }
 PHP,

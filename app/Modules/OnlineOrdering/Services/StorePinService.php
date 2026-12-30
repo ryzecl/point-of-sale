@@ -2,7 +2,7 @@
 
 namespace App\Modules\OnlineOrdering\Services;
 
-use App\Services\SettingService;
+use App\Contracts\AppSettingsStore;
 
 class StorePinService
 {
@@ -11,7 +11,7 @@ class StorePinService
     private const DATE_KEY = 'module.online_ordering.daily_pin_date';
 
     public function __construct(
-        private readonly SettingService $settings,
+        private readonly AppSettingsStore $settings,
     ) {}
 
     public function getTodayPin(): string

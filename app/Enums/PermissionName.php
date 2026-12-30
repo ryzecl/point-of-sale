@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Enums;
 
 enum PermissionName: string
@@ -11,10 +12,10 @@ enum PermissionName: string
     case USER_CREATE = 'user.create';
     case USER_UPDATE = 'user.update';
     case USER_DELETE = 'user.delete';
-    
+
     // POS Module
     case POS_ACCESS = 'pos.access';
-    
+
     // Order Module
     case ORDER_ACCESS = 'order.access';
 
@@ -35,7 +36,7 @@ enum PermissionName: string
     case ROLE_CREATE = 'role.create';
     case ROLE_UPDATE = 'role.update';
     case ROLE_DELETE = 'role.delete';
-    
+
     // Report Module
     case REPORT_VIEW = 'report.view';
 

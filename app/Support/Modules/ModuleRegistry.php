@@ -2,8 +2,9 @@
 
 namespace App\Support\Modules;
 
-use App\Services\SettingService;
+use App\Contracts\AppSettingsStore;
 use App\Support\Modules\Contracts\HomePageHandler;
+use App\Support\Modules\Contracts\HomePagePropsProvider;
 use Illuminate\Http\Request;
 
 class ModuleRegistry
@@ -18,8 +19,18 @@ class ModuleRegistry
      */
     private array $homeHandlers = [];
 
+    /**
+     * @var array<int, HomePagePropsProvider>
+     */
+    private array $homePropsProviders = [];
+
+    /**
+     * @var array<string, string>
+     */
+    private array $inertiaNamespaces = [];
+
     public function __construct(
-        private readonly SettingService $settings,
+        private readonly AppSettingsStore $settings,
     ) {}
 
     public function register(ModuleDefinition $module): void
@@ -27,9 +38,54 @@ class ModuleRegistry
         $this->modules[$module->key] = $module;
     }
 
+    public function registerInertiaNamespace(string $namespace, string $directory): void
+    {
+        $resolved = realpath($directory);
+        $this->inertiaNamespaces[$namespace] = $resolved !== false ? $resolved : $directory;
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function inertiaNamespaces(): array
+    {
+        return $this->inertiaNamespaces;
+    }
+
+    public function resolveVitePageEntry(string $component): string
+    {
+        if (! str_contains($component, '::')) {
+            return "resources/js/pages/{$component}.tsx";
+        }
+
+        [$namespace, $pagePath] = explode('::', $component, 2);
+        $directory = $this->inertiaNamespaces[$namespace] ?? null;
+
+        if ($directory === null) {
+            return "app/Modules/{$namespace}/Resources/js/Pages/{$pagePath}.tsx";
+        }
+
+        $basePath = realpath(base_path()) ?: base_path();
+        $normalizedBase = rtrim(str_replace('\\', '/', $basePath), '/');
+        $normalizedDir = rtrim(str_replace('\\', '/', $directory), '/');
+
+        if (str_starts_with(strtolower($normalizedDir), strtolower($normalizedBase).'/')) {
+            $relativeDir = substr($normalizedDir, strlen($normalizedBase) + 1);
+
+            return "{$relativeDir}/{$pagePath}.tsx";
+        }
+
+        return "app/Modules/{$namespace}/Resources/js/Pages/{$pagePath}.tsx";
+    }
+
     public function registerHomeHandler(HomePageHandler $handler): void
     {
         $this->homeHandlers[] = $handler;
+    }
+
+    public function registerHomePropsProvider(HomePagePropsProvider $provider): void
+    {
+        $this->homePropsProviders[] = $provider;
     }
 
     public function resolveHomeHandler(Request $request): ?HomePageHandler
@@ -41,6 +97,24 @@ class ModuleRegistry
         }
 
         return null;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function resolveHomePageProps(Request $request): array
+    {
+        $props = [];
+
+        foreach ($this->homePropsProviders as $provider) {
+            if (! $this->isEnabled($provider->moduleKey())) {
+                continue;
+            }
+
+            $props = [...$props, ...$provider->homePageProps($request)];
+        }
+
+        return $props;
     }
 
     /**

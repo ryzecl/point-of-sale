@@ -27,9 +27,22 @@ export function useMidtransSnap({
     snapUrl = '',
     enabled = true,
 }: UseMidtransSnapOptions) {
-    const [isLoaded, setIsLoaded] = useState(() => {
-        return typeof window !== 'undefined' && Boolean(window.snap);
+    const [loaded, setLoaded] = useState(() => {
+        const script =
+            typeof document !== 'undefined' &&
+            document.getElementById('midtrans-snap-script');
+
+        return script && window.snap
+            ? {
+                  url: script.getAttribute('src'),
+                  key: script.getAttribute('data-client-key'),
+              }
+            : null;
     });
+    const [failedUrl, setFailedUrl] = useState<string | null>(null);
+    const isLoaded =
+        enabled && loaded?.url === snapUrl && loaded.key === clientKey;
+    const loadFailed = !clientKey || !snapUrl || failedUrl === snapUrl;
 
     useEffect(() => {
         if (
@@ -60,19 +73,28 @@ export function useMidtransSnap({
             }
         }
 
-        const script = document.createElement('script');
-        script.id = scriptId;
-        script.src = snapUrl;
-        script.setAttribute('data-client-key', clientKey);
-        script.async = true;
-
-        const onScriptLoad = () => setIsLoaded(true);
-        const onScriptError = () =>
-            console.error('Failed to load Midtrans Snap.js');
+        const script = existing?.isConnected
+            ? existing
+            : document.createElement('script');
+        const onScriptLoad = () => {
+            setLoaded({ url: snapUrl, key: clientKey });
+            setFailedUrl(null);
+        };
+        const onScriptError = () => {
+            script.remove();
+            setFailedUrl(snapUrl);
+        };
 
         script.addEventListener('load', onScriptLoad);
         script.addEventListener('error', onScriptError);
-        document.head.appendChild(script);
+
+        if (!script.isConnected) {
+            script.id = scriptId;
+            script.src = snapUrl;
+            script.setAttribute('data-client-key', clientKey);
+            script.async = true;
+            document.head.appendChild(script);
+        }
 
         return () => {
             script.removeEventListener('load', onScriptLoad);
@@ -99,5 +121,5 @@ export function useMidtransSnap({
         [isLoaded],
     );
 
-    return { isLoaded, pay };
+    return { isLoaded, loadFailed, pay };
 }

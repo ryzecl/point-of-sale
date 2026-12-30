@@ -1,7 +1,9 @@
 <?php
 
 namespace Database\Seeders;
-// use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+
+use App\Modules\Catalog\Database\Seeders\CategorySeeder;
+use App\Modules\Catalog\Database\Seeders\ItemSeeder;
 use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder

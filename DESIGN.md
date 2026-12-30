@@ -64,7 +64,7 @@ Always pair status colors with explicit text labels (never rely on color alone):
 
 ### Copywriting & Formatting
 
-- **Language consistency**: Keep operational labels, tooltips, and dialogs in clear English (matching the refactored codebase) with Indonesian currency formatting (`Rp`) via `Intl.NumberFormat('id-ID')` in `@/lib/format-utils`. The public landing page (`resources/js/pages/welcome.tsx`) uses natural Bahasa Indonesia for local café, restaurant, and retail operators.
+- **Language consistency**: Keep operational labels, tooltips, and dialogs in clear English (matching the refactored codebase) with Indonesian currency formatting (`Rp`) via `Intl.NumberFormat('id-ID')` in `@/lib/format-utils`. The public landing page (`resources/js/pages/landing/Index.tsx`) uses natural Bahasa Indonesia for local café, restaurant, and retail operators.
 - **Active voice & specific CTAs**: Use verbs tied to the real action: "Complete Order", "Cancel Order", "Add Item", "Export to Excel" (avoid generic "Continue" or "Submit").
 - **Constructive errors**: Tell the operator what failed and how to recover (e.g., "Payment amount must be at least equal to grand total.").
 - **Ellipsis**: Use `…` in loading states and placeholders when signaling an example pattern (e.g., `Search order code…`).

@@ -1,6 +1,6 @@
 # Point of Sale (POS)
 
-Modern web-based Point of Sale application built with **Laravel 13**, **Inertia.js v3**, **React 19 (TypeScript)**, **Tailwind CSS v4**, and **shadcn/ui** (`new-york`), using a **Hybrid Modular Monolith** architecture with runtime feature toggles.
+Modern web-based Point of Sale application built with **Laravel 13**, **Inertia.js v3**, **React 19 (TypeScript)**, **Tailwind CSS v4**, and **shadcn/ui** (`new-york`), using a **Full Modular Monolith** architecture with strict module boundaries and runtime feature toggles.
 
 ## Key Features
 
@@ -12,7 +12,13 @@ Modern web-based Point of Sale application built with **Laravel 13**, **Inertia.
 - **Role-Based Access Control**: Granular permissions powered by `spatie/laravel-permission` (`super_admin`, `admin`, `cashier`, `chef`).
 - **Public Landing Page**: Bahasa Indonesia monochrome high-contrast landing page with an interactive client-side POS & thermal receipt simulation.
 
-## Toggleable Modules (`app/Modules/`)
+## Architecture & Modules (`app/Modules/`)
+
+Business domains live as isolated modules under `app/Modules/`, communicating only through the Shared Kernel (`app/Contracts/`, `app/DTOs/`, `app/Enums/`, `app/Events/`). See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for the full folder layout and boundary rules.
+
+- **Modules**: `Settings`, `AccessControl`, `Catalog`, `Payment`, `Order`, `Reporting`, and `OnlineOrdering`.
+
+### Toggleable Feature Flags
 
 Managed by **Super Admin** in **System -> App Settings -> Feature Modules**:
 
@@ -21,7 +27,7 @@ Managed by **Super Admin** in **System -> App Settings -> Feature Modules**:
 | `core_pos` | ON (locked) | Core dashboard, cashier, orders, catalog, users, and RBAC. |
 | `kitchen_workflow` | ON | Enables the Chef `Cooked` stage (`Settlement -> Cooked -> Served`). Off allows direct `Settlement -> Served`. |
 | `sales_reports` | ON | Enables `/reports/sales` and Excel export downloads. |
-| `online_ordering` | OFF | Self-contained `app/Modules/OnlineOrdering/` module for table QR links (`/online-ordering/tables`) and guest self-ordering (`/order/{token}`). |
+| `online_ordering` | OFF | [Online ordering](./app/Modules/OnlineOrdering/README.md) with a public catalog, QR table menus, checkout, session and verified-email order history, and order tracking. |
 
 ## Tech Stack
 
@@ -78,8 +84,10 @@ Register the generated provider class inside `config/modules.php`.
 
 ## Documentation
 
+- [`ARCHITECTURE.md`](./ARCHITECTURE.md) — Full folder structure, 7-module map, and modular monolith rules.
 - [`AGENTS.md`](./AGENTS.md) — Architecture, invariants, and conventions for developers & AI agents.
 - [`DESIGN.md`](./DESIGN.md) — Design system tokens, typography, contrast, and motion rules.
+- [`app/Modules/OnlineOrdering/README.md`](./app/Modules/OnlineOrdering/README.md) — Online ordering module guide.
 - [`docs/analytics_documentation.md`](./docs/analytics_documentation.md) — Dashboard analytics and shadcn/ui Charts.
 - [`docs/dokumentasi.md`](./docs/dokumentasi.md) — RBAC technical documentation.
 - [`docs/implementasi.md`](./docs/implementasi.md) — RBAC implementation reference.

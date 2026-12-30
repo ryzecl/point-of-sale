@@ -7,6 +7,7 @@ use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Fortify\Features;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class HomeController extends Controller
 {
@@ -14,7 +15,7 @@ class HomeController extends Controller
         private readonly ModuleRegistry $modules,
     ) {}
 
-    public function __invoke(Request $request): Response
+    public function __invoke(Request $request): Response|SymfonyResponse
     {
         $handler = $this->modules->resolveHomeHandler($request);
 
@@ -22,8 +23,16 @@ class HomeController extends Controller
             return $handler->render($request);
         }
 
-        return Inertia::render('welcome', [
+        $moduleProps = $this->modules->resolveHomePageProps($request);
+        $inertia = Inertia::render('landing/Index', [
             'canRegister' => Features::enabled(Features::registration()),
+            ...$moduleProps,
         ]);
+
+        if (($moduleProps['onlineOrdering']['ordersCount'] ?? 0) > 0) {
+            return $inertia->toResponse($request)->header('Cache-Control', 'no-store, private');
+        }
+
+        return $inertia;
     }
 }

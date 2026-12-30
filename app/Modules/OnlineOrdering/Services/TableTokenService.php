@@ -2,7 +2,7 @@
 
 namespace App\Modules\OnlineOrdering\Services;
 
-use App\Models\TableToken;
+use App\Modules\OnlineOrdering\Models\TableToken;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Str;
 

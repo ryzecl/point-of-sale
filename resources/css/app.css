@@ -3,6 +3,8 @@
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../app/Modules/*/Resources/js/**/*.{tsx,ts,jsx,js}';
+@source '../../app/Modules/*/Resources/views/**/*.blade.php';
 
 @custom-variant dark (&:is(.dark *));
 

@@ -1,17 +1,31 @@
 <?php
 
+use App\Modules\AccessControl\Providers\AccessControlServiceProvider;
+use App\Modules\Catalog\Providers\CatalogServiceProvider;
+use App\Modules\OnlineOrdering\Providers\OnlineOrderingServiceProvider;
+use App\Modules\Order\Providers\OrderServiceProvider;
+use App\Modules\Payment\Providers\PaymentServiceProvider;
+use App\Modules\Reporting\Providers\ReportingServiceProvider;
+use App\Modules\Settings\Providers\SettingsServiceProvider;
+
 return [
     /*
     |--------------------------------------------------------------------------
-    | Toggleable Feature Modules
+    | Modular Monolith Feature Providers
     |--------------------------------------------------------------------------
     |
     | Register self-contained module service providers under app/Modules/*.
-    | Each provider registers its ModuleDefinition, MenuRegistry items, and
-    | loads its own routes wrapped in the "module:<key>" middleware.
+    | Each provider binds its own contracts, registers its ModuleDefinition,
+    | MenuRegistry items, Inertia namespace, migrations, and routes.
     |
     */
     'providers' => [
-        App\Modules\OnlineOrdering\Providers\OnlineOrderingServiceProvider::class,
+        SettingsServiceProvider::class,
+        AccessControlServiceProvider::class,
+        CatalogServiceProvider::class,
+        PaymentServiceProvider::class,
+        OrderServiceProvider::class,
+        ReportingServiceProvider::class,
+        OnlineOrderingServiceProvider::class,
     ],
 ];
