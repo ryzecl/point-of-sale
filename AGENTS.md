@@ -40,11 +40,14 @@ Core POS features live in `app/`; optional toggleable feature modules live in `a
 - **Default state**: disabled (`defaultEnabled: false`), toggleable by Super Admin under **App Settings -> Feature Modules**.
 - **Module options** (stored under `module.online_ordering.<option>`):
   - `take_over_homepage` (default `true`): `GET /` renders `PublicStorefront.tsx` when ON; stays `welcome.tsx` with link to `/menu` when OFF.
+  - `allow_open_storefront_checkout` (default `true`): when OFF, `/` and `/menu` become read-only menu previews and `POST /menu/order` returns `403`.
+  - `require_table_pin` (default `false`): requires today's 4-digit store PIN (`StorePinService`, rotatable at `/online-ordering/tables`) for public orders.
   - `require_online_payment` (default `false`): requires non-cash payment for storefront orders (`/` and `/menu`).
+- **Anti-abuse**: Public order POST routes use `throttle:5,1`; `MidtransGateway` sets 15-minute Snap expiry; `php artisan orders:expire-pending --minutes=15` is scheduled every 5 minutes in `routes/console.php`.
 - Routes (wrapped in `middleware(['web', 'module:online_ordering'])`):
-  - Admin/Cashier (`auth`, `verified`, `permission:pos.access`): `/online-ordering/tables` (`Tables.tsx`).
-  - Public storefront: `GET /menu`, `POST /menu/order` (`throttle:30,1`, `PublicStorefront.tsx`, standalone `layout: null`).
-  - Public QR table (`throttle:30,1`): `GET/POST /order/{token}` (`PublicMenu.tsx`, standalone `layout: null`).
+  - Admin/Cashier (`auth`, `verified`, `permission:pos.access`): `/online-ordering/tables` (`Tables.tsx`, supports permanent `expires_at = null` tokens, printable QR cards, regeneration, and daily PIN rotation).
+  - Public storefront: `GET /menu`, `POST /menu/order` (`throttle:5,1`, `PublicStorefront.tsx`, standalone `layout: null`).
+  - Public QR table: `GET /order/{token}`, `POST /order/{token}` (`throttle:5,1`, `PublicMenu.tsx`, standalone `layout: null`).
 
 ## 3. Core Subsystems & Invariants (Do Not Break)
 

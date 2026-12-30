@@ -49,6 +49,8 @@ class PublicStorefrontController extends Controller
         $paymentAvailability = $this->settings->getPaymentSettingsPublic();
         $requireOnlinePayment = $this->modules->getOptionBool('online_ordering', 'require_online_payment', false)
             && $paymentAvailability['non_cash_enabled'];
+        $checkoutAllowed = $this->modules->getOptionBool('online_ordering', 'allow_open_storefront_checkout', true);
+        $requireStorePin = $this->modules->getOptionBool('online_ordering', 'require_table_pin', false);
 
         return Inertia::render('modules/online-ordering/PublicStorefront', [
             'basePath' => $basePath,
@@ -59,11 +61,16 @@ class PublicStorefrontController extends Controller
             'paymentConfig' => $this->paymentGatewayManager->driver()->getClientConfig(),
             'paymentAvailability' => $paymentAvailability,
             'requireOnlinePayment' => $requireOnlinePayment,
+            'checkoutAllowed' => $checkoutAllowed,
+            'requireStorePin' => $requireStorePin,
         ]);
     }
 
     public function store(StoreStorefrontOrderRequest $request): RedirectResponse
     {
+        if (! $this->modules->getOptionBool('online_ordering', 'allow_open_storefront_checkout', true)) {
+            abort(403, 'Storefront checkout is disabled. Please scan a table QR code inside the store.');
+        }
         $operatorId = User::role('super_admin')->value('id')
             ?? User::role('admin')->value('id')
             ?? User::role('cashier')->value('id')

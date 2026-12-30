@@ -15,6 +15,9 @@ interface PublicCartPanelProps {
     taxSettings: TaxOrderSettings;
     paymentAvailability: PaymentAvailability;
     requireOnlinePayment?: boolean;
+    requireStorePin?: boolean;
+    storePin?: string;
+    onStorePinChange?: (value: string) => void;
     showOrderType?: boolean;
     orderType?: 'takeaway' | 'dine_in';
     onOrderTypeChange?: (type: 'takeaway' | 'dine_in') => void;
@@ -38,6 +41,9 @@ export function PublicCartPanel({
     taxSettings,
     paymentAvailability,
     requireOnlinePayment = false,
+    requireStorePin = false,
+    storePin = '',
+    onStorePinChange,
     showOrderType = false,
     orderType = 'takeaway',
     onOrderTypeChange,
@@ -60,6 +66,7 @@ export function PublicCartPanel({
         showOrderType &&
         orderType === 'dine_in' &&
         (tableNumber.trim() === '' || Number(tableNumber) < 1);
+    const pinMissing = requireStorePin && storePin.trim().length !== 4;
 
     return (
         <div
@@ -252,6 +259,30 @@ export function PublicCartPanel({
                             )}
                         </div>
 
+                        {requireStorePin && onStorePinChange && (
+                            <div className="space-y-1.5">
+                                <Label htmlFor="public-store-pin" required>
+                                    Today&apos;s 4-Digit Store PIN
+                                </Label>
+                                <Input
+                                    id="public-store-pin"
+                                    inputMode="numeric"
+                                    maxLength={4}
+                                    value={storePin}
+                                    onChange={(e) =>
+                                        onStorePinChange(
+                                            e.target.value.replace(/\D/g, ''),
+                                        )
+                                    }
+                                    placeholder="e.g. 4829"
+                                    className="h-11 font-mono text-base tracking-[0.25em] tabular-nums md:text-sm"
+                                />
+                                <p className="text-xs text-muted-foreground">
+                                    Ask staff or check the board at the counter.
+                                </p>
+                            </div>
+                        )}
+
                         {requireOnlinePayment && (
                             <p className="text-xs text-muted-foreground">
                                 Online payment is required for storefront
@@ -264,7 +295,8 @@ export function PublicCartPanel({
                             disabled={
                                 submitting ||
                                 customerName.trim() === '' ||
-                                tableMissing
+                                tableMissing ||
+                                pinMissing
                             }
                             onClick={onSubmit}
                             className="min-h-11 w-full bg-emerald-700 font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600"

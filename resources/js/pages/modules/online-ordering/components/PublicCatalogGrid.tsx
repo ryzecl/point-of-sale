@@ -11,6 +11,7 @@ interface PublicCatalogGridProps {
     onAdd: (item: Item) => void;
     onDecrement: (itemId: number) => void;
     onResetFilters?: () => void;
+    readOnly?: boolean;
 }
 
 export function PublicCatalogGrid({
@@ -19,6 +20,7 @@ export function PublicCatalogGrid({
     onAdd,
     onDecrement,
     onResetFilters,
+    readOnly = false,
 }: PublicCatalogGridProps) {
     if (items.length === 0) {
         return (
@@ -104,62 +106,63 @@ export function PublicCatalogGrid({
                                 </p>
                             </div>
 
-                            {outOfStock ? (
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    disabled
-                                    className="min-h-11 w-full"
-                                >
-                                    Sold out
-                                </Button>
-                            ) : inCart > 0 ? (
-                                <div className="flex items-center justify-between gap-2">
+                            {!readOnly &&
+                                (outOfStock ? (
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        size="icon"
-                                        className="h-11 w-11"
-                                        onClick={() => onDecrement(item.id)}
-                                        aria-label={`Remove one ${item.name}`}
+                                        disabled
+                                        className="min-h-11 w-full"
                                     >
-                                        <Minus
-                                            className="size-4"
-                                            aria-hidden="true"
-                                        />
+                                        Sold out
                                     </Button>
-                                    <span className="font-mono text-sm font-bold tabular-nums">
-                                        {inCart}
-                                    </span>
+                                ) : inCart > 0 ? (
+                                    <div className="flex items-center justify-between gap-2">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="icon"
+                                            className="h-11 w-11"
+                                            onClick={() => onDecrement(item.id)}
+                                            aria-label={`Remove one ${item.name}`}
+                                        >
+                                            <Minus
+                                                className="size-4"
+                                                aria-hidden="true"
+                                            />
+                                        </Button>
+                                        <span className="font-mono text-sm font-bold tabular-nums">
+                                            {inCart}
+                                        </span>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="icon"
+                                            className="h-11 w-11"
+                                            disabled={inCart >= item.stock}
+                                            onClick={() => onAdd(item)}
+                                            aria-label={`Add one ${item.name}`}
+                                        >
+                                            <Plus
+                                                className="size-4"
+                                                aria-hidden="true"
+                                            />
+                                        </Button>
+                                    </div>
+                                ) : (
                                     <Button
                                         type="button"
                                         variant="outline"
-                                        size="icon"
-                                        className="h-11 w-11"
-                                        disabled={inCart >= item.stock}
+                                        className="min-h-11 w-full gap-1.5"
                                         onClick={() => onAdd(item)}
-                                        aria-label={`Add one ${item.name}`}
                                     >
                                         <Plus
                                             className="size-4"
                                             aria-hidden="true"
                                         />
+                                        Add
                                     </Button>
-                                </div>
-                            ) : (
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    className="min-h-11 w-full gap-1.5"
-                                    onClick={() => onAdd(item)}
-                                >
-                                    <Plus
-                                        className="size-4"
-                                        aria-hidden="true"
-                                    />
-                                    Add
-                                </Button>
-                            )}
+                                ))}
                         </div>
                     </article>
                 );

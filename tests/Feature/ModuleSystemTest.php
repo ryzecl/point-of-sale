@@ -292,4 +292,120 @@ class ModuleSystemTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page->where('tokenValid', true));
     }
+
+    public function test_open_storefront_checkout_can_be_disabled_to_read_only(): void
+    {
+        app(ModuleRegistry::class)->setMany(
+            ['online_ordering' => true],
+            ['online_ordering' => ['allow_open_storefront_checkout' => false]],
+        );
+
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('modules/online-ordering/PublicStorefront')
+                ->where('checkoutAllowed', false)
+            );
+
+        $this->post('/menu/order', [
+            'customerName' => 'Direct Web Guest',
+            'orderType' => 'takeaway',
+            'paymentMethod' => 'cash',
+            'cart' => [
+                ['id' => $this->item->id, 'quantity' => 1],
+            ],
+        ])->assertForbidden();
+    }
+
+    public function test_daily_store_pin_blocks_wrong_pin_and_supports_rotation(): void
+    {
+        app(ModuleRegistry::class)->setMany(
+            ['online_ordering' => true],
+            ['online_ordering' => ['require_table_pin' => true]],
+        );
+
+        $pinService = app(\App\Modules\OnlineOrdering\Services\StorePinService::class);
+        $validPin = $pinService->getTodayPin();
+
+        $this->post('/menu/order', [
+            'customerName' => 'No Pin Guest',
+            'orderType' => 'takeaway',
+            'paymentMethod' => 'cash',
+            'storePin' => '9999' === $validPin ? '0000' : '9999',
+            'cart' => [
+                ['id' => $this->item->id, 'quantity' => 1],
+            ],
+        ])->assertSessionHasErrors('storePin');
+
+        $this->post('/menu/order', [
+            'customerName' => 'Valid Pin Guest',
+            'orderType' => 'takeaway',
+            'paymentMethod' => 'cash',
+            'storePin' => $validPin,
+            'cart' => [
+                ['id' => $this->item->id, 'quantity' => 1],
+            ],
+        ])
+            ->assertRedirect()
+            ->assertSessionHas('orderSuccess');
+
+        $this->actingAs($this->cashier)
+            ->post('/online-ordering/pin/rotate')
+            ->assertRedirect();
+
+        $newPin = $pinService->getTodayPin();
+        $this->assertTrue($pinService->verify($newPin));
+    }
+
+    public function test_expire_pending_orders_command_restores_stock_only_for_stale_pending(): void
+    {
+        $staleOrder = Order::create([
+            'order_code' => 'TRX-STALE-001',
+            'customer_name' => 'Stale Guest',
+            'user_id' => $this->cashier->id,
+            'subtotal' => 20000,
+            'tax_rate' => 0.1,
+            'tax' => 2000,
+            'grand_total' => 22000,
+            'status' => OrderStatus::PENDING,
+            'table_number' => 1,
+            'payment_method' => 'transfer',
+            'payment_provider' => 'midtrans',
+            'payment_amount' => 22000,
+            'change_amount' => 0,
+            'discount' => 0,
+        ]);
+        $staleOrder->orderItems()->create([
+            'item_id' => $this->item->id,
+            'quantity' => 2,
+            'price' => 20000,
+            'tax' => 2000,
+            'total_price' => 44000,
+        ]);
+        $staleOrder->forceFill(['created_at' => now()->subMinutes(30)])->saveQuietly();
+
+        $freshOrder = Order::create([
+            'order_code' => 'TRX-FRESH-001',
+            'customer_name' => 'Fresh Guest',
+            'user_id' => $this->cashier->id,
+            'subtotal' => 20000,
+            'tax_rate' => 0.1,
+            'tax' => 2000,
+            'grand_total' => 22000,
+            'status' => OrderStatus::PENDING,
+            'table_number' => 2,
+            'payment_method' => 'transfer',
+            'payment_provider' => 'midtrans',
+            'payment_amount' => 22000,
+            'change_amount' => 0,
+            'discount' => 0,
+        ]);
+
+        $this->artisan('orders:expire-pending --minutes=15')
+            ->assertSuccessful();
+
+        $this->assertEquals(OrderStatus::EXPIRE, $staleOrder->fresh()->status);
+        $this->assertEquals(OrderStatus::PENDING, $freshOrder->fresh()->status);
+        $this->assertEquals(12, $this->item->fresh()->stock);
+    }
 }

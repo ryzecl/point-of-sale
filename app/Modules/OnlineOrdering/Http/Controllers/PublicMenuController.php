@@ -13,6 +13,7 @@ use App\Modules\OnlineOrdering\Services\TableTokenService;
 use App\Services\OrderService;
 use App\Services\Payment\PaymentGatewayManager;
 use App\Services\SettingService;
+use App\Support\Modules\ModuleRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -26,6 +27,7 @@ class PublicMenuController extends Controller
         private readonly OrderService $orderService,
         private readonly SettingService $settings,
         private readonly PaymentGatewayManager $paymentGatewayManager,
+        private readonly ModuleRegistry $modules,
     ) {}
 
     public function show(string $token): Response
@@ -42,6 +44,7 @@ class PublicMenuController extends Controller
                 'taxSettings' => $this->settings->getTaxAndOrderSettings(),
                 'paymentConfig' => $this->paymentGatewayManager->driver()->getClientConfig(),
                 'paymentAvailability' => $this->settings->getPaymentSettingsPublic(),
+                'requireStorePin' => false,
             ]);
         }
 
@@ -60,6 +63,7 @@ class PublicMenuController extends Controller
             'taxSettings' => $this->settings->getTaxAndOrderSettings(),
             'paymentConfig' => $this->paymentGatewayManager->driver()->getClientConfig(),
             'paymentAvailability' => $this->settings->getPaymentSettingsPublic(),
+            'requireStorePin' => $this->modules->getOptionBool('online_ordering', 'require_table_pin', false),
         ]);
     }
 

@@ -31,6 +31,18 @@ class OnlineOrderingServiceProvider extends ServiceProvider
                     default: true,
                 ),
                 new ModuleOptionDefinition(
+                    key: 'allow_open_storefront_checkout',
+                    label: 'Allow Open Checkout on / and /menu',
+                    description: 'When off, / and /menu display a read-only menu catalog; orders can only be placed by scanning a Table QR code.',
+                    default: true,
+                ),
+                new ModuleOptionDefinition(
+                    key: 'require_table_pin',
+                    label: 'Require Daily 4-Digit Store PIN',
+                    description: 'Guests must enter today\'s 4-digit PIN shown at the counter or table board before submitting an order.',
+                    default: false,
+                ),
+                new ModuleOptionDefinition(
                     key: 'require_online_payment',
                     label: 'Require Online Payment on Storefront',
                     description: 'When on, storefront orders at / or /menu must use non-cash payment to prevent unpaid orders from locking stock.',

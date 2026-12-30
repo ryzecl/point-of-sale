@@ -5,7 +5,9 @@ namespace App\Modules\OnlineOrdering\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Models\TableToken;
 use App\Modules\OnlineOrdering\Http\Requests\StoreTableTokenRequest;
+use App\Modules\OnlineOrdering\Services\StorePinService;
 use App\Modules\OnlineOrdering\Services\TableTokenService;
+use App\Support\Modules\ModuleRegistry;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -14,6 +16,8 @@ class TableTokenController extends Controller
 {
     public function __construct(
         private readonly TableTokenService $tokens,
+        private readonly StorePinService $storePin,
+        private readonly ModuleRegistry $modules,
     ) {}
 
     public function index(): Response
@@ -31,6 +35,10 @@ class TableTokenController extends Controller
 
         return Inertia::render('modules/online-ordering/Tables', [
             'tableTokens' => $tableTokens,
+            'storePin' => [
+                'code' => $this->storePin->getTodayPin(),
+                'required' => $this->modules->getOptionBool('online_ordering', 'require_table_pin', false),
+            ],
         ]);
     }
 
@@ -67,5 +75,12 @@ class TableTokenController extends Controller
         $this->tokens->delete($tableToken);
 
         return back()->with('success', 'Table order link deleted.');
+    }
+
+    public function rotatePin(): RedirectResponse
+    {
+        $this->storePin->rotate();
+
+        return back()->with('success', 'Daily store PIN rotated.');
     }
 }

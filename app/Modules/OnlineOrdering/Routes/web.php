@@ -7,15 +7,16 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['web', 'module:online_ordering'])->group(function (): void {
     Route::middleware(['auth', 'verified', 'permission:pos.access'])
-        ->prefix('online-ordering/tables')
-        ->name('online-ordering.tables.')
+        ->prefix('online-ordering')
+        ->name('online-ordering.')
         ->controller(TableTokenController::class)
         ->group(function (): void {
-            Route::get('/', 'index')->name('index');
-            Route::post('/', 'store')->name('store');
-            Route::patch('/{tableToken}/regenerate', 'regenerate')->name('regenerate');
-            Route::patch('/{tableToken}/toggle', 'toggle')->name('toggle');
-            Route::delete('/{tableToken}', 'destroy')->name('destroy');
+            Route::get('/tables', 'index')->name('tables.index');
+            Route::post('/tables', 'store')->name('tables.store');
+            Route::patch('/tables/{tableToken}/regenerate', 'regenerate')->name('tables.regenerate');
+            Route::patch('/tables/{tableToken}/toggle', 'toggle')->name('tables.toggle');
+            Route::delete('/tables/{tableToken}', 'destroy')->name('tables.destroy');
+            Route::post('/pin/rotate', 'rotatePin')->name('pin.rotate');
         });
 
     Route::prefix('menu')
@@ -23,7 +24,7 @@ Route::middleware(['web', 'module:online_ordering'])->group(function (): void {
         ->controller(PublicStorefrontController::class)
         ->group(function (): void {
             Route::get('/', 'index')->name('index');
-            Route::post('/order', 'store')->middleware('throttle:30,1')->name('store');
+            Route::post('/order', 'store')->middleware('throttle:5,1')->name('store');
         });
 
     Route::prefix('order')
@@ -31,6 +32,6 @@ Route::middleware(['web', 'module:online_ordering'])->group(function (): void {
         ->controller(PublicMenuController::class)
         ->group(function (): void {
             Route::get('/{token}', 'show')->name('show');
-            Route::post('/{token}', 'store')->middleware('throttle:30,1')->name('store');
+            Route::post('/{token}', 'store')->middleware('throttle:5,1')->name('store');
         });
 });

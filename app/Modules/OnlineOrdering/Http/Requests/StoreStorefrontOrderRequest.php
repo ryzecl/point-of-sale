@@ -2,6 +2,7 @@
 
 namespace App\Modules\OnlineOrdering\Http\Requests;
 
+use App\Modules\OnlineOrdering\Services\StorePinService;
 use App\Services\SettingService;
 use App\Support\Modules\ModuleRegistry;
 use Illuminate\Contracts\Validation\ValidationRule;
@@ -21,7 +22,9 @@ class StoreStorefrontOrderRequest extends FormRequest
     public function rules(): array
     {
         $paymentSettings = app(SettingService::class)->getPaymentSettingsPublic();
-        $requireOnline = app(ModuleRegistry::class)->getOptionBool('online_ordering', 'require_online_payment', false);
+        $modules = app(ModuleRegistry::class);
+        $requireOnline = $modules->getOptionBool('online_ordering', 'require_online_payment', false);
+        $requirePin = $modules->getOptionBool('online_ordering', 'require_table_pin', false);
 
         $allowedMethods = [];
 
@@ -41,7 +44,7 @@ class StoreStorefrontOrderRequest extends FormRequest
             $allowedMethods = ['cash'];
         }
 
-        return [
+        $rules = [
             'customerName' => ['required', 'string', 'max:100'],
             'orderType' => ['required', Rule::in(['takeaway', 'dine_in'])],
             'tableNumber' => ['required_if:orderType,dine_in', 'nullable', 'integer', 'min:1', 'max:999'],
@@ -54,6 +57,20 @@ class StoreStorefrontOrderRequest extends FormRequest
             ],
             'cart.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
         ];
+
+        if ($requirePin) {
+            $rules['storePin'] = [
+                'required',
+                'digits:4',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (! app(StorePinService::class)->verify((string) $value)) {
+                        $fail("Invalid store PIN. Ask staff for today's 4-digit code.");
+                    }
+                },
+            ];
+        }
+
+        return $rules;
     }
 
     public function messages(): array

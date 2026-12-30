@@ -96,6 +96,10 @@ class MidtransGateway implements PaymentGatewayContract
                 'first_name' => $order->customer_name ?: ($order->user->name ?? 'Customer'),
                 'email' => $order->user->email ?? 'cashier@example.com',
             ],
+            'expiry' => [
+                'unit' => 'minutes',
+                'duration' => 15,
+            ],
         ];
 
         $snapToken = Snap::getSnapToken($params);

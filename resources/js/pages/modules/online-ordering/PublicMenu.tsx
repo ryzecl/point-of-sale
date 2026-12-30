@@ -28,6 +28,7 @@ interface PublicMenuProps {
     taxSettings: TaxOrderSettings;
     paymentConfig: PaymentClientConfig;
     paymentAvailability: PaymentAvailability;
+    requireStorePin: boolean;
 }
 
 export default function PublicMenu({
@@ -39,6 +40,7 @@ export default function PublicMenu({
     taxSettings,
     paymentConfig,
     paymentAvailability,
+    requireStorePin,
 }: PublicMenuProps) {
     const { name, appSettings, flash } = usePage<{
         name?: string;
@@ -59,6 +61,7 @@ export default function PublicMenu({
     const [selectedCategory, setSelectedCategory] = useState<string>('all');
     const [customerName, setCustomerName] = useState('');
     const [note, setNote] = useState('');
+    const [storePin, setStorePin] = useState('');
     const [paymentMethod, setPaymentMethod] = useState<'cash' | 'transfer'>(
         paymentAvailability.non_cash_enabled ? 'transfer' : 'cash',
     );
@@ -178,6 +181,7 @@ export default function PublicMenu({
                 customerName: customerName.trim(),
                 paymentMethod,
                 note: note.trim() || null,
+                storePin: requireStorePin ? storePin.trim() : undefined,
                 cart: cart.map((entry) => ({
                     id: entry.id,
                     quantity: entry.quantity,
@@ -189,6 +193,7 @@ export default function PublicMenu({
                     toast.error(
                         errors.message ||
                             errors.customerName ||
+                            errors.storePin ||
                             errors.paymentMethod ||
                             'Failed to submit order.',
                     );
@@ -357,6 +362,9 @@ export default function PublicMenu({
                         grandTotal={grandTotal}
                         taxSettings={taxSettings}
                         paymentAvailability={paymentAvailability}
+                        requireStorePin={requireStorePin}
+                        storePin={storePin}
+                        onStorePinChange={setStorePin}
                         customerName={customerName}
                         onCustomerNameChange={setCustomerName}
                         note={note}

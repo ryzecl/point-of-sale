@@ -53,6 +53,8 @@ interface PublicStorefrontProps {
     paymentConfig: PaymentClientConfig;
     paymentAvailability: PaymentAvailability;
     requireOnlinePayment: boolean;
+    checkoutAllowed: boolean;
+    requireStorePin: boolean;
 }
 
 export default function PublicStorefront({
@@ -64,6 +66,8 @@ export default function PublicStorefront({
     paymentConfig,
     paymentAvailability,
     requireOnlinePayment,
+    checkoutAllowed,
+    requireStorePin,
 }: PublicStorefrontProps) {
     const { name, appSettings, auth, flash } = usePage<{
         name?: string;
@@ -90,6 +94,7 @@ export default function PublicStorefront({
     const [tableNumber, setTableNumber] = useState('');
     const [customerName, setCustomerName] = useState('');
     const [note, setNote] = useState('');
+    const [storePin, setStorePin] = useState('');
     const [paymentMethod, setPaymentMethod] = useState<'cash' | 'transfer'>(
         requireOnlinePayment || paymentAvailability.non_cash_enabled
             ? 'transfer'
@@ -204,6 +209,7 @@ export default function PublicStorefront({
                     orderType === 'dine_in' ? Number(tableNumber) : null,
                 paymentMethod,
                 note: note.trim() || null,
+                storePin: requireStorePin ? storePin.trim() : undefined,
                 cart: cart.map((entry) => ({
                     id: entry.id,
                     quantity: entry.quantity,
@@ -216,6 +222,7 @@ export default function PublicStorefront({
                         errors.message ||
                             errors.customerName ||
                             errors.tableNumber ||
+                            errors.storePin ||
                             errors.paymentMethod ||
                             'Failed to submit order.',
                     );
@@ -310,17 +317,32 @@ export default function PublicStorefront({
 
             <StorefrontHeader
                 storeName={storeName}
-                subtitle="Online Storefront"
+                subtitle={
+                    checkoutAllowed ? 'Online Storefront' : 'Menu Preview Only'
+                }
                 cartCount={totalCartCount}
-                onCartClick={() =>
-                    document
-                        .getElementById('public-cart-panel')
-                        ?.scrollIntoView({ behavior: 'smooth' })
+                onCartClick={
+                    checkoutAllowed
+                        ? () =>
+                              document
+                                  .getElementById('public-cart-panel')
+                                  ?.scrollIntoView({ behavior: 'smooth' })
+                        : undefined
                 }
             />
 
             <main className="mx-auto grid w-full max-w-6xl flex-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12">
-                <section className="space-y-4 lg:col-span-8">
+                <section
+                    className={`space-y-4 ${
+                        checkoutAllowed ? 'lg:col-span-8' : 'lg:col-span-12'
+                    }`}
+                >
+                    {!checkoutAllowed && (
+                        <div className="rounded-lg border border-border bg-muted/50 p-3.5 text-sm text-zinc-700 dark:text-zinc-200">
+                            Menu preview only. Scan the QR code on your table
+                            inside the store to place an order.
+                        </div>
+                    )}
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <div>
                             <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground">
@@ -431,6 +453,7 @@ export default function PublicStorefront({
                         onAdd={addToCart}
                         onDecrement={decrementItem}
                         onResetFilters={handleReset}
+                        readOnly={!checkoutAllowed}
                     />
 
                     {items.meta.last_page > 1 && (
@@ -474,30 +497,35 @@ export default function PublicStorefront({
                     )}
                 </section>
 
-                <aside className="lg:col-span-4">
-                    <PublicCartPanel
-                        cart={cart}
-                        subtotal={subtotal}
-                        tax={tax}
-                        grandTotal={grandTotal}
-                        taxSettings={taxSettings}
-                        paymentAvailability={paymentAvailability}
-                        requireOnlinePayment={requireOnlinePayment}
-                        showOrderType
-                        orderType={orderType}
-                        onOrderTypeChange={setOrderType}
-                        tableNumber={tableNumber}
-                        onTableNumberChange={setTableNumber}
-                        customerName={customerName}
-                        onCustomerNameChange={setCustomerName}
-                        note={note}
-                        onNoteChange={setNote}
-                        paymentMethod={paymentMethod}
-                        onPaymentMethodChange={setPaymentMethod}
-                        submitting={submitting}
-                        onSubmit={handleSubmitOrder}
-                    />
-                </aside>
+                {checkoutAllowed && (
+                    <aside className="lg:col-span-4">
+                        <PublicCartPanel
+                            cart={cart}
+                            subtotal={subtotal}
+                            tax={tax}
+                            grandTotal={grandTotal}
+                            taxSettings={taxSettings}
+                            paymentAvailability={paymentAvailability}
+                            requireOnlinePayment={requireOnlinePayment}
+                            requireStorePin={requireStorePin}
+                            storePin={storePin}
+                            onStorePinChange={setStorePin}
+                            showOrderType
+                            orderType={orderType}
+                            onOrderTypeChange={setOrderType}
+                            tableNumber={tableNumber}
+                            onTableNumberChange={setTableNumber}
+                            customerName={customerName}
+                            onCustomerNameChange={setCustomerName}
+                            note={note}
+                            onNoteChange={setNote}
+                            paymentMethod={paymentMethod}
+                            onPaymentMethodChange={setPaymentMethod}
+                            submitting={submitting}
+                            onSubmit={handleSubmitOrder}
+                        />
+                    </aside>
+                )}
             </main>
 
             <footer className="border-t border-border bg-background py-6">
