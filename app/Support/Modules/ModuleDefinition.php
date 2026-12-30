@@ -6,6 +6,7 @@ readonly class ModuleDefinition
 {
     /**
      * @param  array<int, string>  $dependencies
+     * @param  array<int, ModuleOptionDefinition>  $options
      */
     public function __construct(
         public string $key,
@@ -16,5 +17,6 @@ readonly class ModuleDefinition
         public bool $locked = false,
         public array $dependencies = [],
         public string $impact = '',
+        public array $options = [],
     ) {}
 }

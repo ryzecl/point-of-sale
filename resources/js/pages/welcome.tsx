@@ -7,6 +7,7 @@ import RoleAccessMatrix from '@/components/landing/role-access-matrix';
 import { Button } from '@/components/ui/button';
 import { useAppearance } from '@/hooks/use-appearance';
 import { dashboard, home, login, register } from '@/routes';
+import type { PublicAppSettings } from '@/types';
 
 const navLinks = [
     { label: 'Simulasi', href: '#simulasi' },
@@ -82,6 +83,7 @@ type WelcomePageProps = {
         user?: unknown;
     };
     name?: string;
+    appSettings?: PublicAppSettings;
 };
 
 export default function Welcome({
@@ -89,9 +91,12 @@ export default function Welcome({
 }: {
     canRegister?: boolean;
 }) {
-    const { auth, name } = usePage<WelcomePageProps>().props;
+    const { auth, name, appSettings } = usePage<WelcomePageProps>().props;
     const appName = name || 'Point of Sale';
     const isAuthenticated = Boolean(auth.user);
+    const onlineOrderingEnabled = Boolean(
+        appSettings?.modules?.online_ordering,
+    );
     const { resolvedAppearance, updateAppearance } = useAppearance();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -296,6 +301,16 @@ export default function Welcome({
                                 >
                                     <a href="#alur">Lihat Alur Pesanan</a>
                                 </Button>
+                                {onlineOrderingEnabled && (
+                                    <Button
+                                        asChild
+                                        className="h-11 bg-emerald-700 px-5 text-white hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600"
+                                    >
+                                        <Link href="/menu">
+                                            Pesan Menu Online
+                                        </Link>
+                                    </Button>
+                                )}
                             </div>
                         </div>
                     </div>

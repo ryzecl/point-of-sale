@@ -20,6 +20,9 @@ class UpdateModulesSettingsRequest extends FormRequest
         return [
             'modules' => ['required', 'array'],
             'modules.*' => ['required', 'boolean'],
+            'options' => ['nullable', 'array'],
+            'options.*' => ['array'],
+            'options.*.*' => ['required', 'boolean'],
         ];
     }
 }

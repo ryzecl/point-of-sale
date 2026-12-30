@@ -179,4 +179,80 @@ class ModuleSystemTest extends TestCase
 
         $this->assertEquals(8, $this->item->fresh()->stock);
     }
+
+    public function test_homepage_switches_dynamically_with_online_ordering_and_option(): void
+    {
+        // Default: online_ordering is OFF -> / renders welcome.
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('welcome'));
+
+        $this->get('/menu')->assertNotFound();
+
+        // Enable module with take_over_homepage ON -> / renders PublicStorefront.
+        app(ModuleRegistry::class)->setMany(
+            ['online_ordering' => true],
+            ['online_ordering' => ['take_over_homepage' => true]],
+        );
+
+        $this->get('/?search='.$this->item->name.'&stock_status=available')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('modules/online-ordering/PublicStorefront')
+                ->where('basePath', '/')
+                ->has('items.data', 1)
+            );
+
+        // Turn take_over_homepage OFF -> / returns to welcome while /menu serves storefront.
+        app(ModuleRegistry::class)->setOption('online_ordering', 'take_over_homepage', false);
+
+        $this->get('/')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->component('welcome'));
+
+        $this->get('/menu')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('modules/online-ordering/PublicStorefront')
+                ->where('basePath', '/menu')
+            );
+    }
+
+    public function test_storefront_order_creates_pending_takeaway_and_enforces_require_online_payment(): void
+    {
+        app(ModuleRegistry::class)->setMany(
+            ['online_ordering' => true],
+            ['online_ordering' => ['require_online_payment' => false]],
+        );
+
+        $this->post('/menu/order', [
+            'customerName' => 'Storefront Guest',
+            'orderType' => 'takeaway',
+            'tableNumber' => null,
+            'paymentMethod' => 'cash',
+            'cart' => [
+                ['id' => $this->item->id, 'quantity' => 1],
+            ],
+        ])
+            ->assertRedirect()
+            ->assertSessionHas('orderSuccess');
+
+        $this->assertDatabaseHas('orders', [
+            'customer_name' => 'Storefront Guest',
+            'table_number' => 0,
+            'status' => OrderStatus::PENDING->value,
+        ]);
+
+        // When require_online_payment is enabled, cash storefront orders are rejected.
+        app(ModuleRegistry::class)->setOption('online_ordering', 'require_online_payment', true);
+
+        $this->post('/menu/order', [
+            'customerName' => 'Blocked Cash Guest',
+            'orderType' => 'takeaway',
+            'paymentMethod' => 'cash',
+            'cart' => [
+                ['id' => $this->item->id, 'quantity' => 1],
+            ],
+        ])->assertSessionHasErrors('paymentMethod');
+    }
 }

@@ -36,11 +36,15 @@ Core POS features live in `app/`; optional toggleable feature modules live in `a
   Then register its ServiceProvider in `config/modules.php`.
 
 ### Active Optional Module: `app/Modules/OnlineOrdering/`
-- Uses existing `TableToken` model (`table_tokens` table).
+- Uses existing `TableToken` model (`table_tokens` table) and registers `StorefrontHomeHandler` (via `app/Support/Modules/Contracts/HomePageHandler.php`) into `ModuleRegistry` so `HomeController` dynamically switches `GET /` without tight coupling.
 - **Default state**: disabled (`defaultEnabled: false`), toggleable by Super Admin under **App Settings -> Feature Modules**.
+- **Module options** (stored under `module.online_ordering.<option>`):
+  - `take_over_homepage` (default `true`): `GET /` renders `PublicStorefront.tsx` when ON; stays `welcome.tsx` with link to `/menu` when OFF.
+  - `require_online_payment` (default `false`): requires non-cash payment for storefront orders (`/` and `/menu`).
 - Routes (wrapped in `middleware(['web', 'module:online_ordering'])`):
   - Admin/Cashier (`auth`, `verified`, `permission:pos.access`): `/online-ordering/tables` (`Tables.tsx`).
-  - Public guest (`throttle:30,1`): `GET/POST /order/{token}` (`PublicMenu.tsx`, standalone `layout: null` in `resources/js/app.tsx`).
+  - Public storefront: `GET /menu`, `POST /menu/order` (`throttle:30,1`, `PublicStorefront.tsx`, standalone `layout: null`).
+  - Public QR table (`throttle:30,1`): `GET/POST /order/{token}` (`PublicMenu.tsx`, standalone `layout: null`).
 
 ## 3. Core Subsystems & Invariants (Do Not Break)
 

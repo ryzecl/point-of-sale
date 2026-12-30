@@ -30,6 +30,13 @@ export interface PublicAppSettings {
     modules?: Record<string, boolean>;
 }
 
+export interface ModuleOptionAdminItem {
+    key: string;
+    label: string;
+    description: string;
+    value: boolean;
+}
+
 export interface ModuleAdminItem {
     key: string;
     name: string;
@@ -40,6 +47,7 @@ export interface ModuleAdminItem {
     locked: boolean;
     dependencies: string[];
     impact: string;
+    options?: ModuleOptionAdminItem[];
 }
 
 export type PaymentFlowType =

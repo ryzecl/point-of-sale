@@ -127,7 +127,12 @@ class AppSettingController extends Controller
 
     public function updateModules(UpdateModulesSettingsRequest $request): RedirectResponse
     {
-        $this->modules->setMany($request->validated('modules'));
+        $validated = $request->validated();
+
+        $this->modules->setMany(
+            $validated['modules'],
+            $validated['options'] ?? [],
+        );
 
         return back()->with('success', 'Feature modules updated successfully.');
     }

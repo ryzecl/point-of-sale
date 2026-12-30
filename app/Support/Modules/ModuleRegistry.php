@@ -3,6 +3,8 @@
 namespace App\Support\Modules;
 
 use App\Services\SettingService;
+use App\Support\Modules\Contracts\HomePageHandler;
+use Illuminate\Http\Request;
 
 class ModuleRegistry
 {
@@ -11,6 +13,11 @@ class ModuleRegistry
      */
     private array $modules = [];
 
+    /**
+     * @var array<int, HomePageHandler>
+     */
+    private array $homeHandlers = [];
+
     public function __construct(
         private readonly SettingService $settings,
     ) {}
@@ -18,6 +25,22 @@ class ModuleRegistry
     public function register(ModuleDefinition $module): void
     {
         $this->modules[$module->key] = $module;
+    }
+
+    public function registerHomeHandler(HomePageHandler $handler): void
+    {
+        $this->homeHandlers[] = $handler;
+    }
+
+    public function resolveHomeHandler(Request $request): ?HomePageHandler
+    {
+        foreach ($this->homeHandlers as $handler) {
+            if ($this->isEnabled($handler->moduleKey()) && $handler->shouldHandle($request)) {
+                return $handler;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -54,6 +77,20 @@ class ModuleRegistry
         return $this->settings->getBool("module.{$key}.enabled", $module->defaultEnabled);
     }
 
+    public function getOptionBool(string $moduleKey, string $optionKey, bool $default = false): bool
+    {
+        return $this->settings->getBool("module.{$moduleKey}.{$optionKey}", $default);
+    }
+
+    public function setOption(string $moduleKey, string $optionKey, bool $value): void
+    {
+        if (! isset($this->modules[$moduleKey])) {
+            return;
+        }
+
+        $this->settings->set('modules', "module.{$moduleKey}.{$optionKey}", $value);
+    }
+
     /**
      * @return array<string, bool>
      */
@@ -69,13 +106,23 @@ class ModuleRegistry
     }
 
     /**
-     * @return array<int, array{key: string, name: string, description: string, category: string, enabled: bool, default_enabled: bool, locked: bool, dependencies: array<int, string>, impact: string}>
+     * @return array<int, array{key: string, name: string, description: string, category: string, enabled: bool, default_enabled: bool, locked: bool, dependencies: array<int, string>, impact: string, options: array<int, array{key: string, label: string, description: string, value: bool}>}>
      */
     public function toAdminArray(): array
     {
         $items = [];
 
         foreach ($this->modules as $key => $module) {
+            $options = array_map(
+                fn (ModuleOptionDefinition $option): array => [
+                    'key' => $option->key,
+                    'label' => $option->label,
+                    'description' => $option->description,
+                    'value' => $this->getOptionBool($key, $option->key, $option->default),
+                ],
+                $module->options,
+            );
+
             $items[] = [
                 'key' => $module->key,
                 'name' => $module->name,
@@ -86,6 +133,7 @@ class ModuleRegistry
                 'locked' => $module->locked,
                 'dependencies' => $module->dependencies,
                 'impact' => $module->impact,
+                'options' => $options,
             ];
         }
 
@@ -103,8 +151,9 @@ class ModuleRegistry
 
     /**
      * @param  array<string, bool>  $states
+     * @param  array<string, array<string, bool>>  $options
      */
-    public function setMany(array $states): void
+    public function setMany(array $states, array $options = []): void
     {
         $values = [];
 
@@ -114,6 +163,25 @@ class ModuleRegistry
             }
 
             $values["module.{$key}.enabled"] = (bool) $enabled;
+        }
+
+        foreach ($options as $moduleKey => $moduleOptions) {
+            if (! isset($this->modules[$moduleKey]) || ! is_array($moduleOptions)) {
+                continue;
+            }
+
+            $validOptionKeys = array_map(
+                fn (ModuleOptionDefinition $option): string => $option->key,
+                $this->modules[$moduleKey]->options,
+            );
+
+            foreach ($moduleOptions as $optionKey => $value) {
+                if (! in_array($optionKey, $validOptionKeys, true)) {
+                    continue;
+                }
+
+                $values["module.{$moduleKey}.{$optionKey}"] = (bool) $value;
+            }
         }
 
         if ($values !== []) {

@@ -1,23 +1,11 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import {
-    AlertCircle,
-    CheckCircle2,
-    Minus,
-    Plus,
-    QrCode,
-    ShoppingBag,
-} from 'lucide-react';
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import { useCart } from '@/hooks/use-cart';
 import { useMidtransSnap } from '@/hooks/use-midtrans-snap';
 import { formatCurrency } from '@/lib/format-utils';
-import { getStockBadgeClass } from '@/lib/status-styles';
 import type {
     Category,
     Item,
@@ -27,6 +15,9 @@ import type {
     PublicAppSettings,
     TaxOrderSettings,
 } from '@/types';
+import { PublicCartPanel } from './components/PublicCartPanel';
+import { PublicCatalogGrid } from './components/PublicCatalogGrid';
+import { StorefrontHeader } from './components/StorefrontHeader';
 
 interface PublicMenuProps {
     tokenValid: boolean;
@@ -169,6 +160,11 @@ export default function PublicMenu({
         return map;
     }, [cart]);
 
+    const totalCartCount = useMemo(
+        () => cart.reduce((sum, entry) => sum + entry.quantity, 0),
+        [cart],
+    );
+
     const handleSubmitOrder = () => {
         if (cart.length === 0 || customerName.trim() === '' || submitting) {
             return;
@@ -296,31 +292,25 @@ export default function PublicMenu({
         <div className="min-h-screen bg-background text-foreground">
             <Head title={`Order Table ${tableNumber} - ${storeName}`} />
 
-            <header className="sticky top-0 z-40 border-b border-border bg-background/95">
-                <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-3 px-4">
-                    <div className="min-w-0">
-                        <p className="truncate font-heading text-base font-bold tracking-tight">
-                            {storeName}
-                        </p>
-                        <p className="font-mono text-xs text-muted-foreground tabular-nums">
-                            Table {tableNumber} Self-Order
-                        </p>
-                    </div>
-                    <Badge variant="outline" className="font-mono text-xs">
-                        {cart.reduce((sum, entry) => sum + entry.quantity, 0)}{' '}
-                        items
-                    </Badge>
-                </div>
-            </header>
+            <StorefrontHeader
+                storeName={storeName}
+                subtitle={`Table ${tableNumber} Self-Order`}
+                cartCount={totalCartCount}
+                onCartClick={() =>
+                    document
+                        .getElementById('public-cart-panel')
+                        ?.scrollIntoView({ behavior: 'smooth' })
+                }
+            />
 
-            <main className="mx-auto grid max-w-5xl gap-6 px-4 py-6 lg:grid-cols-12">
-                <section className="space-y-4 lg:col-span-7">
+            <main className="mx-auto grid max-w-6xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12">
+                <section className="space-y-4 lg:col-span-8">
                     <div className="flex flex-wrap gap-2">
                         <button
                             type="button"
                             aria-pressed={selectedCategory === 'all'}
                             onClick={() => setSelectedCategory('all')}
-                            className={`min-h-11 rounded-md border px-3.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+                            className={`min-h-10 rounded-md border px-3.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
                                 selectedCategory === 'all'
                                     ? 'border-primary bg-primary text-primary-foreground'
                                     : 'border-border bg-card text-foreground hover:bg-muted'
@@ -339,7 +329,7 @@ export default function PublicMenu({
                                     onClick={() =>
                                         setSelectedCategory(String(cat.id))
                                     }
-                                    className={`min-h-11 rounded-md border px-3.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+                                    className={`min-h-10 rounded-md border px-3.5 text-sm font-medium capitalize transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
                                         active
                                             ? 'border-primary bg-primary text-primary-foreground'
                                             : 'border-border bg-card text-foreground hover:bg-muted'
@@ -351,256 +341,31 @@ export default function PublicMenu({
                         })}
                     </div>
 
-                    <div className="grid gap-3 sm:grid-cols-2">
-                        {filteredItems.map((item) => {
-                            const inCart = cartMap.get(item.id) ?? 0;
-                            const outOfStock = item.stock <= 0;
-
-                            return (
-                                <article
-                                    key={item.id}
-                                    className="flex flex-col justify-between gap-3 rounded-xl border border-border bg-card p-4"
-                                >
-                                    <div className="space-y-1.5">
-                                        <div className="flex items-start justify-between gap-2">
-                                            <h2 className="font-heading text-sm font-semibold text-foreground capitalize">
-                                                {item.name}
-                                            </h2>
-                                            <Badge
-                                                className={`shrink-0 font-mono text-[10px] ${getStockBadgeClass(item.stock, item.min_stock)}`}
-                                            >
-                                                {outOfStock
-                                                    ? 'Sold out'
-                                                    : `${item.stock} left`}
-                                            </Badge>
-                                        </div>
-                                        {item.description && (
-                                            <p className="line-clamp-2 text-xs text-muted-foreground">
-                                                {item.description}
-                                            </p>
-                                        )}
-                                        <p className="font-mono text-sm font-bold tabular-nums">
-                                            {formatCurrency(Number(item.price))}
-                                        </p>
-                                    </div>
-
-                                    {outOfStock ? (
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            disabled
-                                            className="min-h-11 w-full"
-                                        >
-                                            Sold out
-                                        </Button>
-                                    ) : inCart > 0 ? (
-                                        <div className="flex items-center justify-between gap-2">
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="icon"
-                                                className="h-11 w-11"
-                                                onClick={() =>
-                                                    decrementItem(item.id)
-                                                }
-                                                aria-label={`Remove one ${item.name}`}
-                                            >
-                                                <Minus className="size-4" />
-                                            </Button>
-                                            <span className="font-mono text-sm font-bold tabular-nums">
-                                                {inCart}
-                                            </span>
-                                            <Button
-                                                type="button"
-                                                variant="outline"
-                                                size="icon"
-                                                className="h-11 w-11"
-                                                disabled={inCart >= item.stock}
-                                                onClick={() => addToCart(item)}
-                                                aria-label={`Add one ${item.name}`}
-                                            >
-                                                <Plus className="size-4" />
-                                            </Button>
-                                        </div>
-                                    ) : (
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            className="min-h-11 w-full gap-1.5"
-                                            onClick={() => addToCart(item)}
-                                        >
-                                            <Plus className="size-4" />
-                                            Add
-                                        </Button>
-                                    )}
-                                </article>
-                            );
-                        })}
-                    </div>
+                    <PublicCatalogGrid
+                        items={filteredItems}
+                        cartMap={cartMap}
+                        onAdd={addToCart}
+                        onDecrement={decrementItem}
+                    />
                 </section>
 
-                <aside className="lg:col-span-5">
-                    <div className="sticky top-20 space-y-4 rounded-xl border border-border bg-card p-5">
-                        <div className="flex items-center gap-2 border-b border-border pb-3">
-                            <ShoppingBag
-                                className="size-5"
-                                aria-hidden="true"
-                            />
-                            <h2 className="font-heading text-base font-semibold">
-                                Your Order
-                            </h2>
-                        </div>
-
-                        {cart.length === 0 ? (
-                            <p className="py-4 text-sm text-muted-foreground">
-                                Select menu items on the left to start your
-                                order.
-                            </p>
-                        ) : (
-                            <>
-                                <ul className="divide-y divide-border">
-                                    {cart.map((entry) => (
-                                        <li
-                                            key={entry.id}
-                                            className="flex items-center justify-between gap-2 py-2.5 text-sm"
-                                        >
-                                            <div className="min-w-0">
-                                                <p className="truncate font-medium capitalize">
-                                                    {entry.name}
-                                                </p>
-                                                <p className="font-mono text-xs text-muted-foreground tabular-nums">
-                                                    {entry.quantity} x{' '}
-                                                    {formatCurrency(
-                                                        Number(entry.price),
-                                                    )}
-                                                </p>
-                                            </div>
-                                            <span className="shrink-0 font-mono font-semibold tabular-nums">
-                                                {formatCurrency(
-                                                    Number(entry.price) *
-                                                        entry.quantity,
-                                                )}
-                                            </span>
-                                        </li>
-                                    ))}
-                                </ul>
-
-                                <div className="space-y-1.5 border-t border-border pt-3 font-mono text-sm tabular-nums">
-                                    <div className="flex justify-between text-muted-foreground">
-                                        <span>Subtotal</span>
-                                        <span>{formatCurrency(subtotal)}</span>
-                                    </div>
-                                    {taxSettings.tax_enabled && (
-                                        <div className="flex justify-between text-muted-foreground">
-                                            <span>
-                                                {taxSettings.tax_label} (
-                                                {taxSettings.tax_rate}%)
-                                            </span>
-                                            <span>{formatCurrency(tax)}</span>
-                                        </div>
-                                    )}
-                                    <div className="flex justify-between border-t border-border pt-2 text-base font-bold text-foreground">
-                                        <span>Total</span>
-                                        <span>
-                                            {formatCurrency(grandTotal)}
-                                        </span>
-                                    </div>
-                                </div>
-
-                                <div className="space-y-3 border-t border-border pt-3">
-                                    <div className="space-y-1.5">
-                                        <Label
-                                            htmlFor="public-customer-name"
-                                            required
-                                        >
-                                            Your Name
-                                        </Label>
-                                        <Input
-                                            id="public-customer-name"
-                                            value={customerName}
-                                            onChange={(e) =>
-                                                setCustomerName(e.target.value)
-                                            }
-                                            placeholder="Enter your name"
-                                            className="h-11 text-base md:text-sm"
-                                        />
-                                    </div>
-
-                                    <div className="space-y-1.5">
-                                        <Label htmlFor="public-order-note">
-                                            Order Note (Optional)
-                                        </Label>
-                                        <Textarea
-                                            id="public-order-note"
-                                            value={note}
-                                            onChange={(e) =>
-                                                setNote(e.target.value)
-                                            }
-                                            placeholder="Less ice, no spice..."
-                                            className="min-h-20 text-base md:text-sm"
-                                        />
-                                    </div>
-
-                                    <div className="grid grid-cols-2 gap-2">
-                                        {paymentAvailability.non_cash_enabled && (
-                                            <button
-                                                type="button"
-                                                aria-pressed={
-                                                    paymentMethod === 'transfer'
-                                                }
-                                                onClick={() =>
-                                                    setPaymentMethod('transfer')
-                                                }
-                                                className={`flex min-h-11 items-center justify-center gap-1.5 rounded-md border px-2 text-xs font-medium ${
-                                                    paymentMethod === 'transfer'
-                                                        ? 'border-primary bg-primary text-primary-foreground'
-                                                        : 'border-border bg-background text-foreground'
-                                                }`}
-                                            >
-                                                <QrCode
-                                                    className="size-3.5"
-                                                    aria-hidden="true"
-                                                />
-                                                Pay Online
-                                            </button>
-                                        )}
-                                        {paymentAvailability.cash_enabled && (
-                                            <button
-                                                type="button"
-                                                aria-pressed={
-                                                    paymentMethod === 'cash'
-                                                }
-                                                onClick={() =>
-                                                    setPaymentMethod('cash')
-                                                }
-                                                className={`flex min-h-11 items-center justify-center rounded-md border px-2 text-xs font-medium ${
-                                                    paymentMethod === 'cash'
-                                                        ? 'border-primary bg-primary text-primary-foreground'
-                                                        : 'border-border bg-background text-foreground'
-                                                }`}
-                                            >
-                                                Pay at Cashier
-                                            </button>
-                                        )}
-                                    </div>
-
-                                    <Button
-                                        type="button"
-                                        disabled={
-                                            submitting ||
-                                            customerName.trim() === ''
-                                        }
-                                        onClick={handleSubmitOrder}
-                                        className="min-h-11 w-full bg-emerald-700 font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600"
-                                    >
-                                        {submitting
-                                            ? 'Submitting Order…'
-                                            : 'Submit Order'}
-                                    </Button>
-                                </div>
-                            </>
-                        )}
-                    </div>
+                <aside className="lg:col-span-4">
+                    <PublicCartPanel
+                        cart={cart}
+                        subtotal={subtotal}
+                        tax={tax}
+                        grandTotal={grandTotal}
+                        taxSettings={taxSettings}
+                        paymentAvailability={paymentAvailability}
+                        customerName={customerName}
+                        onCustomerNameChange={setCustomerName}
+                        note={note}
+                        onNoteChange={setNote}
+                        paymentMethod={paymentMethod}
+                        onPaymentMethodChange={setPaymentMethod}
+                        submitting={submitting}
+                        onSubmit={handleSubmitOrder}
+                    />
                 </aside>
             </main>
         </div>
