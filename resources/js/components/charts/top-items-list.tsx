@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import {
     Card,
@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatCurrency, formatNumber } from '@/lib/format-utils';
+import type { PublicAppSettings } from '@/types';
 import type { TopItem } from '@/types/chart';
 
 interface Props {
@@ -17,6 +18,10 @@ interface Props {
 }
 
 export function TopItemsList({ items, loading }: Props) {
+    const { appSettings } = usePage<{ appSettings?: PublicAppSettings }>()
+        .props;
+    const reportsEnabled = appSettings?.modules?.sales_reports ?? true;
+
     const maxRevenue = items.reduce(
         (max, item) => Math.max(max, item.total_revenue),
         0,
@@ -33,14 +38,16 @@ export function TopItemsList({ items, loading }: Props) {
                         Ranked by quantity sold in the selected period
                     </CardDescription>
                 </div>
-                <Button
-                    asChild
-                    variant="ghost"
-                    size="sm"
-                    className="shrink-0 text-xs"
-                >
-                    <Link href="/reports/sales">Full Report</Link>
-                </Button>
+                {reportsEnabled && (
+                    <Button
+                        asChild
+                        variant="ghost"
+                        size="sm"
+                        className="shrink-0 text-xs"
+                    >
+                        <Link href="/reports/sales">Full Report</Link>
+                    </Button>
+                )}
             </CardHeader>
             <CardContent>
                 {loading ? (

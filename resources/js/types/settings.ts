@@ -27,6 +27,19 @@ export interface PublicAppSettings {
     store: StoreSettings;
     tax: TaxOrderSettings;
     payment: PaymentAvailability;
+    modules?: Record<string, boolean>;
+}
+
+export interface ModuleAdminItem {
+    key: string;
+    name: string;
+    description: string;
+    category: 'core' | 'operations' | 'channels' | 'analytics' | string;
+    enabled: boolean;
+    default_enabled: boolean;
+    locked: boolean;
+    dependencies: string[];
+    impact: string;
 }
 
 export type PaymentFlowType =

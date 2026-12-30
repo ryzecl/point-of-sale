@@ -28,7 +28,10 @@ class RoleController extends Controller
         $permissionsQuery = Permission::query();
 
         if (! $request->user()->hasRole('super_admin')) {
-            $permissionsQuery->where('name', '!=', PermissionName::SETTING_PAYMENT_MANAGE->value);
+            $permissionsQuery->whereNotIn('name', [
+                PermissionName::SETTING_PAYMENT_MANAGE->value,
+                PermissionName::SETTING_MODULES_MANAGE->value,
+            ]);
         }
 
         return Inertia::render('role/Index', [

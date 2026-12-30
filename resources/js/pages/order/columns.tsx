@@ -1,4 +1,4 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import {
     Check,
@@ -22,10 +22,13 @@ import {
 import { formatDateTime, formatRelativeTime } from '@/lib/date-utils';
 import { formatCurrency } from '@/lib/format-utils';
 import { getOrderStatusBadgeClass } from '@/lib/status-styles';
-import type { Order } from '@/types';
+import type { Order, PublicAppSettings } from '@/types';
 
 function OrderRowActions({ order, roles }: { order: Order; roles: string[] }) {
     const [cancelOpen, setCancelOpen] = useState(false);
+    const { appSettings } = usePage<{ appSettings?: PublicAppSettings }>()
+        .props;
+    const kitchenEnabled = appSettings?.modules?.kitchen_workflow ?? true;
 
     const isManager = roles.includes('super_admin') || roles.includes('admin');
     const isCashier = roles.includes('cashier');
@@ -35,8 +38,11 @@ function OrderRowActions({ order, roles }: { order: Order; roles: string[] }) {
         (isManager || isCashier) && order.status === 'pending';
     const canCancel = (isManager || isCashier) && order.status === 'pending';
     const canMarkCooked =
-        (isManager || isChef) && order.status === 'settlement';
-    const canServe = (isManager || isCashier) && order.status === 'cooked';
+        kitchenEnabled && (isManager || isChef) && order.status === 'settlement';
+    const canServe =
+        (isManager || isCashier) &&
+        (order.status === 'cooked' ||
+            (!kitchenEnabled && order.status === 'settlement'));
 
     const handleUpdateStatus = () => {
         router.post(`/orders/${order.id}/status`);

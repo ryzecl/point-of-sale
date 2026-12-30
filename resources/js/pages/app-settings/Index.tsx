@@ -1,36 +1,42 @@
 import { Head } from '@inertiajs/react';
-import { CreditCard, Percent, Store } from 'lucide-react';
+import { Blocks, CreditCard, Percent, Store } from 'lucide-react';
 import { useState } from 'react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
 import type {
     AdminPaymentSettings,
     AvailablePaymentProvider,
+    ModuleAdminItem,
     StoreSettings,
     TaxOrderSettings,
 } from '@/types';
+import ModulesSettingsForm from './components/ModulesSettingsForm';
 import PaymentSettingsForm from './components/PaymentSettingsForm';
 import StoreSettingsForm from './components/StoreSettingsForm';
 import TaxOrderSettingsForm from './components/TaxOrderSettingsForm';
 
-type SettingsSection = 'store' | 'tax' | 'payment';
+type SettingsSection = 'store' | 'tax' | 'payment' | 'modules';
 
 interface AppSettingsPageProps {
     canManageStore: boolean;
     canManagePayment: boolean;
+    canManageModules: boolean;
     storeSettings: StoreSettings | null;
     taxOrderSettings: TaxOrderSettings | null;
     paymentSettings: AdminPaymentSettings | null;
     availableProviders: AvailablePaymentProvider[];
+    modules: ModuleAdminItem[];
 }
 
 export default function Index({
     canManageStore,
     canManagePayment,
+    canManageModules,
     storeSettings,
     taxOrderSettings,
     paymentSettings,
     availableProviders,
+    modules,
 }: AppSettingsPageProps) {
     const allSections: Array<{
         id: SettingsSection;
@@ -56,6 +62,12 @@ export default function Index({
             icon: CreditCard,
             visible: canManagePayment && paymentSettings !== null,
         },
+        {
+            id: 'modules',
+            label: 'Feature Modules',
+            icon: Blocks,
+            visible: canManageModules,
+        },
     ];
 
     const sections = allSections.filter((section) => section.visible);
@@ -70,7 +82,7 @@ export default function Index({
 
             <Heading
                 title="App Settings"
-                description="Configure store identity, thermal receipts, tax rules, and payment gateway integrations."
+                description="Configure store identity, thermal receipts, tax rules, payment gateways, and active feature modules."
             />
 
             <div className="flex flex-col gap-6 lg:flex-row lg:gap-10">
@@ -119,6 +131,10 @@ export default function Index({
                             initialSettings={paymentSettings}
                             availableProviders={availableProviders}
                         />
+                    )}
+
+                    {activeSection === 'modules' && canManageModules && (
+                        <ModulesSettingsForm initialModules={modules} />
                     )}
                 </div>
             </div>

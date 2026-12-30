@@ -63,7 +63,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/{order}/cancel', 'cancel')->name('orders.cancel');
     });
 
-    Route::prefix('reports')->middleware('permission:report.view')->controller(ReportController::class)->group(function () {
+    Route::prefix('reports')->middleware(['permission:report.view', 'module:sales_reports'])->controller(ReportController::class)->group(function () {
         Route::get('/sales', 'index')->name('reports.sales');
         Route::get('/export-sales', 'export')->name('reports.sales.export');
     });
@@ -71,7 +71,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('app-settings')->controller(AppSettingController::class)->group(function () {
         Route::get('/', 'index')
             ->name('app-settings.index')
-            ->middleware('permission:setting.store.manage|setting.payment.manage');
+            ->middleware('permission:setting.store.manage|setting.payment.manage|setting.modules.manage');
         Route::put('/store', 'updateStore')
             ->name('app-settings.store.update')
             ->middleware('permission:setting.store.manage');
@@ -84,6 +84,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('/payment/test', 'testPaymentConnection')
             ->name('app-settings.payment.test')
             ->middleware('permission:setting.payment.manage');
+        Route::put('/modules', 'updateModules')
+            ->name('app-settings.modules.update')
+            ->middleware('permission:setting.modules.manage');
     });
 });
 

@@ -1,15 +1,17 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import {
     ChartLine,
     ClipboardPen,
     LayoutGrid,
     NotepadText,
+    QrCode,
     Settings,
     ShieldUser,
     ShoppingCart,
     Tags,
     Users,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavMain } from '@/components/nav-main';
 import { NavUser } from '@/components/nav-user';
@@ -24,9 +26,22 @@ import {
 } from '@/components/ui/sidebar';
 import { usePermission } from '@/hooks/use-permission';
 import { dashboard } from '@/routes';
-import type { NavGroup } from '@/types';
+import type { NavGroup, SerializedNavGroup } from '@/types';
 
-const navGroups: NavGroup[] = [
+const ICON_MAP: Record<string, LucideIcon> = {
+    'layout-grid': LayoutGrid,
+    'shopping-cart': ShoppingCart,
+    'clipboard-pen': ClipboardPen,
+    'qr-code': QrCode,
+    'notepad-text': NotepadText,
+    tags: Tags,
+    'chart-line': ChartLine,
+    users: Users,
+    'shield-user': ShieldUser,
+    settings: Settings,
+};
+
+const fallbackNavGroups: NavGroup[] = [
     {
         label: 'Overview',
         items: [
@@ -110,6 +125,7 @@ const navGroups: NavGroup[] = [
                 permissions: [
                     'setting.store.manage',
                     'setting.payment.manage',
+                    'setting.modules.manage',
                 ],
             },
         ],
@@ -118,26 +134,38 @@ const navGroups: NavGroup[] = [
 
 export function AppSidebar() {
     const { hasRole, hasAnyPermission } = usePermission();
+    const { navigation } = usePage<{ navigation?: SerializedNavGroup[] }>()
+        .props;
 
-    const filteredNavGroups = navGroups
-        .map((group) => ({
-            ...group,
-            items: group.items.filter((item) => {
-                if (!item.roles && !item.permissions) {
-                    return true;
-                }
+    const resolvedNavGroups: NavGroup[] =
+        Array.isArray(navigation) && navigation.length > 0
+            ? navigation.map((group) => ({
+                  label: group.label,
+                  items: group.items.map((item) => ({
+                      title: item.title,
+                      href: item.href,
+                      icon: ICON_MAP[item.icon] ?? LayoutGrid,
+                  })),
+              }))
+            : fallbackNavGroups
+                  .map((group) => ({
+                      ...group,
+                      items: group.items.filter((item) => {
+                          if (!item.roles && !item.permissions) {
+                              return true;
+                          }
 
-                const roleMatch = item.roles
-                    ? item.roles.some((role) => hasRole(role))
-                    : false;
-                const permissionMatch = item.permissions
-                    ? hasAnyPermission(item.permissions)
-                    : false;
+                          const roleMatch = item.roles
+                              ? item.roles.some((role) => hasRole(role))
+                              : false;
+                          const permissionMatch = item.permissions
+                              ? hasAnyPermission(item.permissions)
+                              : false;
 
-                return roleMatch || permissionMatch;
-            }),
-        }))
-        .filter((group) => group.items.length > 0);
+                          return roleMatch || permissionMatch;
+                      }),
+                  }))
+                  .filter((group) => group.items.length > 0);
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -154,7 +182,7 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain groups={filteredNavGroups} />
+                <NavMain groups={resolvedNavGroups} />
             </SidebarContent>
 
             <SidebarFooter>

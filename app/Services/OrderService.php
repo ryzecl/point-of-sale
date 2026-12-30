@@ -10,6 +10,7 @@ use App\Services\Payment\DTOs\NormalizedPaymentWebhook;
 use App\Services\Payment\DTOs\PaymentCheckoutResult;
 use App\Services\Payment\Enums\NormalizedWebhookStatus;
 use App\Services\Payment\PaymentGatewayManager;
+use App\Support\Modules\ModuleRegistry;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -23,6 +24,7 @@ class OrderService
     public function __construct(
         private readonly SettingService $settings,
         private readonly PaymentGatewayManager $paymentGatewayManager,
+        private readonly ModuleRegistry $modules,
     ) {}
 
     public function applyFilters(Builder $query, array $filters): Builder
@@ -197,24 +199,131 @@ class OrderService
         ];
     }
 
+    /**
+     * Create a public self-order from a QR table link.
+     * Always initializes as PENDING so guests can never self-settle orders.
+     *
+     * @return array{order: Order, paymentCheckout: PaymentCheckoutResult|null, snapToken: string|null}
+     */
+    public function createPublicOrder(array $data, int $tableNumber, int $operatorUserId): array
+    {
+        $taxSettings = $this->settings->getTaxAndOrderSettings();
+        $paymentSettings = $this->settings->getPaymentSettingsPublic();
+        $taxRate = (float) $taxSettings['tax_rate_decimal'];
+        $paymentMethod = $data['paymentMethod'] === 'transfer' && $paymentSettings['non_cash_enabled']
+            ? 'transfer'
+            : 'cash';
+        $isTransfer = $paymentMethod === 'transfer';
+        $activeProvider = $isTransfer ? $this->paymentGatewayManager->getDefaultDriver() : 'cash';
+
+        $order = DB::transaction(function () use ($data, $tableNumber, $operatorUserId, $taxRate, $taxSettings, $paymentMethod, $activeProvider) {
+            $subtotal = 0;
+            $preparedItems = [];
+
+            foreach ($data['cart'] as $cartItem) {
+                $item = Item::where('is_active', true)->lockForUpdate()->findOrFail($cartItem['id']);
+
+                if ($item->stock < $cartItem['quantity']) {
+                    throw ValidationException::withMessages([
+                        'message' => "Insufficient stock for {$item->name}. Remaining: {$item->stock}",
+                    ]);
+                }
+
+                $itemSubtotal = (float) $item->price * $cartItem['quantity'];
+                $itemTax = $itemSubtotal * $taxRate;
+                $subtotal += $itemSubtotal;
+
+                $preparedItems[] = [
+                    'item_id' => $item->id,
+                    'quantity' => $cartItem['quantity'],
+                    'price' => $item->price,
+                    'tax' => $itemTax,
+                    'total_price' => $itemSubtotal + $itemTax,
+                ];
+
+                $item->decrement('stock', $cartItem['quantity']);
+            }
+
+            $tax = $subtotal * $taxRate;
+            $grandTotal = $subtotal + $tax;
+
+            $order = Order::create([
+                'order_code' => $this->generateOrderCode($taxSettings['order_prefix']),
+                'customer_name' => $data['customerName'],
+                'user_id' => $operatorUserId,
+                'subtotal' => $subtotal,
+                'tax_rate' => $taxRate,
+                'tax' => $tax,
+                'grand_total' => $grandTotal,
+                'status' => OrderStatus::PENDING,
+                'table_number' => $tableNumber,
+                'payment_method' => $paymentMethod,
+                'payment_provider' => $activeProvider,
+                'payment_amount' => $grandTotal,
+                'change_amount' => 0,
+                'note' => $data['note'] ?? null,
+                'discount' => 0,
+            ]);
+
+            $order->orderItems()->createMany($preparedItems);
+
+            return $order->load('orderItems.item', 'user');
+        });
+
+        $paymentCheckout = null;
+
+        if ($isTransfer) {
+            try {
+                $gateway = $this->paymentGatewayManager->driver($activeProvider);
+                $paymentCheckout = $gateway->createPayment($order);
+
+                $order->update([
+                    'payment_provider' => $paymentCheckout->provider,
+                    'payment_reference' => $paymentCheckout->externalReference,
+                    'payment_payload' => $paymentCheckout->toArray(),
+                    'snap_token' => $paymentCheckout->snapToken,
+                ]);
+            } catch (\Throwable $e) {
+                Log::error('Failed to initialize public payment session: '.$e->getMessage(), [
+                    'provider' => $activeProvider,
+                    'order_code' => $order->order_code,
+                ]);
+                $this->cancelOrder($order);
+
+                throw new \RuntimeException('Failed to initialize payment session.', previous: $e);
+            }
+        }
+
+        return [
+            'order' => $order,
+            'paymentCheckout' => $paymentCheckout,
+            'snapToken' => $paymentCheckout?->snapToken,
+        ];
+    }
+
     public function updateStatus(Order $order, User $user): bool
     {
+        $kitchenEnabled = $this->modules->isEnabled('kitchen_workflow');
+
         $nextStatus = match (true) {
             $user->hasRole(['super_admin', 'admin']) => match ($order->status) {
                 OrderStatus::PENDING => OrderStatus::SETTLEMENT,
-                OrderStatus::SETTLEMENT => OrderStatus::COOKED,
+                OrderStatus::SETTLEMENT => $kitchenEnabled ? OrderStatus::COOKED : OrderStatus::SERVED,
                 OrderStatus::COOKED => OrderStatus::SERVED,
                 default => null,
             },
             $user->hasRole('cashier') => match ($order->status) {
                 OrderStatus::PENDING => OrderStatus::SETTLEMENT,
+                OrderStatus::SETTLEMENT => $kitchenEnabled ? null : OrderStatus::SERVED,
                 OrderStatus::COOKED => OrderStatus::SERVED,
                 default => null,
             },
-            $user->hasRole('chef') => match ($order->status) {
-                OrderStatus::SETTLEMENT => OrderStatus::COOKED,
-                default => null,
-            },
+            $user->hasRole('chef') => $kitchenEnabled
+                ? match ($order->status) {
+                    OrderStatus::SETTLEMENT => OrderStatus::COOKED,
+                    default => null,
+                }
+                : null,
             default => null,
         };
 

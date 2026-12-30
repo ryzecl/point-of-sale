@@ -19,3 +19,14 @@ export type NavGroup = {
     label: string;
     items: NavItem[];
 };
+
+export type SerializedNavItem = {
+    title: string;
+    href: string;
+    icon: string;
+};
+
+export type SerializedNavGroup = {
+    label: string;
+    items: SerializedNavItem[];
+};

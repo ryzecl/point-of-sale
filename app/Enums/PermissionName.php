@@ -42,4 +42,5 @@ enum PermissionName: string
     // Settings Module
     case SETTING_STORE_MANAGE = 'setting.store.manage';
     case SETTING_PAYMENT_MANAGE = 'setting.payment.manage';
+    case SETTING_MODULES_MANAGE = 'setting.modules.manage';
 }

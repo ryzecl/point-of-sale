@@ -4,11 +4,13 @@ namespace App\Http\Controllers\Settings;
 
 use App\Enums\PermissionName;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Settings\UpdateModulesSettingsRequest;
 use App\Http\Requests\Settings\UpdatePaymentSettingsRequest;
 use App\Http\Requests\Settings\UpdateStoreSettingsRequest;
 use App\Http\Requests\Settings\UpdateTaxOrderSettingsRequest;
 use App\Services\Payment\PaymentGatewayManager;
 use App\Services\SettingService;
+use App\Support\Modules\ModuleRegistry;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -20,6 +22,7 @@ class AppSettingController extends Controller
     public function __construct(
         private readonly SettingService $settings,
         private readonly PaymentGatewayManager $paymentGatewayManager,
+        private readonly ModuleRegistry $modules,
     ) {}
 
     public function index(Request $request): Response
@@ -27,14 +30,17 @@ class AppSettingController extends Controller
         $user = $request->user();
         $canManageStore = $user->can(PermissionName::SETTING_STORE_MANAGE->value);
         $canManagePayment = $user->can(PermissionName::SETTING_PAYMENT_MANAGE->value);
+        $canManageModules = $user->can(PermissionName::SETTING_MODULES_MANAGE->value);
 
         return Inertia::render('app-settings/Index', [
             'canManageStore' => $canManageStore,
             'canManagePayment' => $canManagePayment,
+            'canManageModules' => $canManageModules,
             'storeSettings' => $canManageStore ? $this->settings->getStoreSettings() : null,
             'taxOrderSettings' => $canManageStore ? $this->settings->getTaxAndOrderSettings() : null,
             'paymentSettings' => $canManagePayment ? $this->settings->getPaymentSettingsForAdmin() : null,
             'availableProviders' => $canManagePayment ? $this->paymentGatewayManager->availableDrivers() : [],
+            'modules' => $canManageModules ? $this->modules->toAdminArray() : [],
         ]);
     }
 
@@ -117,6 +123,13 @@ class AppSettingController extends Controller
         $this->settings->setMany('payment', $values, $clearKeys);
 
         return back()->with('success', 'Payment gateway settings updated successfully.');
+    }
+
+    public function updateModules(UpdateModulesSettingsRequest $request): RedirectResponse
+    {
+        $this->modules->setMany($request->validated('modules'));
+
+        return back()->with('success', 'Feature modules updated successfully.');
     }
 
     public function testPaymentConnection(): RedirectResponse

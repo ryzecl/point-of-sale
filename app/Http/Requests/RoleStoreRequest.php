@@ -31,8 +31,13 @@ class RoleStoreRequest extends FormRequest
                 'string',
                 'exists:permissions,name',
                 function (string $attribute, mixed $value, \Closure $fail): void {
-                    if ($value === PermissionName::SETTING_PAYMENT_MANAGE->value && ! $this->user()?->hasRole('super_admin')) {
-                        $fail('Only Super Admin can assign payment settings permission.');
+                    $superAdminOnly = [
+                        PermissionName::SETTING_PAYMENT_MANAGE->value,
+                        PermissionName::SETTING_MODULES_MANAGE->value,
+                    ];
+
+                    if (in_array($value, $superAdminOnly, true) && ! $this->user()?->hasRole('super_admin')) {
+                        $fail('Only Super Admin can assign sensitive system settings permissions.');
                     }
                 },
             ],
