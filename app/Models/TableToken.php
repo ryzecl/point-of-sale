@@ -23,14 +23,17 @@ class TableToken extends Model
 
     public function isValid(): bool
     {
-        return $this->is_active && $this->expires_at->isFuture();
+        return $this->is_active && ($this->expires_at === null || $this->expires_at->isFuture());
     }
 
     public static function findValidToken(string $token): ?self
     {
         return static::where('token', $token)
             ->where('is_active', true)
-            ->where('expires_at', '>', now())
+            ->where(function ($query): void {
+                $query->whereNull('expires_at')
+                    ->orWhere('expires_at', '>', now());
+            })
             ->first();
     }
 }

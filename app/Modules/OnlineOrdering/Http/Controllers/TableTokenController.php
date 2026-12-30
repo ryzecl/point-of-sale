@@ -23,7 +23,8 @@ class TableTokenController extends Controller
             'table_number' => $token->table_number,
             'token' => $token->token,
             'public_url' => url("/order/{$token->token}"),
-            'expires_at' => $token->expires_at->toIso8601String(),
+            'expires_at' => $token->expires_at?->toIso8601String(),
+            'is_permanent' => $token->expires_at === null,
             'is_active' => $token->is_active,
             'is_valid' => $token->isValid(),
         ]);
@@ -36,13 +37,21 @@ class TableTokenController extends Controller
     public function store(StoreTableTokenRequest $request): RedirectResponse
     {
         $validated = $request->validated();
+        $isPermanent = $request->boolean('is_permanent', true);
 
         $this->tokens->createForTable(
             (int) $validated['table_number'],
-            (int) $validated['valid_hours'],
+            $isPermanent ? null : (int) $validated['valid_hours'],
         );
 
-        return back()->with('success', 'Table order link generated successfully.');
+        return back()->with('success', 'Table QR link generated successfully.');
+    }
+
+    public function regenerate(TableToken $tableToken): RedirectResponse
+    {
+        $updated = $this->tokens->regenerate($tableToken);
+
+        return back()->with('success', "Table {$updated->table_number} QR token regenerated.");
     }
 
     public function toggle(TableToken $tableToken): RedirectResponse

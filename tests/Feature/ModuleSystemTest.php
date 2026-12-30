@@ -255,4 +255,41 @@ class ModuleSystemTest extends TestCase
             ],
         ])->assertSessionHasErrors('paymentMethod');
     }
+
+    public function test_permanent_table_token_and_regenerate_flow(): void
+    {
+        app(ModuleRegistry::class)->setEnabled('online_ordering', true);
+
+        $this->actingAs($this->cashier)
+            ->post('/online-ordering/tables', [
+                'table_number' => 12,
+                'is_permanent' => true,
+            ])
+            ->assertRedirect();
+
+        $token = TableToken::where('table_number', 12)->firstOrFail();
+        $this->assertNull($token->expires_at);
+        $this->assertTrue($token->isValid());
+
+        $oldTokenValue = $token->token;
+
+        $this->get("/order/{$oldTokenValue}")
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('tokenValid', true));
+
+        $this->actingAs($this->cashier)
+            ->patch("/online-ordering/tables/{$token->id}/regenerate")
+            ->assertRedirect();
+
+        $token->refresh();
+        $this->assertNotEquals($oldTokenValue, $token->token);
+
+        $this->get("/order/{$oldTokenValue}")
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('tokenValid', false));
+
+        $this->get("/order/{$token->token}")
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page->where('tokenValid', true));
+    }
 }

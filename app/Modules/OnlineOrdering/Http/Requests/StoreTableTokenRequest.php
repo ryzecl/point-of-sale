@@ -19,7 +19,8 @@ class StoreTableTokenRequest extends FormRequest
     {
         return [
             'table_number' => ['required', 'integer', 'min:1', 'max:999'],
-            'valid_hours' => ['required', 'integer', 'min:1', 'max:8760'],
+            'is_permanent' => ['nullable', 'boolean'],
+            'valid_hours' => ['nullable', 'integer', 'min:1', 'max:8760', 'required_if:is_permanent,false'],
         ];
     }
 }

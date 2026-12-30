@@ -13,6 +13,7 @@ Route::middleware(['web', 'module:online_ordering'])->group(function (): void {
         ->group(function (): void {
             Route::get('/', 'index')->name('index');
             Route::post('/', 'store')->name('store');
+            Route::patch('/{tableToken}/regenerate', 'regenerate')->name('regenerate');
             Route::patch('/{tableToken}/toggle', 'toggle')->name('toggle');
             Route::delete('/{tableToken}', 'destroy')->name('destroy');
         });
