@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { Calendar, Filter, RotateCcw, Tag } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,7 @@ import {
     SheetTitle,
     SheetTrigger,
 } from '@/components/ui/sheet';
+import type { PublicAppSettings } from '@/types';
 
 interface OrderFilterValues {
     status?: string;
@@ -41,6 +43,9 @@ export default function OrderFilter({
 }: OrderFilterProps) {
     const [open, setOpen] = useState(false);
     const [filters, setFilters] = useState<OrderFilterValues>(initialFilters);
+    const { appSettings } = usePage<{ appSettings?: PublicAppSettings }>()
+        .props;
+    const kitchenEnabled = appSettings?.modules?.kitchen_workflow ?? true;
 
     const handleOpenChange = (nextOpen: boolean) => {
         if (nextOpen) {
@@ -117,8 +122,14 @@ export default function OrderFilter({
                                     <SelectItem value="all">All Status</SelectItem>
                                     <SelectItem value="pending">Pending</SelectItem>
                                     <SelectItem value="settlement">Settled</SelectItem>
-                                    <SelectItem value="cooked">Cooked</SelectItem>
+                                    {(kitchenEnabled ||
+                                        filters.status === 'cooked') && (
+                                        <SelectItem value="cooked">Cooked</SelectItem>
+                                    )}
                                     <SelectItem value="served">Served</SelectItem>
+                                    <SelectItem value="cancel,expire">
+                                        Cancelled &amp; Expired
+                                    </SelectItem>
                                     <SelectItem value="cancel">Cancelled</SelectItem>
                                     <SelectItem value="expire">Expired</SelectItem>
                                 </SelectContent>

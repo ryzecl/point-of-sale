@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Services\OrderService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 
@@ -21,11 +22,13 @@ class OrderController extends Controller
         $perPage = $request->integer('perPage', 25);
         $filters = $request->only(['search', 'status', 'perPage', 'date', 'date_from', 'date_to', 'payment_method']);
 
-        $query = $this->orderService->applyFilters(Order::with(['user', 'orderItems.item']), $filters);
-        $stats = $this->orderService->getOrderStats($query);
+        $statsQuery = $this->orderService->applyFilters(Order::query(), Arr::except($filters, ['status']));
+        $stats = $this->orderService->getOrderStats($statsQuery);
+
+        $ordersQuery = $this->orderService->applyFilters(Order::with(['user', 'orderItems.item']), $filters);
 
         return Inertia::render('order/Index', [
-            'orders' => OrderResource::collection($query->latestDeterministic()->paginate($perPage)->withQueryString()),
+            'orders' => OrderResource::collection($ordersQuery->latestDeterministic()->paginate($perPage)->withQueryString()),
             'stats' => $stats,
             'filters' => $filters,
         ]);

@@ -9,6 +9,7 @@ use App\Models\Category;
 use App\Models\Item;
 use App\Services\ItemService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Inertia\Inertia;
 
 class ItemController extends Controller
@@ -22,11 +23,16 @@ class ItemController extends Controller
         $filters = $request->only(['search', 'category_id', 'min_price', 'max_price', 'stock_status', 'is_active', 'is_low_stock', 'perPage']);
         $perPage = $request->integer('perPage', 25);
 
-        $query = $this->itemService->applyFilters(Item::with('category'), $filters);
-        $stats = $this->itemService->getFilteredStats($query);
+        $statsQuery = $this->itemService->applyFilters(
+            Item::query(),
+            Arr::except($filters, ['is_active', 'is_low_stock', 'stock_status']),
+        );
+        $stats = $this->itemService->getFilteredStats($statsQuery);
+
+        $itemsQuery = $this->itemService->applyFilters(Item::with('category'), $filters);
 
         return Inertia::render('item/Index', [
-            'items' => ItemResource::collection($query->paginate($perPage)->withQueryString()),
+            'items' => ItemResource::collection($itemsQuery->paginate($perPage)->withQueryString()),
             'categories' => CategoryResource::collection(Category::all()),
             'stats' => $stats,
             'filters' => $filters,

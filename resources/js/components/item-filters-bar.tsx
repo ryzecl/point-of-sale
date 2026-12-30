@@ -28,8 +28,15 @@ interface ItemFiltersBarProps {
 
 const stockOptions = [
     { value: 'available', label: 'Available (Stock > 0)' },
+    { value: 'low_stock', label: 'Low Stock' },
     { value: 'out_of_stock', label: 'Out of Stock' },
 ];
+
+const stockBadgeLabels: Record<string, string> = {
+    available: 'Available',
+    low_stock: 'Low Stock',
+    out_of_stock: 'Out of Stock',
+};
 
 export function ItemFiltersBar({
     categories,
@@ -177,9 +184,8 @@ export function ItemFiltersBar({
                             <span>Stock</span>
                             {selectedStock && (
                                 <span className="ml-1.5 rounded bg-muted px-1.5 py-0.5 text-[11px] font-medium">
-                                    {selectedStock.value === 'available'
-                                        ? 'Available'
-                                        : 'Out of Stock'}
+                                    {stockBadgeLabels[selectedStock.value] ??
+                                        selectedStock.label}
                                 </span>
                             )}
                             <ChevronDown
@@ -358,9 +364,7 @@ export function buildItemFilterChips(
             key: 'stock_status',
             label: 'Stock',
             value:
-                filters.stock_status === 'available'
-                    ? 'Available'
-                    : 'Out of Stock',
+                stockBadgeLabels[filters.stock_status] ?? filters.stock_status,
             onRemove: () => onFilter({ stock_status: undefined }),
         });
     }

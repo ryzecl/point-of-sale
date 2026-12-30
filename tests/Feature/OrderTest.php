@@ -331,4 +331,41 @@ class OrderTest extends TestCase
         $this->actingAs($superAdmin)->post(route('orders.updateStatus', $adminOrder))->assertRedirect();
         $this->assertEquals(OrderStatus::COOKED, $adminOrder->fresh()->status);
     }
+
+    public function test_order_stats_remain_faceted_when_filtering_by_status(): void
+    {
+        foreach ([
+            'TRX-STAT-1' => OrderStatus::PENDING,
+            'TRX-STAT-2' => OrderStatus::SETTLEMENT,
+            'TRX-STAT-3' => OrderStatus::SERVED,
+        ] as $code => $status) {
+            Order::create([
+                'order_code' => $code,
+                'customer_name' => 'Faceted Customer',
+                'user_id' => $this->cashier->id,
+                'subtotal' => 10000,
+                'tax_rate' => 0.1,
+                'tax' => 1000,
+                'grand_total' => 11000,
+                'status' => $status,
+                'table_number' => 1,
+                'payment_method' => 'cash',
+                'payment_provider' => 'cash',
+                'payment_amount' => 11000,
+                'change_amount' => 0,
+                'discount' => 0,
+            ]);
+        }
+
+        $this->actingAs($this->cashier)
+            ->get('/orders?status=settlement')
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('stats.total', 3)
+                ->where('stats.pending', 1)
+                ->where('stats.settlement', 1)
+                ->where('stats.served', 1)
+                ->has('orders.data', 1)
+            );
+    }
 }

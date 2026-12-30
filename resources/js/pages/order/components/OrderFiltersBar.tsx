@@ -1,3 +1,4 @@
+import { usePage } from '@inertiajs/react';
 import { Calendar, Check, ChevronDown, CreditCard, Tag } from 'lucide-react';
 import { useState } from 'react';
 import type { ActiveFilterChip } from '@/components/active-filter-chips';
@@ -10,6 +11,7 @@ import {
     PopoverTrigger,
 } from '@/components/ui/popover';
 import { cn } from '@/lib/utils';
+import type { PublicAppSettings } from '@/types';
 import OrderFilter from './OrderFilter';
 
 interface OrderFilterValues {
@@ -30,6 +32,7 @@ const statusOptions = [
     { value: 'settlement', label: 'Settled' },
     { value: 'cooked', label: 'Cooked' },
     { value: 'served', label: 'Served' },
+    { value: 'cancel,expire', label: 'Cancelled & Expired' },
     { value: 'cancel', label: 'Cancelled' },
     { value: 'expire', label: 'Expired' },
 ];
@@ -49,6 +52,16 @@ export function OrderFiltersBar({
     const [dateOpen, setDateOpen] = useState(false);
     const [draftFrom, setDraftFrom] = useState(filters.date_from || '');
     const [draftTo, setDraftTo] = useState(filters.date_to || '');
+
+    const { appSettings } = usePage<{ appSettings?: PublicAppSettings }>()
+        .props;
+    const kitchenEnabled = appSettings?.modules?.kitchen_workflow ?? true;
+    const visibleStatusOptions = statusOptions.filter(
+        (option) =>
+            option.value !== 'cooked' ||
+            kitchenEnabled ||
+            filters.status === 'cooked',
+    );
 
     const selectedStatus = statusOptions.find((o) => o.value === filters.status);
     const selectedPayment = paymentOptions.find(
@@ -128,7 +141,7 @@ export function OrderFiltersBar({
                                 />
                             )}
                         </button>
-                        {statusOptions.map((option) => {
+                        {visibleStatusOptions.map((option) => {
                             const isSelected = filters.status === option.value;
 
                             return (

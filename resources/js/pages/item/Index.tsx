@@ -1,5 +1,11 @@
 import { Head, router } from '@inertiajs/react';
-import { AlertTriangle, Package, PackageCheck, PackageX } from 'lucide-react';
+import {
+    AlertTriangle,
+    Package,
+    PackageCheck,
+    PackageX,
+    XCircle,
+} from 'lucide-react';
 import { ActiveFilterChips } from '@/components/active-filter-chips';
 import {
     buildItemFilterChips,
@@ -43,6 +49,7 @@ interface IndexProps {
         active: number;
         inactive: number;
         low_stock: number;
+        out_of_stock: number;
     };
 }
 
@@ -83,16 +90,30 @@ export default function Index({
         (c) => c.id.toString() === filters.category_id,
     );
 
+    const isLowStockActive =
+        filters.stock_status === 'low_stock' || filters.is_low_stock === '1';
+    const isOutOfStockActive = filters.stock_status === 'out_of_stock';
+
     const filterCards = [
         {
             label: 'Total Menu',
             badge: selectedCategory?.cat_name,
             value: stats.total,
-            hint: `Filtered of ${stats.totalItemStats} total`,
+            hint:
+                stats.total === stats.totalItemStats
+                    ? 'All catalog items'
+                    : `Filtered of ${stats.totalItemStats} total`,
             icon: Package,
-            active: !filters.is_active && !filters.is_low_stock,
+            active:
+                !filters.is_active &&
+                !filters.is_low_stock &&
+                !filters.stock_status,
             onClick: () =>
-                applyFilters({ is_active: undefined, is_low_stock: undefined }),
+                applyFilters({
+                    is_active: undefined,
+                    is_low_stock: undefined,
+                    stock_status: undefined,
+                }),
         },
         {
             label: 'Active Menu',
@@ -104,6 +125,7 @@ export default function Index({
                 applyFilters({
                     is_active: filters.is_active === '1' ? undefined : '1',
                     is_low_stock: undefined,
+                    stock_status: undefined,
                 }),
         },
         {
@@ -116,18 +138,34 @@ export default function Index({
                 applyFilters({
                     is_active: filters.is_active === '0' ? undefined : '0',
                     is_low_stock: undefined,
+                    stock_status: undefined,
                 }),
         },
         {
             label: 'Low Stock',
             value: stats.low_stock,
-            hint: 'At or below minimum',
+            hint: 'Above 0, at minimum',
             icon: AlertTriangle,
-            active: filters.is_low_stock === '1',
+            active: isLowStockActive,
             onClick: () =>
                 applyFilters({
-                    is_low_stock:
-                        filters.is_low_stock === '1' ? undefined : '1',
+                    stock_status: isLowStockActive ? undefined : 'low_stock',
+                    is_low_stock: undefined,
+                    is_active: undefined,
+                }),
+        },
+        {
+            label: 'Out of Stock',
+            value: stats.out_of_stock,
+            hint: 'Zero stock remaining',
+            icon: XCircle,
+            active: isOutOfStockActive,
+            onClick: () =>
+                applyFilters({
+                    stock_status: isOutOfStockActive
+                        ? undefined
+                        : 'out_of_stock',
+                    is_low_stock: undefined,
                     is_active: undefined,
                 }),
         },
@@ -137,7 +175,7 @@ export default function Index({
         <>
             <Head title="Menu Management" />
             <div className="container mx-auto">
-                <div className="grid grid-cols-2 gap-3 p-5 md:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3 lg:grid-cols-5">
                     {filterCards.map((card) => (
                         <button
                             key={card.label}

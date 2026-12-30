@@ -11,7 +11,7 @@ import { ActiveFilterChips } from '@/components/active-filter-chips';
 import { DataTable } from '@/components/ui/data-table';
 import { useFilter } from '@/hooks/use-filter';
 import { cn } from '@/lib/utils';
-import type { Order } from '@/types';
+import type { Order, PublicAppSettings } from '@/types';
 import { columns } from './columns';
 import {
     buildOrderFilterChips,
@@ -51,7 +51,13 @@ interface IndexProps {
 }
 
 export default function Index({ orders, filters = {}, stats }: IndexProps) {
-    const { auth } = usePage<any>().props;
+    const { auth, appSettings } = usePage<{
+        auth: { roles: string[] };
+        appSettings?: PublicAppSettings;
+    }>().props;
+    const kitchenEnabled = appSettings?.modules?.kitchen_workflow ?? true;
+    const showCookedCard = kitchenEnabled || stats.cooked > 0;
+
     const { search, setSearch, applyFilters } = useFilter({
         routeName: '/orders',
         initialFilters: filters,
@@ -82,14 +88,36 @@ export default function Index({ orders, filters = {}, stats }: IndexProps) {
         });
     };
 
-    const filterCards = [
+    const isCancelledActive =
+        filters.status === 'cancel,expire' ||
+        filters.status === 'cancel' ||
+        filters.status === 'expire';
+
+    const allCards = [
         {
             label: 'Total Orders',
             value: stats.total,
-            hint: `Filtered of ${stats.totalOrderStats} total`,
+            hint:
+                stats.total === stats.totalOrderStats
+                    ? 'All recorded orders'
+                    : `Filtered of ${stats.totalOrderStats} total`,
             icon: ShoppingBag,
             active: !filters.status,
-            onClick: handleReset,
+            visible: true,
+            onClick: () => applyFilters({ status: undefined }),
+        },
+        {
+            label: 'Pending',
+            value: stats.pending,
+            hint: 'Waiting for payment',
+            icon: Clock,
+            active: filters.status === 'pending',
+            visible: true,
+            onClick: () =>
+                applyFilters({
+                    status:
+                        filters.status === 'pending' ? undefined : 'pending',
+                }),
         },
         {
             label: 'Settled',
@@ -97,6 +125,7 @@ export default function Index({ orders, filters = {}, stats }: IndexProps) {
             hint: 'Payment confirmed',
             icon: CheckCircle2,
             active: filters.status === 'settlement',
+            visible: true,
             onClick: () =>
                 applyFilters({
                     status:
@@ -106,23 +135,12 @@ export default function Index({ orders, filters = {}, stats }: IndexProps) {
                 }),
         },
         {
-            label: 'Pending',
-            value: stats.pending,
-            hint: 'Waiting for payment',
-            icon: Clock,
-            active: filters.status === 'pending',
-            onClick: () =>
-                applyFilters({
-                    status:
-                        filters.status === 'pending' ? undefined : 'pending',
-                }),
-        },
-        {
             label: 'Cooked',
             value: stats.cooked,
             hint: 'Ready from kitchen',
             icon: ChefHat,
             active: filters.status === 'cooked',
+            visible: showCookedCard,
             onClick: () =>
                 applyFilters({
                     status: filters.status === 'cooked' ? undefined : 'cooked',
@@ -134,6 +152,7 @@ export default function Index({ orders, filters = {}, stats }: IndexProps) {
             hint: 'Delivered to table',
             icon: Truck,
             active: filters.status === 'served',
+            visible: true,
             onClick: () =>
                 applyFilters({
                     status: filters.status === 'served' ? undefined : 'served',
@@ -142,24 +161,29 @@ export default function Index({ orders, filters = {}, stats }: IndexProps) {
         {
             label: 'Cancelled',
             value: stats.cancel,
-            hint: 'Failed or expired',
+            hint: 'Cancelled or expired',
             icon: XCircle,
-            active: filters.status === 'cancel,expire',
+            active: isCancelledActive,
+            visible: true,
             onClick: () =>
                 applyFilters({
-                    status:
-                        filters.status === 'cancel,expire'
-                            ? undefined
-                            : 'cancel,expire',
+                    status: isCancelledActive ? undefined : 'cancel,expire',
                 }),
         },
     ];
+
+    const filterCards = allCards.filter((card) => card.visible);
 
     return (
         <>
             <Head title="Order Management" />
             <div className="container mx-auto">
-                <div className="grid grid-cols-2 gap-3 p-5 md:grid-cols-3 xl:grid-cols-6">
+                <div
+                    className={cn(
+                        'grid grid-cols-2 gap-3 p-5 md:grid-cols-3',
+                        showCookedCard ? 'xl:grid-cols-6' : 'xl:grid-cols-5',
+                    )}
+                >
                     {filterCards.map((card) => (
                         <button
                             key={card.label}

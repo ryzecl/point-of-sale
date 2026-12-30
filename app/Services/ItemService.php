@@ -23,20 +23,22 @@ class ItemService
             ->when($filters['stock_status'] ?? null, function ($q, $status) {
                 if ($status === 'available') {
                     $q->where('stock', '>', 0);
+                } elseif ($status === 'low_stock') {
+                    $q->where('stock', '>', 0)->whereColumn('stock', '<=', 'min_stock');
                 } elseif ($status === 'out_of_stock') {
                     $q->where('stock', '<=', 0);
                 }
             })
-            ->when($filters['is_low_stock'] ?? null, function ($q) {
-                $q->whereColumn('stock', '<=', 'min_stock');
+            ->when(($filters['is_low_stock'] ?? null) === '1', function ($q) {
+                $q->where('stock', '>', 0)->whereColumn('stock', '<=', 'min_stock');
             })
-            ->when(isset($filters['is_active']), function ($q) use ($filters) {
-                $q->where('is_active', $filters['is_active']);
+            ->when(($filters['is_active'] ?? '') !== '', function ($q) use ($filters) {
+                $q->where('is_active', (int) $filters['is_active']);
             });
     }
 
     /**
-     * @return array{totalItemStats: int, total: int, active: int, inactive: int, low_stock: int}
+     * @return array{totalItemStats: int, total: int, active: int, inactive: int, low_stock: int, out_of_stock: int}
      */
     public function getFilteredStats(Builder $query): array
     {
@@ -44,7 +46,8 @@ class ItemService
             ->selectRaw('COUNT(*) as total')
             ->selectRaw('SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as active')
             ->selectRaw('SUM(CASE WHEN is_active = 0 THEN 1 ELSE 0 END) as inactive')
-            ->selectRaw('SUM(CASE WHEN stock <= min_stock THEN 1 ELSE 0 END) as low_stock')
+            ->selectRaw('SUM(CASE WHEN stock > 0 AND stock <= min_stock THEN 1 ELSE 0 END) as low_stock')
+            ->selectRaw('SUM(CASE WHEN stock <= 0 THEN 1 ELSE 0 END) as out_of_stock')
             ->first();
 
         return [
@@ -53,6 +56,7 @@ class ItemService
             'active' => (int) ($row->active ?? 0),
             'inactive' => (int) ($row->inactive ?? 0),
             'low_stock' => (int) ($row->low_stock ?? 0),
+            'out_of_stock' => (int) ($row->out_of_stock ?? 0),
         ];
     }
 
@@ -71,6 +75,7 @@ class ItemService
             if ($item->img && Storage::disk('public')->exists($item->img)) {
                 Storage::disk('public')->delete($item->img);
             }
+
             $data['img'] = $image->store('items', 'public');
         }
 

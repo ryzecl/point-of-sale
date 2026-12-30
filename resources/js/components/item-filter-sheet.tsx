@@ -208,6 +208,9 @@ export function ItemFilterSheet({
                                     <SelectItem value="available">
                                         Available (Stock &gt; 0)
                                     </SelectItem>
+                                    <SelectItem value="low_stock">
+                                        Low Stock
+                                    </SelectItem>
                                     <SelectItem value="out_of_stock">Out of Stock</SelectItem>
                                 </SelectContent>
                             </Select>
