@@ -31,5 +31,5 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        $exceptions->dontFlash(['code', 'storePin', 'customerEmail', 'username', 'midtrans_server_key']);
+        $exceptions->dontFlash(['code', 'storePin', 'customerEmail', 'username', 'midtrans_server_key', 'midtrans_signature_key']);
     })->create();

@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
 import { Button } from '@/components/ui/button';
 import { useAppearance } from '@/hooks/use-appearance';
-import { dashboard, home, login, register } from '@/routes';
+import { dashboard, home, login } from '@/routes';
 import type { PublicAppSettings } from '@/types';
 import Features from './components/Features';
 import Footer from './components/Footer';
@@ -30,11 +30,7 @@ type WelcomePageProps = {
     onlineOrdering?: LandingOnlineOrderingProps;
 };
 
-export default function Welcome({
-    canRegister = true,
-}: {
-    canRegister?: boolean;
-}) {
+export default function Welcome() {
     const { auth, name, appSettings, onlineOrdering } =
         usePage<WelcomePageProps>().props;
     const appName = name || 'Point of Sale';
@@ -147,13 +143,6 @@ export default function Welcome({
                                     >
                                         <Link href={login()}>Masuk</Link>
                                     </Button>
-                                    {canRegister && (
-                                        <Button asChild className="h-11 px-4">
-                                            <Link href={register()}>
-                                                Daftar Akun
-                                            </Link>
-                                        </Button>
-                                    )}
                                 </>
                             )}
                         </div>
@@ -230,13 +219,6 @@ export default function Welcome({
                                     >
                                         <Link href={login()}>Masuk</Link>
                                     </Button>
-                                    {canRegister && (
-                                        <Button asChild className="h-11 w-full">
-                                            <Link href={register()}>
-                                                Daftar Akun
-                                            </Link>
-                                        </Button>
-                                    )}
                                 </>
                             )}
                         </div>
@@ -301,17 +283,6 @@ export default function Welcome({
                                             Masuk ke Kasir
                                         </Link>
                                     </Button>
-                                    {canRegister && (
-                                        <Button
-                                            asChild
-                                            variant="outline"
-                                            className="h-11 px-5"
-                                        >
-                                            <Link href={register()}>
-                                                Daftar Akun
-                                            </Link>
-                                        </Button>
-                                    )}
                                 </>
                             )}
                             <Button

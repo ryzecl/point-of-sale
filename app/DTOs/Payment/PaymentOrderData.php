@@ -15,5 +15,7 @@ readonly class PaymentOrderData
         public string $customerName,
         public string $customerEmail,
         public array $items,
+        public float $discount = 0.0,
+        public ?string $couponCode = null,
     ) {}
 }

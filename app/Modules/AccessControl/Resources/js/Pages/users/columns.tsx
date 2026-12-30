@@ -3,6 +3,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { Eye, MoreHorizontal, Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { DeleteConfirmDialog } from '@/components/delete-confirm-dialog';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -17,11 +18,13 @@ import FormUser from './components/FormUser';
 function UserRowActions({
     user,
     roles,
+    allPermissions,
     canUpdate,
     canDelete,
 }: {
     user: User;
     roles: Role[];
+    allPermissions: string[];
     canUpdate: boolean;
     canDelete: boolean;
 }) {
@@ -77,6 +80,7 @@ function UserRowActions({
                 <FormUser
                     user={user}
                     roles={roles}
+                    allPermissions={allPermissions}
                     open={editOpen}
                     onOpenChange={setEditOpen}
                     hideTrigger
@@ -89,8 +93,8 @@ function UserRowActions({
                     onOpenChange={setDeleteOpen}
                     description={
                         <>
-                            Do you really want to delete user{' '}
-                            <b>{user.name}</b>? This action cannot be undone.
+                            Do you really want to delete user <b>{user.name}</b>
+                            ? This action cannot be undone.
                         </>
                     }
                     onConfirm={() => router.delete(`/users/${user.id}`)}
@@ -102,6 +106,7 @@ function UserRowActions({
 
 export const columns = (
     roles: Role[],
+    allPermissions: string[],
     canUpdate: boolean,
     canDelete: boolean,
 ): ColumnDef<User>[] => [
@@ -133,9 +138,24 @@ export const columns = (
     },
     {
         accessorKey: 'role.role_name',
-        header: 'Role',
-        meta: {
-            className: 'capitalize',
+        header: 'Role & Access',
+        cell: ({ row }) => {
+            const roleName = row.original.role?.role_name ?? 'No role';
+            const extraCount = row.original.direct_permissions?.length ?? 0;
+            const revokedCount = row.original.revoked_permissions?.length ?? 0;
+
+            return (
+                <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge variant="secondary" className="capitalize">
+                        {roleName.replace(/_/g, ' ')}
+                    </Badge>
+                    {row.original.has_custom_permissions && (
+                        <Badge className="border border-blue-200 bg-blue-100 font-mono text-[10px] text-blue-800 tabular-nums dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-300">
+                            Custom (+{extraCount} / -{revokedCount})
+                        </Badge>
+                    )}
+                </div>
+            );
         },
     },
     {
@@ -148,6 +168,7 @@ export const columns = (
             <UserRowActions
                 user={row.original}
                 roles={roles}
+                allPermissions={allPermissions}
                 canUpdate={canUpdate}
                 canDelete={canDelete}
             />

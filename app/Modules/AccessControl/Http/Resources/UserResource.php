@@ -21,6 +21,13 @@ class UserResource extends JsonResource
                 'id' => $this->roles->first()?->id,
                 'role_name' => $this->roles->first()?->name,
             ]),
+            'direct_permissions' => $this->whenLoaded('permissions', fn () => $this->permissions->pluck('name')->values()),
+            'revoked_permissions' => $this->getRevokedPermissionNames(),
+            'effective_permissions' => $this->whenLoaded('roles', fn () => $this->getEffectivePermissionNames()),
+            'has_custom_permissions' => $this->whenLoaded(
+                'permissions',
+                fn () => $this->permissions->isNotEmpty() || $this->getRevokedPermissionNames() !== [],
+            ),
             'created_at' => $this->created_at?->format('Y-m-d H:i:s'),
             'updated_at' => $this->updated_at?->format('Y-m-d H:i:s'),
         ];

@@ -14,6 +14,7 @@ use App\Modules\Payment\Exceptions\PaymentWebhookSignatureException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Midtrans\Config;
 use Midtrans\Snap;
 use RuntimeException;
@@ -71,6 +72,21 @@ class MidtransGateway implements PaymentGatewayContract
             $order->items,
         );
 
+        $discountAmount = (int) round($order->discount);
+
+        if ($discountAmount > 0) {
+            $itemDetails[] = [
+                'id' => 'DISCOUNT',
+                'price' => -$discountAmount,
+                'quantity' => 1,
+                'name' => Str::limit(
+                    $order->couponCode ? 'Discount '.$order->couponCode : 'Discount',
+                    50,
+                    '',
+                ),
+            ];
+        }
+
         $taxAmount = (int) round($order->tax);
 
         if ($taxAmount > 0) {
@@ -86,10 +102,26 @@ class MidtransGateway implements PaymentGatewayContract
             ];
         }
 
+        $grossAmount = (int) round($order->grandTotal);
+        $detailsSum = array_sum(array_map(
+            static fn (array $line): int => $line['price'] * $line['quantity'],
+            $itemDetails,
+        ));
+        $roundingDiff = $grossAmount - $detailsSum;
+
+        if ($roundingDiff !== 0) {
+            $itemDetails[] = [
+                'id' => 'ROUNDING',
+                'price' => $roundingDiff,
+                'quantity' => 1,
+                'name' => 'Rounding Adjustment',
+            ];
+        }
+
         $params = [
             'transaction_details' => [
                 'order_id' => $order->orderCode,
-                'gross_amount' => (int) round($order->grandTotal),
+                'gross_amount' => $grossAmount,
             ],
             'item_details' => $itemDetails,
             'customer_details' => [
@@ -128,14 +160,24 @@ class MidtransGateway implements PaymentGatewayContract
             throw new RuntimeException('Invalid Midtrans webhook payload.');
         }
 
-        if ($signatureKey !== '' && $statusCode !== '' && $grossAmount !== '') {
-            $expectedSignature = hash('sha512', $orderId.$statusCode.$grossAmount.$config['server_key']);
+        $signingKey = (string) ($config['signature_key'] ?? '');
 
-            if ($config['server_key'] === '' || ! hash_equals($expectedSignature, $signatureKey)) {
-                Log::warning('Invalid Midtrans webhook signature.', ['order_id' => $orderId]);
+        if ($signingKey === '') {
+            $signingKey = (string) ($config['server_key'] ?? '');
+        }
 
-                throw new PaymentWebhookSignatureException('Invalid Midtrans signature key.');
-            }
+        if ($statusCode === '' || $grossAmount === '' || $signatureKey === '' || $signingKey === '') {
+            Log::warning('Midtrans webhook is missing signature data.', ['order_id' => $orderId]);
+
+            throw new PaymentWebhookSignatureException('Midtrans signature data is required.');
+        }
+
+        $expectedSignature = hash('sha512', $orderId.$statusCode.$grossAmount.$signingKey);
+
+        if (! hash_equals($expectedSignature, $signatureKey)) {
+            Log::warning('Invalid Midtrans webhook signature.', ['order_id' => $orderId]);
+
+            throw new PaymentWebhookSignatureException('Invalid Midtrans signature key.');
         }
 
         $normalizedStatus = match ($transactionStatus) {
@@ -155,6 +197,7 @@ class MidtransGateway implements PaymentGatewayContract
             status: $normalizedStatus,
             externalReference: $transactionId,
             rawStatus: $transactionStatus,
+            isTestNotification: str_starts_with($orderId, 'payment_notif_test_'),
         );
     }
 

@@ -40,6 +40,14 @@
                     <th scope="row" style="text-align:left;font-weight:normal;padding-top:12px">Subtotal</th>
                     <td style="text-align:right;white-space:nowrap;padding-top:12px">Rp {{ number_format((float) $order->subtotal, 0, ',', '.') }}</td>
                 </tr>
+                @if ($order->discount > 0)
+                    <tr>
+                        <th scope="row" style="text-align:left;font-weight:normal;color:#047857">
+                            Diskon{{ $order->couponCode ? ' ('.$order->couponCode.')' : '' }}
+                        </th>
+                        <td style="text-align:right;white-space:nowrap;color:#047857">-Rp {{ number_format((float) $order->discount, 0, ',', '.') }}</td>
+                    </tr>
+                @endif
                 @if ($order->tax > 0)
                     <tr>
                         <th scope="row" style="text-align:left;font-weight:normal">Pajak</th>

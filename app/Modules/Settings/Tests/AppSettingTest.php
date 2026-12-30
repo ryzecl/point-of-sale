@@ -128,5 +128,73 @@ class AppSettingTest extends TestCase
         $this->assertEquals('ENV-SERVER-KEY-001', $config['server_key']);
         $this->assertEquals('ENV-CLIENT-KEY-001', $config['client_key']);
         $this->assertEquals('env', $config['server_key_source']);
+        $this->assertEquals('ENV-SERVER-KEY-001', $config['signature_key']);
+        $this->assertEquals('server_key', $config['signature_key_source']);
+    }
+
+    public function test_super_admin_signature_key_is_encrypted_preserved_cleared_and_falls_back_to_server_key(): void
+    {
+        $serverKey = 'Mid-server-test-1111';
+        $signatureKey = 'Mid-sig-secret-2222';
+
+        $this->actingAs($this->superAdmin)
+            ->post(route('app-settings.payment.update'), [
+                'cash_enabled' => true,
+                'non_cash_enabled' => true,
+                'active_provider' => 'midtrans',
+                'midtrans_is_production' => false,
+                'midtrans_client_key' => 'Mid-client-1234',
+                'midtrans_server_key' => $serverKey,
+                'midtrans_signature_key' => $signatureKey,
+                'midtrans_snap_url' => 'https://app.sandbox.midtrans.com/snap/snap.js',
+            ])
+            ->assertRedirect();
+
+        $row = AppSetting::where('key', 'payment.midtrans.signature_key')->firstOrFail();
+        $this->assertTrue($row->is_encrypted);
+        $this->assertNotEquals($signatureKey, $row->value);
+
+        $settings = app(SettingService::class);
+        $this->assertEquals($signatureKey, $settings->getMidtransConfig()['signature_key']);
+        $this->assertEquals('database', $settings->getMidtransConfig()['signature_key_source']);
+        $adminMidtrans = $settings->getPaymentSettingsForAdmin()['midtrans'];
+        $this->assertTrue($adminMidtrans['has_signature_key']);
+        $this->assertEquals('••••••••2222', $adminMidtrans['signature_key_masked']);
+
+        // Blank signature key update preserves the stored secret.
+        $this->actingAs($this->superAdmin)
+            ->post(route('app-settings.payment.update'), [
+                'cash_enabled' => true,
+                'non_cash_enabled' => true,
+                'active_provider' => 'midtrans',
+                'midtrans_is_production' => false,
+                'midtrans_client_key' => 'Mid-client-1234',
+                'midtrans_server_key' => '',
+                'midtrans_signature_key' => '',
+                'midtrans_snap_url' => 'https://app.sandbox.midtrans.com/snap/snap.js',
+            ])
+            ->assertRedirect();
+
+        $this->assertEquals($signatureKey, $settings->getMidtransConfig()['signature_key']);
+
+        // Explicit clear falls back to server_key.
+        $this->actingAs($this->superAdmin)
+            ->post(route('app-settings.payment.update'), [
+                'cash_enabled' => true,
+                'non_cash_enabled' => true,
+                'active_provider' => 'midtrans',
+                'midtrans_is_production' => false,
+                'midtrans_client_key' => 'Mid-client-1234',
+                'midtrans_server_key' => '',
+                'midtrans_signature_key' => '',
+                'clear_midtrans_signature_key' => true,
+                'midtrans_snap_url' => 'https://app.sandbox.midtrans.com/snap/snap.js',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseMissing('app_settings', ['key' => 'payment.midtrans.signature_key']);
+        $this->assertEquals($serverKey, $settings->getMidtransConfig()['signature_key']);
+        $this->assertEquals('server_key', $settings->getMidtransConfig()['signature_key_source']);
+        $this->assertFalse($settings->getPaymentSettingsForAdmin()['midtrans']['has_signature_key']);
     }
 }

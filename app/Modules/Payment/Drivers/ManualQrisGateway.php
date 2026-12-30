@@ -9,6 +9,7 @@ use App\DTOs\Payment\PaymentOrderData;
 use App\Enums\PaymentFlow;
 use App\Modules\Payment\Contracts\PaymentGatewayContract;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 class ManualQrisGateway implements PaymentGatewayContract
@@ -39,12 +40,18 @@ class ManualQrisGateway implements PaymentGatewayContract
 
     public function isConfigured(): bool
     {
-        return true;
+        $imagePath = (string) $this->settings->getManualQrisConfig()['image_path'];
+
+        return $imagePath !== '' && Storage::disk('public')->exists($imagePath);
     }
 
     public function createPayment(PaymentOrderData $order): PaymentCheckoutResult
     {
         $config = $this->settings->getManualQrisConfig();
+
+        if (! $this->isConfigured()) {
+            throw new RuntimeException('Upload a valid QRIS image before enabling manual QRIS payments.');
+        }
 
         return new PaymentCheckoutResult(
             provider: $this->key(),
@@ -70,7 +77,7 @@ class ManualQrisGateway implements PaymentGatewayContract
             'provider' => $this->key(),
             'label' => $config['label'],
             'flow' => PaymentFlow::QR_DISPLAY->value,
-            'configured' => true,
+            'configured' => $this->isConfigured(),
             'qrImageUrl' => $config['image_url'] !== '' ? $config['image_url'] : null,
             'instructions' => $config['instructions'],
         ];
@@ -81,12 +88,10 @@ class ManualQrisGateway implements PaymentGatewayContract
      */
     public function testConnection(): array
     {
-        $config = $this->settings->getManualQrisConfig();
-
-        if ($config['image_path'] === '') {
+        if (! $this->isConfigured()) {
             return [
-                'ok' => true,
-                'message' => 'Manual QRIS is active. Upload a QRIS image so cashiers can show it during checkout.',
+                'ok' => false,
+                'message' => 'Upload a valid QRIS image before enabling manual QRIS payments.',
             ];
         }
 

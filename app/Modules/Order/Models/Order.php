@@ -21,6 +21,7 @@ class Order extends Model
         'customer_name',
         'user_id',
         'discount',
+        'coupon_code',
         'subtotal',
         'tax_rate',
         'tax',
@@ -60,7 +61,7 @@ class Order extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class)->withTrashed();
     }
 
     public function orderItems(): HasMany

@@ -31,6 +31,7 @@ export function useCheckout(
     function submit(
         event: FormEvent<HTMLFormElement>,
         customerEmail: string | null,
+        couponCode: string | null = null,
     ) {
         event.preventDefault();
 
@@ -42,6 +43,7 @@ export function useCheckout(
             customerName: data.customerName.trim(),
             customerEmail,
             note: data.note.trim() || null,
+            couponCode,
             storePin: data.storePin || undefined,
             paymentMethod: data.paymentMethod,
             ...(!token && {

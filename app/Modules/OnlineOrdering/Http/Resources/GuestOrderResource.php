@@ -32,6 +32,8 @@ class GuestOrderResource extends JsonResource
 
         if ($this->order instanceof OrderDetailData) {
             $payload['subtotal'] = $this->order->subtotal;
+            $payload['discount'] = $this->order->discount;
+            $payload['couponCode'] = $this->order->couponCode;
             $payload['tax'] = $this->order->tax;
             $payload['items'] = array_map(
                 static fn (OrderLineItemData $item): array => [

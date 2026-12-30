@@ -109,6 +109,10 @@ class AppSettingController extends Controller
             $clearKeys[] = 'payment.midtrans.server_key';
         }
 
+        if (! empty($validated['clear_midtrans_signature_key'])) {
+            $clearKeys[] = 'payment.midtrans.signature_key';
+        }
+
         $isProduction = (bool) $validated['midtrans_is_production'];
         $defaultSnapUrl = $isProduction
             ? SettingService::DEFAULT_SNAP_PRODUCTION_URL
@@ -121,6 +125,7 @@ class AppSettingController extends Controller
             'payment.midtrans.is_production' => $isProduction,
             'payment.midtrans.client_key' => $validated['midtrans_client_key'] ?? '',
             'payment.midtrans.server_key' => $validated['midtrans_server_key'] ?? null,
+            'payment.midtrans.signature_key' => $validated['midtrans_signature_key'] ?? null,
             'payment.midtrans.snap_url' => ($validated['midtrans_snap_url'] ?? '') !== ''
                 ? $validated['midtrans_snap_url']
                 : $defaultSnapUrl,

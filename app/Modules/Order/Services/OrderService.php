@@ -4,6 +4,7 @@ namespace App\Modules\Order\Services;
 
 use App\Contracts\AppSettingsStore;
 use App\Contracts\CatalogGateway;
+use App\Contracts\DiscountGateway;
 use App\Contracts\PaymentGateway;
 use App\DTOs\Catalog\ReservedItemLineData;
 use App\DTOs\Payment\NormalizedPaymentWebhook;
@@ -33,6 +34,7 @@ class OrderService
         private readonly AppSettingsStore $settings,
         private readonly PaymentGateway $paymentGateway,
         private readonly CatalogGateway $catalog,
+        private readonly DiscountGateway $discounts,
         private readonly ModuleRegistry $modules,
     ) {}
 
@@ -108,6 +110,13 @@ class OrderService
         }
 
         $activeProvider = $isCash ? 'cash' : $this->paymentGateway->getDefaultDriver();
+
+        if (! $isCash && ! (bool) ($this->paymentGateway->getClientConfig($activeProvider)['configured'] ?? false)) {
+            throw ValidationException::withMessages([
+                'paymentMethod' => 'The selected payment provider is not configured. Please contact the store.',
+            ]);
+        }
+
         $reservedLines = [];
 
         $order = DB::transaction(function () use ($data, $userId, $taxRate, $taxSettings, $isCash, $activeProvider, &$reservedLines) {
@@ -129,8 +138,22 @@ class OrderService
                 ];
             }
 
-            $tax = $subtotal * $taxRate;
-            $grandTotal = $subtotal + $tax;
+            $couponCode = trim((string) ($data['couponCode'] ?? ''));
+            $reservedCoupon = $couponCode !== ''
+                ? $this->discounts->reserveCoupon($couponCode, $subtotal, 'cashier')
+                : null;
+
+            $discount = $reservedCoupon?->discountAmount ?? 0.0;
+            $taxableSubtotal = max(0.0, $subtotal - $discount);
+            $tax = round($taxableSubtotal * $taxRate, 2);
+            $grandTotal = round($taxableSubtotal + $tax, 2);
+
+            if (! $isCash && $grandTotal < 1) {
+                throw ValidationException::withMessages([
+                    'paymentMethod' => 'Online payment requires a total of at least Rp 1. Use cash payment or remove the coupon.',
+                ]);
+            }
+
             $paymentAmount = (float) ($data['paymentAmount'] ?? 0);
 
             if ($isCash && $paymentAmount < $grandTotal) {
@@ -160,10 +183,22 @@ class OrderService
                 'payment_amount' => $paymentAmount,
                 'change_amount' => $changeAmount,
                 'note' => $data['note'] ?? null,
-                'discount' => 0,
+                'discount' => $discount,
+                'coupon_code' => $reservedCoupon?->code,
             ]);
 
             $order->orderItems()->createMany($preparedItems);
+
+            if ($reservedCoupon !== null) {
+                $this->discounts->recordRedemption(
+                    $reservedCoupon,
+                    (int) $order->getKey(),
+                    $order->order_code,
+                    $subtotal,
+                    'cashier',
+                    confirmImmediately: $isCash,
+                );
+            }
 
             return $order->load('orderItems', 'user');
         });
@@ -231,9 +266,16 @@ class OrderService
         }
 
         $activeProvider = $isTransfer ? $this->paymentGateway->getDefaultDriver() : 'cash';
+
+        if ($isTransfer && ! (bool) ($this->paymentGateway->getClientConfig($activeProvider)['configured'] ?? false)) {
+            throw ValidationException::withMessages([
+                'paymentMethod' => 'The selected payment provider is not configured. Please contact the store.',
+            ]);
+        }
+
         $reservedLines = [];
 
-        $order = DB::transaction(function () use ($data, $tableNumber, $operatorUserId, $taxRate, $taxSettings, $paymentMethod, $activeProvider, $recordPurchase, &$reservedLines) {
+        $order = DB::transaction(function () use ($data, $tableNumber, $operatorUserId, $taxRate, $taxSettings, $paymentMethod, $isTransfer, $activeProvider, $recordPurchase, &$reservedLines) {
             $reservedLines = $this->catalog->reserveAndDeductStock($data['cart']);
             $subtotal = 0;
             $preparedItems = [];
@@ -252,8 +294,21 @@ class OrderService
                 ];
             }
 
-            $tax = $subtotal * $taxRate;
-            $grandTotal = $subtotal + $tax;
+            $couponCode = trim((string) ($data['couponCode'] ?? ''));
+            $reservedCoupon = $couponCode !== ''
+                ? $this->discounts->reserveCoupon($couponCode, $subtotal, 'online_ordering')
+                : null;
+
+            $discount = $reservedCoupon?->discountAmount ?? 0.0;
+            $taxableSubtotal = max(0.0, $subtotal - $discount);
+            $tax = round($taxableSubtotal * $taxRate, 2);
+            $grandTotal = round($taxableSubtotal + $tax, 2);
+
+            if ($isTransfer && $grandTotal < 1) {
+                throw ValidationException::withMessages([
+                    'paymentMethod' => 'Online payment requires a total of at least Rp 1. Use cash payment or remove the coupon.',
+                ]);
+            }
 
             $order = Order::create([
                 'order_code' => $this->generateOrderCode($taxSettings['order_prefix']),
@@ -270,10 +325,23 @@ class OrderService
                 'payment_amount' => $grandTotal,
                 'change_amount' => 0,
                 'note' => $data['note'] ?? null,
-                'discount' => 0,
+                'discount' => $discount,
+                'coupon_code' => $reservedCoupon?->code,
             ]);
 
             $order->orderItems()->createMany($preparedItems);
+
+            if ($reservedCoupon !== null) {
+                $this->discounts->recordRedemption(
+                    $reservedCoupon,
+                    (int) $order->getKey(),
+                    $order->order_code,
+                    $subtotal,
+                    'online_ordering',
+                    confirmImmediately: false,
+                );
+            }
+
             $recordPurchase?->__invoke($order);
 
             return $order->load('orderItems', 'user');
@@ -316,43 +384,52 @@ class OrderService
 
     public function updateStatus(Order $order, User $user): bool
     {
-        $kitchenEnabled = $this->modules->isEnabled('kitchen_workflow');
+        return DB::transaction(function () use ($order, $user): bool {
+            $lockedOrder = Order::query()->lockForUpdate()->find($order->getKey());
 
-        $nextStatus = match (true) {
-            $user->hasRole(['super_admin', 'admin']) => match ($order->status) {
-                OrderStatus::PENDING => OrderStatus::SETTLEMENT,
-                OrderStatus::SETTLEMENT => $kitchenEnabled ? OrderStatus::COOKED : OrderStatus::SERVED,
-                OrderStatus::COOKED => OrderStatus::SERVED,
-                default => null,
-            },
-            $user->hasRole('cashier') => match ($order->status) {
-                OrderStatus::PENDING => OrderStatus::SETTLEMENT,
-                OrderStatus::SETTLEMENT => $kitchenEnabled ? null : OrderStatus::SERVED,
-                OrderStatus::COOKED => OrderStatus::SERVED,
-                default => null,
-            },
-            $user->hasRole('chef') => $kitchenEnabled
-                ? match ($order->status) {
-                    OrderStatus::SETTLEMENT => OrderStatus::COOKED,
+            if (! $lockedOrder) {
+                return false;
+            }
+
+            $kitchenEnabled = $this->modules->isEnabled('kitchen_workflow');
+
+            $nextStatus = match (true) {
+                $user->hasRole(['super_admin', 'admin']) => match ($lockedOrder->status) {
+                    OrderStatus::PENDING => OrderStatus::SETTLEMENT,
+                    OrderStatus::SETTLEMENT => $kitchenEnabled ? OrderStatus::COOKED : OrderStatus::SERVED,
+                    OrderStatus::COOKED => OrderStatus::SERVED,
                     default => null,
-                }
-            : null,
-            default => null,
-        };
+                },
+                $user->hasRole('cashier') => match ($lockedOrder->status) {
+                    OrderStatus::PENDING => OrderStatus::SETTLEMENT,
+                    OrderStatus::SETTLEMENT => $kitchenEnabled ? null : OrderStatus::SERVED,
+                    OrderStatus::COOKED => OrderStatus::SERVED,
+                    default => null,
+                },
+                $user->hasRole('chef') => $kitchenEnabled
+                    ? match ($lockedOrder->status) {
+                        OrderStatus::SETTLEMENT => OrderStatus::COOKED,
+                        default => null,
+                    }
+                : null,
+                default => null,
+            };
 
-        if (! $nextStatus) {
-            return false;
-        }
+            if (! $nextStatus) {
+                return false;
+            }
 
-        $previousStatus = $order->status;
-        $order->status = $nextStatus;
-        $saved = $order->save();
+            $previousStatus = $lockedOrder->status;
+            $lockedOrder->status = $nextStatus;
 
-        if ($saved) {
-            $this->dispatchStatusTransitionEvents($order, $previousStatus, $nextStatus);
-        }
+            if (! $lockedOrder->save()) {
+                return false;
+            }
 
-        return $saved;
+            $this->dispatchStatusTransitionEvents($lockedOrder, $previousStatus, $nextStatus);
+
+            return true;
+        });
     }
 
     public function cancelOrder(Order $order, bool $dispatchEvents = true): bool
@@ -370,6 +447,7 @@ class OrderService
                 }
 
                 $this->restoreStock($lockedOrder);
+                $this->discounts->releaseCouponForOrder((int) $lockedOrder->getKey());
                 $lockedOrder->update(['status' => OrderStatus::CANCEL]);
 
                 if ($dispatchEvents) {
@@ -399,6 +477,7 @@ class OrderService
             }
 
             $this->restoreStock($order);
+            $this->discounts->releaseCouponForOrder((int) $order->getKey());
             $order->update(['status' => OrderStatus::EXPIRE]);
             $this->dispatchStatusTransitionEvents($order, OrderStatus::PENDING, OrderStatus::EXPIRE);
             $expired = true;
@@ -470,6 +549,7 @@ class OrderService
 
                 case NormalizedWebhookStatus::CANCELLED:
                     $this->restoreStock($order);
+                    $this->discounts->releaseCouponForOrder((int) $order->getKey());
                     $order->update([
                         ...$referenceUpdates,
                         'status' => OrderStatus::CANCEL,
@@ -479,6 +559,7 @@ class OrderService
 
                 case NormalizedWebhookStatus::EXPIRED:
                     $this->restoreStock($order);
+                    $this->discounts->releaseCouponForOrder((int) $order->getKey());
                     $order->update([
                         ...$referenceUpdates,
                         'status' => OrderStatus::EXPIRE,
@@ -544,6 +625,7 @@ class OrderService
             'taxLabel' => $taxSettings['tax_label'],
             'tax' => (float) $order->tax,
             'discount' => (float) $order->discount,
+            'couponCode' => $order->coupon_code,
             'customerName' => $order->customer_name,
             'cashierName' => $order->user->name ?? 'System',
             'tableNumber' => $order->table_number,
@@ -607,6 +689,8 @@ class OrderService
                 ),
                 $reservedLines,
             ),
+            discount: (float) $order->discount,
+            couponCode: $order->coupon_code,
         );
     }
 

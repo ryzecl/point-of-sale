@@ -8,14 +8,18 @@ use App\Modules\OnlineOrdering\Services\TableTokenService;
 use App\Modules\Order\Models\Order;
 use App\Modules\Settings\Services\SettingService;
 use App\Support\Modules\ModuleRegistry;
+use Illuminate\Support\Facades\Storage;
 
 class GuestOrderHistoryTest extends OnlineOrderingTestCase
 {
     public function test_snap_resume_is_only_available_to_the_ordering_session_while_pending(): void
     {
+        Storage::fake('public');
+        Storage::disk('public')->put('settings/guest-qr.png', 'qris-image');
         app(ModuleRegistry::class)->setEnabled('online_ordering', true);
         app(SettingService::class)->setMany('payment', [
             'payment.active_provider' => 'manual_qris',
+            'payment.manual_qris.image_path' => 'settings/guest-qr.png',
             'payment.midtrans.client_key' => 'test-client',
             'payment.midtrans.server_key' => 'test-server',
         ]);
@@ -118,6 +122,8 @@ class GuestOrderHistoryTest extends OnlineOrderingTestCase
 
     public function test_guest_can_resume_manual_qris_while_order_is_pending(): void
     {
+        Storage::fake('public');
+        Storage::disk('public')->put('settings/guest-qr.png', 'qris-image');
         app(ModuleRegistry::class)->setEnabled('online_ordering', true);
         app(SettingService::class)->setMany('payment', [
             'payment.active_provider' => 'manual_qris',

@@ -148,6 +148,44 @@ class MidtransWebhookTest extends TestCase
             ->assertJson(['message' => 'Invalid signature']);
     }
 
+    public function test_webhook_rejects_payload_without_signature_fields(): void
+    {
+        $this->postJson('/api/webhooks/payment/midtrans', [
+            'order_id' => 'TRX-TEST-001',
+            'transaction_status' => 'settlement',
+        ])->assertStatus(403)
+            ->assertJson(['message' => 'Invalid signature']);
+
+        $this->assertEquals(OrderStatus::PENDING, $this->order->fresh()->status);
+        $this->assertSame(10, $this->item->fresh()->stock);
+    }
+
+    public function test_webhook_uses_separate_signature_secret_key_when_configured(): void
+    {
+        $separateSignatureKey = 'Mid-separate-signature-secret-9999';
+        app(SettingService::class)->set('payment', 'payment.midtrans.signature_key', $separateSignatureKey);
+
+        $orderCode = 'payment_notif_test_G244124965_sepkey';
+        $statusCode = '200';
+        $grossAmount = '11000.00';
+
+        // Signed with server_key must be rejected when separate signature_key is set.
+        $serverSigned = $this->buildMidtransPayload($orderCode, 'settlement', 'accept', 'tx-sep-1', $statusCode, $grossAmount);
+        $this->postJson('/api/webhooks/payment/midtrans', $serverSigned)
+            ->assertStatus(403)
+            ->assertJson(['message' => 'Invalid signature']);
+
+        // Signed with separate signature_key must succeed.
+        $signatureSigned = [
+            ...$serverSigned,
+            'signature_key' => hash('sha512', $orderCode.$statusCode.$grossAmount.$separateSignatureKey),
+        ];
+
+        $this->postJson('/api/webhooks/payment/midtrans', $signatureSigned)
+            ->assertOk()
+            ->assertJson(['message' => 'Test notification verified']);
+    }
+
     public function test_webhook_returns_404_for_unknown_provider(): void
     {
         $this->postJson('/api/webhooks/payment/unknown-gateway', [])
@@ -162,6 +200,25 @@ class MidtransWebhookTest extends TestCase
         $this->postJson('/api/webhooks/payment/midtrans', $payload)
             ->assertStatus(404)
             ->assertJson(['message' => 'Order not found']);
+    }
+
+    public function test_webhook_acknowledges_midtrans_test_notification_with_valid_signature(): void
+    {
+        $payload = $this->buildMidtransPayload('payment_notif_test_G123456_abc123', 'settlement');
+
+        $this->postJson('/api/webhooks/payment/midtrans', $payload)
+            ->assertOk()
+            ->assertJson(['message' => 'Test notification verified']);
+    }
+
+    public function test_webhook_rejects_midtrans_test_notification_with_invalid_signature(): void
+    {
+        $payload = $this->buildMidtransPayload('payment_notif_test_G123456_abc123', 'settlement');
+        $payload['signature_key'] = 'invalid-signature';
+
+        $this->postJson('/api/webhooks/payment/midtrans', $payload)
+            ->assertStatus(403)
+            ->assertJson(['message' => 'Invalid signature']);
     }
 
     public function test_webhook_ignores_already_settled_cooked_and_served_orders(): void

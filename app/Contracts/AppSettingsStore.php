@@ -37,7 +37,7 @@ interface AppSettingsStore
     public function getPublicSettings(): array;
 
     /**
-     * @return array{is_production: bool, client_key: string, server_key: string, snap_url: string, server_key_source: string}
+     * @return array{is_production: bool, client_key: string, server_key: string, signature_key: string, snap_url: string, server_key_source: string, signature_key_source: string}
      */
     public function getMidtransConfig(): array;
 

@@ -12,5 +12,6 @@ readonly class NormalizedPaymentWebhook
         public NormalizedWebhookStatus $status,
         public ?string $externalReference = null,
         public ?string $rawStatus = null,
+        public bool $isTestNotification = false,
     ) {}
 }

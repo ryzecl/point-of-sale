@@ -3,7 +3,6 @@
 namespace App\Http\Middleware;
 
 use App\Contracts\AppSettingsStore;
-use App\Enums\PermissionName;
 use App\Support\Modules\MenuRegistry;
 use App\Support\Modules\ModuleRegistry;
 use Illuminate\Http\Request;
@@ -46,11 +45,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $user,
                 'roles' => $user ? $user->getRoleNames()->toArray() : [],
-                'permissions' => $user
-                    ? ($user->hasRole('super_admin')
-                        ? array_map(fn (PermissionName $permission) => $permission->value, PermissionName::cases())
-                        : $user->getAllPermissions()->pluck('name')->toArray())
-                    : [],
+                'permissions' => $user ? $user->getEffectivePermissionNames() : [],
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'flash' => [

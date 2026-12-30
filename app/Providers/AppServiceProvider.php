@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Date;
@@ -33,7 +34,15 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Gate::before(function ($user, $ability) {
-            return $user->hasRole('super_admin') ? true : null;
+            if ($user instanceof User && $user->hasRole('super_admin')) {
+                return true;
+            }
+
+            if ($user instanceof User && is_string($ability) && $user->isPermissionRevoked($ability)) {
+                return false;
+            }
+
+            return null;
         });
     }
 

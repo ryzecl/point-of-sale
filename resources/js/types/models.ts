@@ -39,6 +39,7 @@ export interface Order {
     customer_name: string;
     user_id: number;
     discount: number;
+    coupon_code?: string | null;
     subtotal: number;
     tax_rate?: number;
     tax: number;
@@ -79,6 +80,22 @@ export interface CheckoutData {
     paymentAmount: number;
     tableNumber: number | null;
     note: string;
+    couponCode?: string | null;
+}
+
+export interface AppliedCoupon {
+    valid: boolean;
+    message: string;
+    code: string;
+    name: string;
+    type: 'fixed' | 'percent';
+    value: number;
+    maxDiscount: number | null;
+    minOrderAmount: number | null;
+    discountAmount: number;
+    subtotal: number;
+    taxAmount: number;
+    grandTotal: number;
 }
 
 export interface ReceiptItem {
@@ -96,6 +113,7 @@ export interface OrderSuccessData {
     taxLabel?: string;
     tax: number;
     discount: number;
+    couponCode?: string | null;
     customerName: string;
     cashierName: string;
     tableNumber: number;

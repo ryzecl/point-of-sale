@@ -14,6 +14,8 @@ export interface GuestOrder {
 
 export interface GuestOrderDetails extends GuestOrder {
     subtotal: number;
+    discount?: number;
+    couponCode?: string | null;
     tax: number;
     items: { name: string; quantity: number; price: number; total: number }[];
 }

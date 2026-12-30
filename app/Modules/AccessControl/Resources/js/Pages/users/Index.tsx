@@ -19,13 +19,19 @@ interface IndexProps {
         };
     };
     roles: { data: Role[] };
+    all_permissions: string[];
     filters?: {
         search?: string;
         perPage?: string;
     };
 }
 
-export default function Index({ users, roles, filters = {} }: IndexProps) {
+export default function Index({
+    users,
+    roles,
+    all_permissions,
+    filters = {},
+}: IndexProps) {
     const { hasPermission } = usePermission();
     const canCreate = hasPermission('user.create');
     const canUpdate = hasPermission('user.update');
@@ -57,7 +63,12 @@ export default function Index({ users, roles, filters = {} }: IndexProps) {
             <Head title="User Management" />
             <div className="container mx-auto">
                 <DataTable
-                    columns={columns(roles.data, canUpdate, canDelete)}
+                    columns={columns(
+                        roles.data,
+                        all_permissions,
+                        canUpdate,
+                        canDelete,
+                    )}
                     data={users.data}
                     searchPlaceholder="Search users..."
                     searchValue={search}
@@ -66,7 +77,12 @@ export default function Index({ users, roles, filters = {} }: IndexProps) {
                     onPageChange={handlePageChange}
                     onPerPageChange={handlePerPageChange}
                     toolbar={
-                        canCreate ? <FormUser roles={roles.data} /> : undefined
+                        canCreate ? (
+                            <FormUser
+                                roles={roles.data}
+                                allPermissions={all_permissions}
+                            />
+                        ) : undefined
                     }
                 />
             </div>

@@ -56,6 +56,7 @@ class OfflineOrderStoreRequest extends FormRequest
                 ? 'required|integer|min:1'
                 : 'nullable|integer|min:0',
             'note' => 'nullable|string|max:255',
+            'couponCode' => 'nullable|string|max:64',
             'cart' => 'required|array|min:1',
             'cart.*.id' => [
                 'required',

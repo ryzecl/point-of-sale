@@ -23,6 +23,7 @@ class OrderResource extends JsonResource
                 'email' => $this->user->email,
             ]),
             'discount' => (float) $this->discount,
+            'coupon_code' => $this->coupon_code,
             'subtotal' => (float) $this->subtotal,
             'tax_rate' => (float) ($this->tax_rate ?? 0.10),
             'tax' => (float) $this->tax,

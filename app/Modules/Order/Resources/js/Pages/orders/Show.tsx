@@ -70,10 +70,7 @@ export default function Show({ order: { data: order } }: ShowProps) {
             <div className="container mx-auto space-y-6 p-5 pb-10">
                 {error && (
                     <Alert variant="destructive">
-                        <AlertTriangle
-                            className="size-4"
-                            aria-hidden="true"
-                        />
+                        <AlertTriangle className="size-4" aria-hidden="true" />
                         <AlertTitle>Receipt Unavailable</AlertTitle>
                         <AlertDescription className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <span>
@@ -148,7 +145,7 @@ export default function Show({ order: { data: order } }: ShowProps) {
 
                 <div className="grid gap-6 lg:grid-cols-3">
                     <div className="space-y-6 lg:col-span-2">
-                        <Card className="surface-ring overflow-hidden border border-border bg-card">
+                        <Card className="overflow-hidden border border-border bg-card surface-ring">
                             <CardHeader className="bg-muted/40">
                                 <div className="flex items-center justify-between gap-2">
                                     <div className="space-y-1">
@@ -249,7 +246,7 @@ export default function Show({ order: { data: order } }: ShowProps) {
                     </div>
 
                     <div className="space-y-6">
-                        <Card className="surface-ring overflow-hidden border border-border bg-card">
+                        <Card className="overflow-hidden border border-border bg-card surface-ring">
                             <CardHeader className="bg-muted/40">
                                 <CardTitle className="text-lg">
                                     Information
@@ -340,6 +337,19 @@ export default function Show({ order: { data: order } }: ShowProps) {
                                         {formatCurrency(order.subtotal)}
                                     </span>
                                 </div>
+                                {order.discount > 0 && (
+                                    <div className="flex items-center justify-between text-sm text-emerald-300">
+                                        <span>
+                                            Discount
+                                            {order.coupon_code
+                                                ? ` (${order.coupon_code})`
+                                                : ''}
+                                        </span>
+                                        <span className="tabular-nums">
+                                            -{formatCurrency(order.discount)}
+                                        </span>
+                                    </div>
+                                )}
                                 <div className="flex items-center justify-between text-sm text-slate-200">
                                     <span>
                                         Tax (
@@ -354,14 +364,6 @@ export default function Show({ order: { data: order } }: ShowProps) {
                                         {formatCurrency(order.tax)}
                                     </span>
                                 </div>
-                                {order.discount > 0 && (
-                                    <div className="flex items-center justify-between text-sm text-red-300">
-                                        <span>Discount</span>
-                                        <span className="tabular-nums">
-                                            -{formatCurrency(order.discount)}
-                                        </span>
-                                    </div>
-                                )}
                                 <Separator className="bg-slate-700" />
                                 <div className="flex items-center justify-between text-xl font-bold">
                                     <span>Total</span>

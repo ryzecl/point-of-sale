@@ -1,4 +1,5 @@
 import { Minus, Plus, RotateCcw, ShoppingCart } from 'lucide-react';
+import { CouponCodeBox } from '@/components/coupon-code-box';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -12,6 +13,7 @@ import {
 import type { CartItem } from '@/hooks/use-cart';
 import { formatCurrency } from '@/lib/format-utils';
 import type {
+    AppliedCoupon,
     CheckoutData,
     Item,
     PaymentAvailability,
@@ -20,14 +22,27 @@ import type {
 } from '@/types';
 import CheckoutDialog from './CheckoutDialog';
 
+interface CouponControl {
+    codeInput: string;
+    setCodeInput: (value: string) => void;
+    appliedCoupon: AppliedCoupon | null;
+    loading: boolean;
+    error: string | null;
+    applyCoupon: () => void;
+    removeCoupon: () => void;
+}
+
 interface CartSidebarProps {
     cart: CartItem[];
     subtotal: number;
+    discount: number;
     tax: number;
     grandTotal: number;
     taxSettings: TaxOrderSettings;
     paymentConfig: PaymentClientConfig;
     paymentAvailability: PaymentAvailability;
+    discountsEnabled: boolean;
+    coupon: CouponControl;
     isCheckoutOpen: boolean;
     setIsCheckoutOpen: (open: boolean) => void;
     onAddToCart: (item: Item) => void;
@@ -39,11 +54,14 @@ interface CartSidebarProps {
 export default function CartSidebar({
     cart,
     subtotal,
+    discount,
     tax,
     grandTotal,
     taxSettings,
     paymentConfig,
     paymentAvailability,
+    discountsEnabled,
+    coupon,
     isCheckoutOpen,
     setIsCheckoutOpen,
     onAddToCart,
@@ -183,7 +201,20 @@ export default function CartSidebar({
                         )}
                     </CardContent>
 
-                    <CardFooter className="flex flex-col gap-5 border-t border-border bg-muted/30 p-5">
+                    <CardFooter className="flex flex-col gap-4 border-t border-border bg-muted/30 p-5">
+                        {discountsEnabled && cart.length > 0 && (
+                            <div className="w-full">
+                                <CouponCodeBox
+                                    codeInput={coupon.codeInput}
+                                    onCodeChange={coupon.setCodeInput}
+                                    appliedCoupon={coupon.appliedCoupon}
+                                    loading={coupon.loading}
+                                    error={coupon.error}
+                                    onApply={coupon.applyCoupon}
+                                    onRemove={coupon.removeCoupon}
+                                />
+                            </div>
+                        )}
                         <div className="flex w-full flex-col gap-2.5">
                             <div className="flex justify-between text-sm font-medium">
                                 <span className="text-muted-foreground">
@@ -193,6 +224,19 @@ export default function CartSidebar({
                                     {formatCurrency(subtotal)}
                                 </span>
                             </div>
+                            {discount > 0 && (
+                                <div className="flex justify-between text-sm font-medium text-emerald-700 dark:text-emerald-400">
+                                    <span>
+                                        Discount
+                                        {coupon.appliedCoupon?.code
+                                            ? ` (${coupon.appliedCoupon.code})`
+                                            : ''}
+                                    </span>
+                                    <span className="tabular-nums">
+                                        -{formatCurrency(discount)}
+                                    </span>
+                                </div>
+                            )}
                             {taxSettings.tax_enabled && (
                                 <div className="flex justify-between text-sm font-medium">
                                     <span className="flex items-center gap-2 text-muted-foreground">
@@ -227,6 +271,8 @@ export default function CartSidebar({
                             setOpen={setIsCheckoutOpen}
                             cartLength={cart.length}
                             totalAmount={grandTotal}
+                            discount={discount}
+                            couponCode={coupon.appliedCoupon?.code ?? null}
                             taxSettings={taxSettings}
                             paymentConfig={paymentConfig}
                             paymentAvailability={paymentAvailability}

@@ -51,10 +51,7 @@ export interface ModuleAdminItem {
 }
 
 export type PaymentFlowType =
-    | 'snap_popup'
-    | 'redirect_url'
-    | 'qr_display'
-    | 'manual_confirm';
+    'snap_popup' | 'redirect_url' | 'qr_display' | 'manual_confirm';
 
 export interface PaymentClientConfig {
     provider: string;
@@ -97,6 +94,9 @@ export interface AdminPaymentSettings {
         has_server_key: boolean;
         server_key_masked: string | null;
         server_key_source: 'database' | 'env' | 'none';
+        has_signature_key: boolean;
+        signature_key_masked: string | null;
+        signature_key_source: 'database' | 'env' | 'server_key' | 'none';
         webhook_url: string;
         legacy_webhook_url: string;
     };

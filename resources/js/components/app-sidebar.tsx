@@ -9,6 +9,7 @@ import {
     ShieldUser,
     ShoppingCart,
     Tags,
+    TicketPercent,
     Users,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -35,6 +36,7 @@ const ICON_MAP: Record<string, LucideIcon> = {
     'qr-code': QrCode,
     'notepad-text': NotepadText,
     tags: Tags,
+    'ticket-percent': TicketPercent,
     'chart-line': ChartLine,
     users: Users,
     'shield-user': ShieldUser,
@@ -67,6 +69,12 @@ const fallbackNavGroups: NavGroup[] = [
                 href: '/orders',
                 icon: ClipboardPen,
                 permissions: ['order.access'],
+            },
+            {
+                title: 'Discounts',
+                href: '/discounts',
+                icon: TicketPercent,
+                permissions: ['discount.manage'],
             },
         ],
     },

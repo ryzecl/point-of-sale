@@ -8,15 +8,26 @@ import OrderTotals from '../../../../Components/OrderTotals';
 type Props = {
     cart: CartItem[];
     taxSettings: TaxOrderSettings;
+    discount?: number;
+    couponCode?: string | null;
     removeItem: (id: number) => void;
 };
 
-export default function OrderSummary({ cart, taxSettings, removeItem }: Props) {
+export default function OrderSummary({
+    cart,
+    taxSettings,
+    discount = 0,
+    couponCode = null,
+    removeItem,
+}: Props) {
     const subtotal = cart.reduce(
         (sum, item) => sum + item.quantity * item.price,
         0,
     );
-    const tax = subtotal * taxSettings.tax_rate_decimal;
+    const taxableSubtotal = Math.max(0, subtotal - discount);
+    const tax =
+        Math.round(taxableSubtotal * taxSettings.tax_rate_decimal * 100) / 100;
+    const grandTotal = Math.round((taxableSubtotal + tax) * 100) / 100;
 
     return (
         <section className="space-y-4">
@@ -59,8 +70,10 @@ export default function OrderSummary({ cart, taxSettings, removeItem }: Props) {
             </ul>
             <OrderTotals
                 subtotal={subtotal}
+                discount={discount}
+                couponCode={couponCode}
                 tax={tax}
-                grandTotal={subtotal + tax}
+                grandTotal={grandTotal}
                 taxLabel={
                     taxSettings.tax_enabled
                         ? `${taxSettings.tax_label} (${taxSettings.tax_rate}%)`

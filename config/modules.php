@@ -2,6 +2,7 @@
 
 use App\Modules\AccessControl\Providers\AccessControlServiceProvider;
 use App\Modules\Catalog\Providers\CatalogServiceProvider;
+use App\Modules\Discounts\Providers\DiscountsServiceProvider;
 use App\Modules\OnlineOrdering\Providers\OnlineOrderingServiceProvider;
 use App\Modules\Order\Providers\OrderServiceProvider;
 use App\Modules\Payment\Providers\PaymentServiceProvider;
@@ -23,6 +24,7 @@ return [
         SettingsServiceProvider::class,
         AccessControlServiceProvider::class,
         CatalogServiceProvider::class,
+        DiscountsServiceProvider::class,
         PaymentServiceProvider::class,
         OrderServiceProvider::class,
         ReportingServiceProvider::class,

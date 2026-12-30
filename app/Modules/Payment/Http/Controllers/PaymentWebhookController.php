@@ -26,6 +26,16 @@ class PaymentWebhookController extends Controller
         try {
             $gateway = $this->paymentGatewayManager->driver($provider);
             $event = $gateway->parseWebhook($request);
+
+            if ($event->isTestNotification) {
+                Log::info('Payment Webhook Test Notification Verified', [
+                    'provider' => $provider,
+                    'order_code' => $event->orderCode,
+                ]);
+
+                return response()->json(['message' => 'Test notification verified'], 200);
+            }
+
             $result = $this->ordering->handlePaymentWebhook($event);
 
             return response()->json(['message' => $result['message']], $result['status']);

@@ -37,6 +37,7 @@ class StorePublicOrderRequest extends FormRequest
             'customerName' => ['required', 'string', 'max:100'],
             'paymentMethod' => ['required', Rule::in($ordering->allowedPaymentMethods($this->isStorefront()))],
             'note' => ['nullable', 'string', 'max:255'],
+            'couponCode' => ['nullable', 'string', 'max:64'],
             'cart' => ['required', 'array', 'list', 'min:1', 'max:100'],
             'cart.*.id' => [
                 'required',

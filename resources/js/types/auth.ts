@@ -1,4 +1,3 @@
-
 export type User = {
     id: number;
     name: string;
@@ -13,6 +12,10 @@ export type User = {
         role_name: string;
     };
     roles?: string[];
+    direct_permissions?: string[];
+    revoked_permissions?: string[];
+    effective_permissions?: string[];
+    has_custom_permissions?: boolean;
     [key: string]: unknown;
 };
 

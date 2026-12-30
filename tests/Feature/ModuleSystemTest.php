@@ -164,6 +164,7 @@ class ModuleSystemTest extends TestCase
             'Catalog::items/Index',
             'Catalog::items/Show',
             'Catalog::categories/Index',
+            'Discounts::admin/Index',
             'Order::cashier/Index',
             'Order::orders/Index',
             'Order::orders/Show',

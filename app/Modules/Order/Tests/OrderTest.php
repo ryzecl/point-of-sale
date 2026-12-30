@@ -17,6 +17,7 @@ use App\Modules\Settings\Services\SettingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
 use Mockery\MockInterface;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
@@ -88,6 +89,7 @@ class OrderTest extends TestCase
     {
         $this->mock(PaymentGateway::class, function (MockInterface $mock): void {
             $mock->shouldReceive('getDefaultDriver')->andReturn('midtrans');
+            $mock->shouldReceive('getClientConfig')->andReturn(['configured' => true]);
             $mock->shouldReceive('createPayment')
                 ->once()
                 ->andReturn(new PaymentCheckoutResult(
@@ -124,8 +126,12 @@ class OrderTest extends TestCase
 
     public function test_cashier_can_create_order_with_manual_qris_gateway(): void
     {
+        Storage::fake('public');
+        Storage::disk('public')->put('settings/qris/store.png', 'qris-image');
+
         $settings = app(SettingService::class);
         $settings->set('payment', 'payment.active_provider', 'manual_qris');
+        $settings->set('payment', 'payment.manual_qris.image_path', 'settings/qris/store.png');
         $settings->set('payment', 'payment.manual_qris.instructions', 'Scan counter QRIS.');
 
         $response = $this->actingAs($this->cashier)->post(route('cashier.store'), [
@@ -149,6 +155,22 @@ class OrderTest extends TestCase
             'payment_provider' => 'manual_qris',
             'status' => OrderStatus::PENDING->value,
         ]);
+    }
+
+    public function test_unconfigured_manual_qris_is_rejected_before_stock_is_reserved(): void
+    {
+        app(SettingService::class)->set('payment', 'payment.active_provider', 'manual_qris');
+
+        $this->actingAs($this->cashier)->post(route('cashier.store'), [
+            'cart' => [['id' => $this->item->id, 'quantity' => 1]],
+            'tableNumber' => 2,
+            'paymentMethod' => 'transfer',
+            'paymentAmount' => 11000,
+            'customerName' => 'QRIS Customer',
+        ])->assertSessionHasErrors('paymentMethod');
+
+        $this->assertSame(50, $this->item->fresh()->stock);
+        $this->assertDatabaseCount('orders', 0);
     }
 
     public function test_dynamic_tax_rate_and_optional_table_number_are_applied(): void
@@ -244,6 +266,7 @@ class OrderTest extends TestCase
 
         $this->mock(PaymentGateway::class, function (MockInterface $mock): void {
             $mock->shouldReceive('getDefaultDriver')->andReturn('midtrans');
+            $mock->shouldReceive('getClientConfig')->andReturn(['configured' => true]);
             $mock->shouldReceive('createPayment')
                 ->once()
                 ->andThrow(new \RuntimeException('Gateway down'));

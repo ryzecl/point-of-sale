@@ -41,8 +41,7 @@ const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(
             true;
         const showTable =
             data.showTable ?? appSettings?.store.show_table_on_receipt ?? true;
-        const taxLabel =
-            data.taxLabel ?? appSettings?.tax.tax_label ?? 'Tax';
+        const taxLabel = data.taxLabel ?? appSettings?.tax.tax_label ?? 'Tax';
         const taxRatePercent = Number(
             (
                 (data.taxRate ?? appSettings?.tax.tax_rate_decimal ?? 0.1) * 100
@@ -130,18 +129,21 @@ const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(
                         <span>Subtotal</span>
                         <span>{formatCurrency(data.subtotal)}</span>
                     </div>
+                    {data.discount > 0 && (
+                        <div className="receipt-row">
+                            <span>
+                                Discount
+                                {data.couponCode ? ` (${data.couponCode})` : ''}
+                            </span>
+                            <span>-{formatCurrency(data.discount)}</span>
+                        </div>
+                    )}
                     {data.tax > 0 && (
                         <div className="receipt-row">
                             <span>
                                 {taxLabel} ({taxRatePercent}%)
                             </span>
                             <span>{formatCurrency(data.tax)}</span>
-                        </div>
-                    )}
-                    {data.discount > 0 && (
-                        <div className="receipt-row">
-                            <span>Discount</span>
-                            <span>-{formatCurrency(data.discount)}</span>
                         </div>
                     )}
                     <div className="receipt-divider-single" />

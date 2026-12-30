@@ -26,6 +26,8 @@ interface CheckoutDialogProps {
     setOpen: (open: boolean) => void;
     cartLength: number;
     totalAmount: number;
+    discount?: number;
+    couponCode?: string | null;
     taxSettings: TaxOrderSettings;
     paymentConfig: PaymentClientConfig;
     paymentAvailability: PaymentAvailability;
@@ -37,6 +39,8 @@ export default function CheckoutDialog({
     setOpen,
     cartLength,
     totalAmount,
+    discount = 0,
+    couponCode = null,
     taxSettings,
     paymentConfig,
     paymentAvailability,
@@ -60,7 +64,9 @@ export default function CheckoutDialog({
         const finalPaymentAmount =
             paymentMethod === 'transfer'
                 ? totalAmount
-                : (paymentAmount as number);
+                : paymentAmount === ''
+                  ? 0
+                  : paymentAmount;
 
         onOrderSubmit({
             customerName,
@@ -79,6 +85,7 @@ export default function CheckoutDialog({
         customerName.trim() === '' ||
         isTableInvalid ||
         (paymentMethod === 'cash' &&
+            totalAmount > 0 &&
             (paymentAmount === '' || paymentAmount < totalAmount));
 
     return (
@@ -123,9 +130,15 @@ export default function CheckoutDialog({
                         </span>
                         <span className="text-xs text-muted-foreground">
                             {taxSettings.tax_enabled
-                                ? `Subtotal + ${taxSettings.tax_label} ${taxSettings.tax_rate}%`
+                                ? `Subtotal${discount > 0 ? ' - Discount' : ''} + ${taxSettings.tax_label} ${taxSettings.tax_rate}%`
                                 : 'Tax disabled'}
                         </span>
+                        {discount > 0 && (
+                            <span className="text-xs font-medium text-emerald-700 tabular-nums dark:text-emerald-400">
+                                {couponCode ? `${couponCode}: ` : 'Discount: '}-
+                                {formatCurrency(discount)}
+                            </span>
+                        )}
                     </div>
                     <span className="text-2xl font-bold text-primary tabular-nums">
                         {formatCurrency(totalAmount)}

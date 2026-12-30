@@ -13,5 +13,6 @@ readonly class PublicOrderRequestData
         public array $cart,
         public int $tableNumber,
         public ?string $note = null,
+        public ?string $couponCode = null,
     ) {}
 }

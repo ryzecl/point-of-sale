@@ -22,5 +22,7 @@ readonly class OrderDetailData
         public string $paymentMethod,
         public array $items,
         public ?PendingPaymentData $pendingPayment = null,
+        public float $discount = 0.0,
+        public ?string $couponCode = null,
     ) {}
 }

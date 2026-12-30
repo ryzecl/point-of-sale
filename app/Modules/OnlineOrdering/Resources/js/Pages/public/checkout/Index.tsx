@@ -1,8 +1,15 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, ShoppingBag } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
+import { CouponCodeBox } from '@/components/coupon-code-box';
 import { Button } from '@/components/ui/button';
-import type { Item, PaymentAvailability, TaxOrderSettings } from '@/types';
+import { useCouponPreview } from '@/hooks/use-coupon-preview';
+import type {
+    Item,
+    PaymentAvailability,
+    PublicAppSettings,
+    TaxOrderSettings,
+} from '@/types';
 import EmailVerification, {
     normalizeEmail,
 } from '../../../Components/EmailVerification';
@@ -37,6 +44,9 @@ export default function Checkout({
     requireOnlinePayment,
     emailVerification,
 }: CheckoutProps) {
+    const { appSettings } = usePage<{ appSettings?: PublicAppSettings }>()
+        .props;
+    const discountsEnabled = Boolean(appSettings?.modules?.discounts);
     const formId = useId();
     const [emailBusy, setEmailBusy] = useState(false);
     const { cart, removeItem, resetCart, checkoutUrl } = usePublicCart(
@@ -66,6 +76,11 @@ export default function Checkout({
         currentCart,
         paymentAvailability.non_cash_enabled,
         resetCart,
+    );
+    const coupon = useCouponPreview(
+        'online_ordering',
+        currentCart,
+        discountsEnabled,
     );
     const available = currentCart.every(
         (entry) => entry.stock >= entry.quantity,
@@ -138,6 +153,7 @@ export default function Checkout({
                                         emailVerification.enabled
                                             ? address || null
                                             : null,
+                                        coupon.appliedCoupon?.code ?? null,
                                     );
                                 }}
                             >
@@ -181,8 +197,24 @@ export default function Checkout({
                             <OrderSummary
                                 cart={currentCart}
                                 taxSettings={taxSettings}
+                                discount={
+                                    coupon.appliedCoupon?.discountAmount ?? 0
+                                }
+                                couponCode={coupon.appliedCoupon?.code ?? null}
                                 removeItem={removeItem}
                             />
+                            {discountsEnabled && (
+                                <CouponCodeBox
+                                    codeInput={coupon.codeInput}
+                                    onCodeChange={coupon.setCodeInput}
+                                    appliedCoupon={coupon.appliedCoupon}
+                                    loading={coupon.loading}
+                                    error={coupon.error}
+                                    onApply={coupon.applyCoupon}
+                                    onRemove={coupon.removeCoupon}
+                                    disabled={form.processing || emailBusy}
+                                />
+                            )}
                             {generalErrors.length > 0 && (
                                 <div
                                     role="alert"

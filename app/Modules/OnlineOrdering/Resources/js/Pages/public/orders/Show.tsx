@@ -128,6 +128,8 @@ export default function OrderDetails({
                         </ul>
                         <OrderTotals
                             subtotal={order.subtotal}
+                            discount={order.discount}
+                            couponCode={order.couponCode}
                             tax={order.tax}
                             grandTotal={order.grandTotal}
                         />

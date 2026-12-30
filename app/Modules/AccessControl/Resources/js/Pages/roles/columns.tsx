@@ -12,6 +12,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { Role } from '@/types';
+import { formatPermissionLabel } from '../../Components/PermissionMatrix';
 import FormRole from './components/FormRole';
 
 function RoleRowActions({
@@ -122,18 +123,43 @@ export const columns = (
     {
         accessorKey: 'permissions',
         header: 'Permissions',
-        cell: ({ row }) => (
-            <div className="flex max-w-[400px] flex-wrap gap-1">
-                {row.original.permissions?.map((p) => (
-                    <span
-                        key={p}
-                        className="rounded bg-secondary px-1.5 py-0.5 text-[10px] font-medium"
-                    >
-                        {p.replace(/_/g, ' ')}
+        cell: ({ row }) => {
+            const permissions = row.original.permissions ?? [];
+            const visible = permissions.slice(0, 5);
+            const remaining = permissions.length - visible.length;
+
+            if (permissions.length === 0) {
+                return (
+                    <span className="text-xs text-muted-foreground">
+                        No permissions
                     </span>
-                ))}
-            </div>
-        ),
+                );
+            }
+
+            return (
+                <div className="flex max-w-[420px] flex-wrap gap-1">
+                    {visible.map((permission) => (
+                        <span
+                            key={permission}
+                            className="rounded border border-border bg-secondary px-1.5 py-0.5 text-[11px] font-medium text-secondary-foreground"
+                        >
+                            {formatPermissionLabel(permission)}
+                        </span>
+                    ))}
+                    {remaining > 0 && (
+                        <span
+                            title={permissions
+                                .slice(5)
+                                .map(formatPermissionLabel)
+                                .join(', ')}
+                            className="rounded border border-border bg-muted px-1.5 py-0.5 text-[11px] font-medium text-zinc-600 tabular-nums dark:text-zinc-300"
+                        >
+                            +{remaining} more
+                        </span>
+                    )}
+                </div>
+            );
+        },
     },
     {
         id: 'actions',

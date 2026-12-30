@@ -29,6 +29,7 @@ class SettingService implements AppSettingsStore
      */
     public const ENCRYPTED_KEYS = [
         'payment.midtrans.server_key',
+        'payment.midtrans.signature_key',
         'payment.xendit.secret_key',
         'payment.xendit.webhook_token',
         'payment.stripe.secret_key',
@@ -255,7 +256,7 @@ class SettingService implements AppSettingsStore
     }
 
     /**
-     * @return array{is_production: bool, client_key: string, server_key: string, snap_url: string, server_key_source: string}
+     * @return array{is_production: bool, client_key: string, server_key: string, signature_key: string, snap_url: string, server_key_source: string, signature_key_source: string}
      */
     public function getMidtransConfig(): array
     {
@@ -280,6 +281,23 @@ class SettingService implements AppSettingsStore
             $serverKeySource = 'none';
         }
 
+        $dbSignatureKey = $this->get('payment.midtrans.signature_key');
+        $envSignatureKey = (string) config('midtrans.signature_key', '');
+
+        if ($dbSignatureKey !== null && $dbSignatureKey !== '') {
+            $signatureKey = (string) $dbSignatureKey;
+            $signatureKeySource = 'database';
+        } elseif ($envSignatureKey !== '') {
+            $signatureKey = $envSignatureKey;
+            $signatureKeySource = 'env';
+        } elseif ($serverKey !== '') {
+            $signatureKey = $serverKey;
+            $signatureKeySource = 'server_key';
+        } else {
+            $signatureKey = '';
+            $signatureKeySource = 'none';
+        }
+
         $defaultSnapUrl = $isProduction
             ? self::DEFAULT_SNAP_PRODUCTION_URL
             : (string) config('midtrans.snap_url', self::DEFAULT_SNAP_SANDBOX_URL);
@@ -290,8 +308,10 @@ class SettingService implements AppSettingsStore
             'is_production' => $isProduction,
             'client_key' => $clientKey,
             'server_key' => $serverKey,
+            'signature_key' => $signatureKey,
             'snap_url' => $snapUrl,
             'server_key_source' => $serverKeySource,
+            'signature_key_source' => $signatureKeySource,
         ];
     }
 
@@ -362,6 +382,11 @@ class SettingService implements AppSettingsStore
                 'has_server_key' => $midtrans['server_key'] !== '',
                 'server_key_masked' => $this->maskSecret($midtrans['server_key']),
                 'server_key_source' => $midtrans['server_key_source'],
+                'has_signature_key' => in_array($midtrans['signature_key_source'], ['database', 'env'], true),
+                'signature_key_masked' => in_array($midtrans['signature_key_source'], ['database', 'env'], true)
+                    ? $this->maskSecret($midtrans['signature_key'])
+                    : null,
+                'signature_key_source' => $midtrans['signature_key_source'],
                 'webhook_url' => url('/api/webhooks/payment/midtrans'),
                 'legacy_webhook_url' => url('/api/webhook/midtrans'),
             ],

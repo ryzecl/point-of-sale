@@ -51,6 +51,7 @@ class CoreOrderingGateway implements OrderingGateway
                 'customerName' => $request->customerName,
                 'paymentMethod' => $request->paymentMethod,
                 'note' => $request->note,
+                'couponCode' => $request->couponCode,
                 'cart' => $request->cart,
             ],
             $request->tableNumber,
@@ -141,6 +142,8 @@ class CoreOrderingGateway implements OrderingGateway
             paymentMethod: $order->payment_method,
             items: $items,
             pendingPayment: $this->toPendingPayment($order),
+            discount: (float) $order->discount,
+            couponCode: $order->coupon_code,
         );
     }
 

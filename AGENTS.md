@@ -16,8 +16,8 @@ The app follows `MODULAR-MONOLITH.md`: `app/` holds only the Shared Kernel (Auth
 
 ### Shared Kernel (`app/`)
 - `app/Enums/`: `OrderStatus`, `PermissionName`, `PaymentFlow`, `NormalizedWebhookStatus`.
-- `app/Contracts/`: `AppSettingsStore`, `CatalogGateway`, `OrderingGateway`, `PaymentGateway`, `TransactionalMailer`.
-- `app/DTOs/`: Readonly DTOs under `Catalog/`, `Ordering/`, and `Payment/`.
+- `app/Contracts/`: `AppSettingsStore`, `CatalogGateway`, `DiscountGateway`, `OrderingGateway`, `PaymentGateway`, `TransactionalMailer`.
+- `app/DTOs/`: Readonly DTOs under `Catalog/`, `Discount/`, `Ordering/`, and `Payment/`.
 - `app/Events/`: Domain events `OrderPlaced`, `OrderPaid`, `OrderStatusChanged` (dispatched `DB::afterCommit`).
 - `app/Models/`: `User`, `Role`.
 - `app/Support/Modules/`: `ModuleDefinition`, `ModuleRegistry` (includes Inertia namespace & Vite entry resolver), `MenuItemDefinition`, `MenuRegistry`.
@@ -31,6 +31,7 @@ The app follows `MODULAR-MONOLITH.md`: `app/` holds only the Shared Kernel (Auth
   - `Settings` (`Settings::Index`): `AppSetting`, `SettingService`, `EmailManager`, `AppSettingController`, `EmailSettingsController`. Binds `AppSettingsStore` & `TransactionalMailer`.
   - `AccessControl` (`AccessControl::users/*`, `AccessControl::roles/*`): `UserService`, `UserController`, `RoleController`.
   - `Catalog` (`Catalog::items/*`, `Catalog::categories/*`): `Category`, `Item`, `Discount`, `ItemService`, `CoreCatalogGateway`, `ItemFactory`, `CategorySeeder`, `ItemSeeder`. Binds `CatalogGateway`.
+  - `Discounts` (`Discounts::admin/Index`): `Coupon`, `CouponRedemption`, `CouponService`, `CoreDiscountGateway`, `ConfirmCouponRedemptionListener`, `CouponController`, `CouponPreviewController`. Binds `DiscountGateway`; registers toggleable `discounts`.
   - `Payment`: `PaymentGatewayContract`, `PaymentGatewayManager`, `MidtransGateway`, `ManualQrisGateway`, `PaymentWebhookController`, `Routes/api.php`. Binds `PaymentGateway`.
   - `Order` (`Order::cashier/Index`, `Order::orders/*`): `Order`, `OrderItem`, `OrderService`, `CoreOrderingGateway`, `ExpirePendingOrdersCommand`, `OfflineOrderController`, `OrderController`. Binds `OrderingGateway`; registers toggleable `kitchen_workflow`.
   - `Reporting` (`Reporting::dashboard/Index`, `Reporting::sales/Index`): read-model `DashboardService`, `ReportService`, `SalesExport` (`reporting::exports.sales`). Registers toggleable `sales_reports`.

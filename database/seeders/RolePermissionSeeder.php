@@ -43,6 +43,7 @@ class RolePermissionSeeder extends Seeder
             PermissionName::ITEM_CREATE->value,
             PermissionName::ITEM_UPDATE->value,
             PermissionName::REPORT_VIEW->value,
+            PermissionName::DISCOUNT_MANAGE->value,
             PermissionName::SETTING_STORE_MANAGE->value,
         ]);
 

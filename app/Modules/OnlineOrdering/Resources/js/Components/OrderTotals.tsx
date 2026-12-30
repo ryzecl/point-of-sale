@@ -2,6 +2,8 @@ import { formatCurrency } from '@/lib/format-utils';
 
 interface Props {
     subtotal: number;
+    discount?: number;
+    couponCode?: string | null;
     tax: number;
     grandTotal: number;
     taxLabel?: string;
@@ -9,6 +11,8 @@ interface Props {
 
 export default function OrderTotals({
     subtotal,
+    discount = 0,
+    couponCode = null,
     tax,
     grandTotal,
     taxLabel,
@@ -19,6 +23,12 @@ export default function OrderTotals({
                 <dt>Subtotal</dt>
                 <dd>{formatCurrency(subtotal)}</dd>
             </div>
+            {discount > 0 && (
+                <div className="flex justify-between font-medium text-emerald-700 dark:text-emerald-400">
+                    <dt>Discount{couponCode ? ` (${couponCode})` : ''}</dt>
+                    <dd>-{formatCurrency(discount)}</dd>
+                </div>
+            )}
             {(tax > 0 || taxLabel) && (
                 <div className="flex justify-between">
                     <dt>{taxLabel || 'Tax'}</dt>

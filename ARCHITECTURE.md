@@ -8,7 +8,7 @@ Untuk detail desain visual dan token UI, lihat [DESIGN.md](./DESIGN.md). Untuk p
 
 ## 1. Gambaran Umum Arsitektur
 
-Aplikasi menggunakan pola **Full Modular Monolith** dengan **Shared Kernel** (`app/`) dan **7 modul domain terisolasi** (`app/Modules/<Nama>/`).
+Aplikasi menggunakan pola **Full Modular Monolith** dengan **Shared Kernel** (`app/`) dan **8 modul domain terisolasi** (`app/Modules/<Nama>/`).
 
 Semua modul **hanya boleh bergantung satu arah ke Shared Kernel** (`app/Contracts/`, `app/DTOs/`, `app/Enums/`, `app/Events/`, `app/Support/Modules/`). Tidak ada modul yang boleh mengimpor modul lain secara langsung — sehingga bebas *circular dependency* (misal antara `Order` dan `Payment`).
 
@@ -45,11 +45,13 @@ app/
 ├── Contracts/                   # Interface lintas modul (Published Language)
 │   ├── AppSettingsStore.php
 │   ├── CatalogGateway.php
+│   ├── DiscountGateway.php
 │   ├── OrderingGateway.php
 │   ├── PaymentGateway.php
 │   └── TransactionalMailer.php
 ├── DTOs/                        # Readonly DTO lintas modul
 │   ├── Catalog/
+│   ├── Discount/
 │   ├── Ordering/
 │   └── Payment/
 ├── Enums/                       # Enum bersama (OrderStatus, PermissionName, PaymentFlow, NormalizedWebhookStatus)
@@ -120,13 +122,14 @@ app/Modules/<Nama>/
 
 ---
 
-## 3. Peta 7 Modul Aktif (`config/modules.php`)
+## 3. Peta 8 Modul Aktif (`config/modules.php`)
 
 | Modul | Tanggung Jawab | Kontrak yang Diimplementasi | Inertia Namespace | View Namespace | Feature Toggle |
 |---|---|---|---|---|---|
 | `Settings` | Pengaturan toko, pajak, gateway pembayaran terenkripsi, SMTP email, toggle modul | `AppSettingsStore`, `TransactionalMailer` | `Settings::Index` | — | — (Core) |
 | `AccessControl` | Manajemen user dan role/permission RBAC (di atas `App\Models\{User,Role}`) | — | `AccessControl::users/*`, `AccessControl::roles/*` | — | — (Core) |
 | `Catalog` | Kategori, item menu, diskon, manajemen stok atomik | `CatalogGateway` | `Catalog::items/*`, `Catalog::categories/*` | — | — (Core) |
+| `Discounts` | Kupon & voucher diskon (fixed/persen, max diskon, rentang waktu, kuota usage, minimal pembelian, scope channel) | `DiscountGateway` | `Discounts::admin/Index` | — | `discounts` (default ON) |
 | `Payment` | Driver pembayaran (`MidtransGateway`, `ManualQrisGateway`), webhook receiver (`POST /api/webhooks/payment/{provider}` & legacy `/api/webhook/midtrans`) | `PaymentGateway` | — | — | — (Core) |
 | `Order` | Kasir offline, daftar/detail order, transisi status, cancel/expire otomatis (`orders:expire-pending`) | `OrderingGateway` | `Order::cashier/Index`, `Order::orders/*` | — | `kitchen_workflow` (default ON) |
 | `Reporting` | Read-model analitik dashboard & laporan penjualan + export Excel (`.xlsx`) | — | `Reporting::dashboard/Index`, `Reporting::sales/Index` | `reporting::exports.sales` | `sales_reports` (default ON) |

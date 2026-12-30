@@ -1,6 +1,6 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { QrCode, Search, X } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ActiveFilterChips } from '@/components/active-filter-chips';
 import {
@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useCart } from '@/hooks/use-cart';
+import { useCouponPreview } from '@/hooks/use-coupon-preview';
 import { useFilter } from '@/hooks/use-filter';
 import { useMidtransSnap } from '@/hooks/use-midtrans-snap';
 import { formatCurrency } from '@/lib/format-utils';
@@ -28,6 +29,7 @@ import type {
     OrderSuccessData,
     PaymentAvailability,
     PaymentClientConfig,
+    PublicAppSettings,
     TaxOrderSettings,
 } from '@/types';
 import CartSidebar from './components/CartSidebar';
@@ -74,15 +76,32 @@ export default function Index({
         initialFilters: filters,
     });
 
+    const { flash, appSettings } = usePage<{
+        flash?: { orderSuccess?: OrderSuccessData };
+        appSettings?: PublicAppSettings;
+    }>().props;
+    const discountsEnabled = Boolean(appSettings?.modules?.discounts);
+
     const {
         cart,
         addToCart,
         decrementItem,
-        resetCart,
+        resetCart: rawResetCart,
         subtotal,
-        tax,
-        grandTotal,
     } = useCart(taxSettings.tax_rate_decimal);
+
+    const coupon = useCouponPreview('cashier', cart, discountsEnabled);
+    const { removeCoupon } = coupon;
+    const discount = coupon.appliedCoupon?.discountAmount ?? 0;
+    const taxableSubtotal = Math.max(0, subtotal - discount);
+    const tax =
+        Math.round(taxableSubtotal * taxSettings.tax_rate_decimal * 100) / 100;
+    const grandTotal = Math.round((taxableSubtotal + tax) * 100) / 100;
+
+    const resetCart = useCallback(() => {
+        rawResetCart();
+        removeCoupon();
+    }, [rawResetCart, removeCoupon]);
 
     const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
     const [successData, setSuccessData] = useState<OrderSuccessData | null>(
@@ -103,8 +122,6 @@ export default function Index({
         enabled: isMidtransActive,
     });
 
-    const { flash } = usePage<{ flash?: { orderSuccess?: OrderSuccessData } }>()
-        .props;
     const orderSuccess = flash?.orderSuccess;
     const processedOrderRef = useRef<string | null>(null);
 
@@ -204,6 +221,7 @@ export default function Index({
             '/cashier',
             {
                 ...data,
+                couponCode: coupon.appliedCoupon?.code ?? null,
                 cart: cart.map((item) => ({
                     id: item.id,
                     quantity: item.quantity,
@@ -214,6 +232,7 @@ export default function Index({
                     toast.error('Error', {
                         description:
                             errors.message ||
+                            errors.couponCode ||
                             errors.paymentAmount ||
                             errors.paymentMethod ||
                             errors.tableNumber ||
@@ -291,10 +310,7 @@ export default function Index({
 
                             {qrisOrderData.paymentCheckout?.instructions && (
                                 <p className="text-sm leading-6 text-muted-foreground">
-                                    {
-                                        qrisOrderData.paymentCheckout
-                                            .instructions
-                                    }
+                                    {qrisOrderData.paymentCheckout.instructions}
                                 </p>
                             )}
                         </div>
@@ -409,11 +425,14 @@ export default function Index({
             <CartSidebar
                 cart={cart}
                 subtotal={subtotal}
+                discount={discount}
                 tax={tax}
                 grandTotal={grandTotal}
                 taxSettings={taxSettings}
                 paymentConfig={paymentConfig}
                 paymentAvailability={paymentAvailability}
+                discountsEnabled={discountsEnabled}
+                coupon={coupon}
                 isCheckoutOpen={isCheckoutOpen}
                 setIsCheckoutOpen={setIsCheckoutOpen}
                 onAddToCart={addToCart}

@@ -46,6 +46,9 @@ class SubmitPublicOrder
             )),
             tableNumber: $tableNumber,
             note: isset($data['note']) && $data['note'] !== '' ? (string) $data['note'] : null,
+            couponCode: isset($data['couponCode']) && trim((string) $data['couponCode']) !== ''
+                ? strtoupper(trim((string) $data['couponCode']))
+                : null,
         );
 
         try {
