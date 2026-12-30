@@ -1,4 +1,5 @@
 import type { User } from './auth';
+import type { PaymentCheckoutPayload } from './settings';
 export interface Role {
     id: number;
     role_name: string;
@@ -39,11 +40,14 @@ export interface Order {
     user_id: number;
     discount: number;
     subtotal: number;
+    tax_rate?: number;
     tax: number;
     grand_total: number;
     status: string;
     table_number: number;
     payment_method: string;
+    payment_provider?: string | null;
+    payment_reference?: string | null;
     payment_amount: number;
     change_amount: number;
     note: string;
@@ -73,7 +77,7 @@ export interface CheckoutData {
     customerName: string;
     paymentMethod: string;
     paymentAmount: number;
-    tableNumber: number;
+    tableNumber: number | null;
     note: string;
 }
 
@@ -88,17 +92,27 @@ export interface OrderSuccessData {
     orderCode: string;
     grandTotal: number;
     subtotal: number;
+    taxRate?: number;
+    taxLabel?: string;
     tax: number;
     discount: number;
     customerName: string;
     cashierName: string;
     tableNumber: number;
     paymentMethod: string;
+    paymentProvider?: string | null;
     paymentAmount: number;
     changeAmount: number;
     note: string | null;
     createdAt: string;
+    storeName?: string;
+    storeAddress?: string;
+    storePhone?: string;
+    receiptFooter?: string;
+    showCashier?: boolean;
+    showTable?: boolean;
     items: ReceiptItem[];
+    paymentCheckout?: PaymentCheckoutPayload | null;
     snapToken?: string;
     message: string;
 }

@@ -1,5 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
-import { Search, X } from 'lucide-react';
+import { QrCode, Search, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { ActiveFilterChips } from '@/components/active-filter-chips';
@@ -8,11 +8,28 @@ import {
     ItemFiltersBar,
 } from '@/components/item-filters-bar';
 import { Button } from '@/components/ui/button';
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useCart } from '@/hooks/use-cart';
 import { useFilter } from '@/hooks/use-filter';
 import { useMidtransSnap } from '@/hooks/use-midtrans-snap';
-import type { Category, CheckoutData, Item, OrderSuccessData } from '@/types';
+import { formatCurrency } from '@/lib/format-utils';
+import type {
+    Category,
+    CheckoutData,
+    Item,
+    OrderSuccessData,
+    PaymentAvailability,
+    PaymentClientConfig,
+    TaxOrderSettings,
+} from '@/types';
 import CartSidebar from './components/CartSidebar';
 import ProductGrid from './components/ProductGrid';
 import SuccessDialog from './components/SuccessDialog';
@@ -39,16 +56,18 @@ interface IndexProps {
         stock_status?: string;
         perPage?: string;
     };
-    midtransClientKey: string;
-    midtransSnapUrl: string;
+    paymentConfig: PaymentClientConfig;
+    paymentAvailability: PaymentAvailability;
+    taxSettings: TaxOrderSettings;
 }
 
 export default function Index({
     items,
     categories,
     filters = {},
-    midtransClientKey,
-    midtransSnapUrl,
+    paymentConfig,
+    paymentAvailability,
+    taxSettings,
 }: IndexProps) {
     const { search, setSearch, handleReset, applyFilters } = useFilter({
         routeName: '/cashier',
@@ -63,17 +82,25 @@ export default function Index({
         subtotal,
         tax,
         grandTotal,
-    } = useCart();
+    } = useCart(taxSettings.tax_rate_decimal);
 
     const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
     const [successData, setSuccessData] = useState<OrderSuccessData | null>(
         null,
     );
     const [isSuccessOpen, setIsSuccessOpen] = useState(false);
+    const [qrisOrderData, setQrisOrderData] = useState<OrderSuccessData | null>(
+        null,
+    );
+
+    const isMidtransActive =
+        paymentAvailability.non_cash_enabled &&
+        paymentConfig.flow === 'snap_popup';
 
     const { pay: snapPay, isLoaded: isSnapLoaded } = useMidtransSnap({
-        clientKey: midtransClientKey,
-        snapUrl: midtransSnapUrl,
+        clientKey: paymentConfig.clientKey,
+        snapUrl: paymentConfig.snapUrl,
+        enabled: isMidtransActive,
     });
 
     const { flash } = usePage<{ flash?: { orderSuccess?: OrderSuccessData } }>()
@@ -82,11 +109,18 @@ export default function Index({
     const processedOrderRef = useRef<string | null>(null);
 
     useEffect(() => {
-        if (!orderSuccess || processedOrderRef.current === orderSuccess.orderCode) {
+        if (
+            !orderSuccess ||
+            processedOrderRef.current === orderSuccess.orderCode
+        ) {
             return;
         }
 
-        if (orderSuccess.snapToken) {
+        const flow = orderSuccess.paymentCheckout?.flow;
+        const snapToken =
+            orderSuccess.paymentCheckout?.snapToken ?? orderSuccess.snapToken;
+
+        if (flow === 'snap_popup' && snapToken) {
             if (!isSnapLoaded) {
                 return;
             }
@@ -97,7 +131,7 @@ export default function Index({
             setTimeout(() => {
                 setIsCheckoutOpen(false);
 
-                snapPay(orderSuccess.snapToken!, {
+                snapPay(snapToken, {
                     onSuccess: () => {
                         setSuccessData(orderSuccess);
                         setIsSuccessOpen(true);
@@ -114,6 +148,32 @@ export default function Index({
                     },
                 });
             }, 100);
+        } else if (
+            flow === 'redirect_url' &&
+            orderSuccess.paymentCheckout?.checkoutUrl
+        ) {
+            processedOrderRef.current = orderSuccess.orderCode;
+
+            setTimeout(() => {
+                setIsCheckoutOpen(false);
+                resetCart();
+                window.open(
+                    orderSuccess.paymentCheckout!.checkoutUrl!,
+                    '_blank',
+                    'noopener,noreferrer',
+                );
+                toast.info(
+                    `Order #${orderSuccess.orderCode} created. Complete payment in the opened tab.`,
+                );
+            }, 0);
+        } else if (flow === 'qr_display') {
+            processedOrderRef.current = orderSuccess.orderCode;
+
+            setTimeout(() => {
+                setIsCheckoutOpen(false);
+                setQrisOrderData(orderSuccess);
+                resetCart();
+            }, 0);
         } else {
             processedOrderRef.current = orderSuccess.orderCode;
 
@@ -155,6 +215,8 @@ export default function Index({
                         description:
                             errors.message ||
                             errors.paymentAmount ||
+                            errors.paymentMethod ||
+                            errors.tableNumber ||
                             'Failed to process order.',
                     });
                 },
@@ -174,6 +236,81 @@ export default function Index({
                     data={successData}
                 />
             )}
+
+            <Dialog
+                open={qrisOrderData !== null}
+                onOpenChange={(open) => {
+                    if (!open) {
+                        setQrisOrderData(null);
+                    }
+                }}
+            >
+                <DialogContent className="sm:max-w-md">
+                    <DialogHeader>
+                        <DialogTitle className="flex items-center gap-2">
+                            <QrCode className="size-5" aria-hidden="true" />
+                            {paymentConfig.label} Payment
+                        </DialogTitle>
+                        <DialogDescription>
+                            Order{' '}
+                            <span className="font-mono font-semibold text-foreground">
+                                #{qrisOrderData?.orderCode}
+                            </span>{' '}
+                            is awaiting payment confirmation on the Orders page.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    {qrisOrderData && (
+                        <div className="space-y-4">
+                            <div className="flex items-center justify-between rounded-lg border border-border bg-muted/40 p-3">
+                                <span className="text-sm text-zinc-600 dark:text-zinc-300">
+                                    Total to Pay
+                                </span>
+                                <span className="font-mono text-lg font-bold text-foreground tabular-nums">
+                                    {formatCurrency(qrisOrderData.grandTotal)}
+                                </span>
+                            </div>
+
+                            {qrisOrderData.paymentCheckout?.qrImageUrl ? (
+                                <div className="flex justify-center rounded-lg border border-border bg-white p-4">
+                                    <img
+                                        src={
+                                            qrisOrderData.paymentCheckout
+                                                .qrImageUrl
+                                        }
+                                        alt="Store QRIS payment code"
+                                        className="max-h-64 w-auto object-contain"
+                                    />
+                                </div>
+                            ) : (
+                                <div className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-muted-foreground">
+                                    No QRIS image uploaded yet. Ask Super Admin
+                                    to upload one in App Settings.
+                                </div>
+                            )}
+
+                            {qrisOrderData.paymentCheckout?.instructions && (
+                                <p className="text-sm leading-6 text-muted-foreground">
+                                    {
+                                        qrisOrderData.paymentCheckout
+                                            .instructions
+                                    }
+                                </p>
+                            )}
+                        </div>
+                    )}
+
+                    <DialogFooter className="gap-2 sm:justify-end">
+                        <Button
+                            type="button"
+                            onClick={() => setQrisOrderData(null)}
+                            className="min-h-11"
+                        >
+                            Done
+                        </Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
 
             <div className="flex min-h-0 flex-1 flex-col gap-3">
                 <div className="flex shrink-0 flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -204,7 +341,10 @@ export default function Index({
                                     type="button"
                                     aria-label="Clear search"
                                 >
-                                    <X className="h-3.5 w-3.5" aria-hidden="true" />
+                                    <X
+                                        className="h-3.5 w-3.5"
+                                        aria-hidden="true"
+                                    />
                                 </button>
                             )}
                         </div>
@@ -271,6 +411,9 @@ export default function Index({
                 subtotal={subtotal}
                 tax={tax}
                 grandTotal={grandTotal}
+                taxSettings={taxSettings}
+                paymentConfig={paymentConfig}
+                paymentAvailability={paymentAvailability}
                 isCheckoutOpen={isCheckoutOpen}
                 setIsCheckoutOpen={setIsCheckoutOpen}
                 onAddToCart={addToCart}

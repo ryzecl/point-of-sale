@@ -38,4 +38,8 @@ enum PermissionName: string
     
     // Report Module
     case REPORT_VIEW = 'report.view';
+
+    // Settings Module
+    case SETTING_STORE_MANAGE = 'setting.store.manage';
+    case SETTING_PAYMENT_MANAGE = 'setting.payment.manage';
 }

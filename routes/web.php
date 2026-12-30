@@ -7,6 +7,7 @@ use App\Http\Controllers\OfflineOrderController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\RoleController;
+use App\Http\Controllers\Settings\AppSettingController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Features;
@@ -65,6 +66,24 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('reports')->middleware('permission:report.view')->controller(ReportController::class)->group(function () {
         Route::get('/sales', 'index')->name('reports.sales');
         Route::get('/export-sales', 'export')->name('reports.sales.export');
+    });
+
+    Route::prefix('app-settings')->controller(AppSettingController::class)->group(function () {
+        Route::get('/', 'index')
+            ->name('app-settings.index')
+            ->middleware('permission:setting.store.manage|setting.payment.manage');
+        Route::put('/store', 'updateStore')
+            ->name('app-settings.store.update')
+            ->middleware('permission:setting.store.manage');
+        Route::put('/tax-order', 'updateTaxOrder')
+            ->name('app-settings.tax-order.update')
+            ->middleware('permission:setting.store.manage');
+        Route::post('/payment', 'updatePayment')
+            ->name('app-settings.payment.update')
+            ->middleware('permission:setting.payment.manage');
+        Route::post('/payment/test', 'testPaymentConnection')
+            ->name('app-settings.payment.test')
+            ->middleware('permission:setting.payment.manage');
     });
 });
 

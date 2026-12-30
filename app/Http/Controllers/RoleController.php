@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\PermissionName;
 use App\Http\Requests\RoleStoreRequest;
 use App\Http\Resources\RoleResource;
 use App\Models\Role;
@@ -24,9 +25,15 @@ class RoleController extends Controller
             $query->where('name', '!=', 'super_admin');
         }
 
+        $permissionsQuery = Permission::query();
+
+        if (! $request->user()->hasRole('super_admin')) {
+            $permissionsQuery->where('name', '!=', PermissionName::SETTING_PAYMENT_MANAGE->value);
+        }
+
         return Inertia::render('role/Index', [
             'roles' => RoleResource::collection($query->paginate($perPage)->withQueryString()),
-            'all_permissions' => Permission::pluck('name'),
+            'all_permissions' => $permissionsQuery->pluck('name'),
             'filters' => $filters,
         ]);
     }

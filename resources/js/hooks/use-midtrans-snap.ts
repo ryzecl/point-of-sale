@@ -17,50 +17,68 @@ declare global {
 }
 
 interface UseMidtransSnapOptions {
-    clientKey: string;
-    snapUrl: string;
+    clientKey?: string;
+    snapUrl?: string;
+    enabled?: boolean;
 }
 
 export function useMidtransSnap({
-    clientKey,
-    snapUrl,
+    clientKey = '',
+    snapUrl = '',
+    enabled = true,
 }: UseMidtransSnapOptions) {
     const [isLoaded, setIsLoaded] = useState(() => {
-        return typeof window !== 'undefined' && !!window.snap;
+        return typeof window !== 'undefined' && Boolean(window.snap);
     });
 
     useEffect(() => {
-        if (typeof window === 'undefined' || window.snap) {
+        if (
+            typeof window === 'undefined' ||
+            !enabled ||
+            !clientKey ||
+            !snapUrl
+        ) {
             return;
         }
 
         const scriptId = 'midtrans-snap-script';
-        let script = document.getElementById(
+        const existing = document.getElementById(
             scriptId,
         ) as HTMLScriptElement | null;
 
-        if (!script) {
-            script = document.createElement('script');
-            script.id = scriptId;
-            script.src = snapUrl;
-            script.setAttribute('data-client-key', clientKey);
-            script.async = true;
-            document.head.appendChild(script);
+        if (existing) {
+            const sameSource = existing.getAttribute('src') === snapUrl;
+            const sameKey =
+                existing.getAttribute('data-client-key') === clientKey;
+
+            if (sameSource && sameKey && window.snap) {
+                return;
+            }
+
+            if (!sameSource || !sameKey) {
+                existing.remove();
+            }
         }
 
-        const targetScript = script;
+        const script = document.createElement('script');
+        script.id = scriptId;
+        script.src = snapUrl;
+        script.setAttribute('data-client-key', clientKey);
+        script.async = true;
+
         const onScriptLoad = () => setIsLoaded(true);
         const onScriptError = () =>
             console.error('Failed to load Midtrans Snap.js');
 
-        targetScript.addEventListener('load', onScriptLoad);
-        targetScript.addEventListener('error', onScriptError);
+        script.addEventListener('load', onScriptLoad);
+        script.addEventListener('error', onScriptError);
+        document.head.appendChild(script);
 
         return () => {
-            targetScript.removeEventListener('load', onScriptLoad);
-            targetScript.removeEventListener('error', onScriptError);
+            script.removeEventListener('load', onScriptLoad);
+            script.removeEventListener('error', onScriptError);
         };
-    }, [clientKey, snapUrl]);
+    }, [clientKey, snapUrl, enabled]);
 
     const pay = useCallback(
         (

@@ -1,19 +1,53 @@
 import { usePage } from '@inertiajs/react';
 import { forwardRef } from 'react';
 import { formatCurrency } from '@/lib/format-utils';
-import type { OrderSuccessData } from '@/types';
+import type { OrderSuccessData, PublicAppSettings } from '@/types';
 import './receipt-print.css';
 
 interface ReceiptProps {
     data: OrderSuccessData;
     storeName?: string;
     storeAddress?: string;
+    storePhone?: string;
 }
 
 const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(
-    ({ data, storeName, storeAddress = '' }, ref) => {
-        const { name } = usePage<{ name?: string }>().props;
-        const finalStoreName = storeName || name || 'POS Store';
+    ({ data, storeName, storeAddress, storePhone }, ref) => {
+        const { name, appSettings } = usePage<{
+            name?: string;
+            appSettings?: PublicAppSettings;
+        }>().props;
+
+        const finalStoreName =
+            storeName ??
+            data.storeName ??
+            appSettings?.store.name ??
+            name ??
+            'POS Store';
+        const finalStoreAddress =
+            storeAddress ??
+            data.storeAddress ??
+            appSettings?.store.address ??
+            '';
+        const finalStorePhone =
+            storePhone ?? data.storePhone ?? appSettings?.store.phone ?? '';
+        const finalFooter =
+            data.receiptFooter ??
+            appSettings?.store.receipt_footer ??
+            'Thank you for your visit!';
+        const showCashier =
+            data.showCashier ??
+            appSettings?.store.show_cashier_on_receipt ??
+            true;
+        const showTable =
+            data.showTable ?? appSettings?.store.show_table_on_receipt ?? true;
+        const taxLabel =
+            data.taxLabel ?? appSettings?.tax.tax_label ?? 'Tax';
+        const taxRatePercent = Number(
+            (
+                (data.taxRate ?? appSettings?.tax.tax_rate_decimal ?? 0.1) * 100
+            ).toFixed(2),
+        );
 
         const date = new Date(data.createdAt);
         const formattedDate = date.toLocaleDateString('id-ID', {
@@ -30,8 +64,15 @@ const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(
             <div ref={ref} className="receipt-container">
                 <div className="receipt-header">
                     <h2 className="receipt-store-name">{finalStoreName}</h2>
-                    {storeAddress && (
-                        <p className="receipt-store-address">{storeAddress}</p>
+                    {finalStoreAddress && (
+                        <p className="receipt-store-address">
+                            {finalStoreAddress}
+                        </p>
+                    )}
+                    {finalStorePhone && (
+                        <p className="receipt-store-address">
+                            {finalStorePhone}
+                        </p>
                     )}
                     <div className="receipt-divider-double" />
                 </div>
@@ -47,15 +88,17 @@ const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(
                             {formattedDate} {formattedTime}
                         </span>
                     </div>
-                    <div className="receipt-row">
-                        <span>Cashier</span>
-                        <span>{data.cashierName}</span>
-                    </div>
+                    {showCashier && (
+                        <div className="receipt-row">
+                            <span>Cashier</span>
+                            <span>{data.cashierName}</span>
+                        </div>
+                    )}
                     <div className="receipt-row">
                         <span>Customer</span>
                         <span>{data.customerName || 'Walk-in'}</span>
                     </div>
-                    {data.tableNumber > 0 && (
+                    {showTable && data.tableNumber > 0 && (
                         <div className="receipt-row">
                             <span>Table</span>
                             <span>{data.tableNumber}</span>
@@ -87,10 +130,14 @@ const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(
                         <span>Subtotal</span>
                         <span>{formatCurrency(data.subtotal)}</span>
                     </div>
-                    <div className="receipt-row">
-                        <span>Tax (10%)</span>
-                        <span>{formatCurrency(data.tax)}</span>
-                    </div>
+                    {data.tax > 0 && (
+                        <div className="receipt-row">
+                            <span>
+                                {taxLabel} ({taxRatePercent}%)
+                            </span>
+                            <span>{formatCurrency(data.tax)}</span>
+                        </div>
+                    )}
                     {data.discount > 0 && (
                         <div className="receipt-row">
                             <span>Discount</span>
@@ -110,7 +157,10 @@ const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(
                     <div className="receipt-row">
                         <span>Payment</span>
                         <span className="receipt-uppercase">
-                            {data.paymentMethod}
+                            {data.paymentProvider &&
+                            data.paymentProvider !== 'cash'
+                                ? data.paymentProvider.replace('_', ' ')
+                                : data.paymentMethod}
                         </span>
                     </div>
                     {data.paymentMethod === 'cash' && (
@@ -141,7 +191,7 @@ const Receipt = forwardRef<HTMLDivElement, ReceiptProps>(
 
                 <div className="receipt-divider-double" />
                 <div className="receipt-footer">
-                    <p>Thank you for your visit!</p>
+                    {finalFooter && <p>{finalFooter}</p>}
                     <p className="receipt-powered">
                         Powered by {finalStoreName}
                     </p>

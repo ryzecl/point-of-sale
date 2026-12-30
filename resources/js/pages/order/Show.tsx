@@ -341,7 +341,15 @@ export default function Show({ order: { data: order } }: ShowProps) {
                                     </span>
                                 </div>
                                 <div className="flex items-center justify-between text-sm text-slate-200">
-                                    <span>Tax (10%)</span>
+                                    <span>
+                                        Tax (
+                                        {Number(
+                                            (
+                                                (order.tax_rate ?? 0.1) * 100
+                                            ).toFixed(2),
+                                        )}
+                                        %)
+                                    </span>
                                     <span className="tabular-nums">
                                         {formatCurrency(order.tax)}
                                     </span>
@@ -365,7 +373,13 @@ export default function Show({ order: { data: order } }: ShowProps) {
                                 <div className="mt-6 space-y-3 border-t border-slate-700 pt-4">
                                     <div className="flex items-center justify-between text-sm">
                                         <span className="font-medium text-slate-300 uppercase">
-                                            {order.payment_method}
+                                            {order.payment_provider &&
+                                            order.payment_provider !== 'cash'
+                                                ? order.payment_provider.replace(
+                                                      '_',
+                                                      ' ',
+                                                  )
+                                                : order.payment_method}
                                         </span>
                                         <span className="font-semibold tabular-nums">
                                             {formatCurrency(

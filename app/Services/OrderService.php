@@ -6,6 +6,10 @@ use App\Enums\OrderStatus;
 use App\Models\Item;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\Payment\DTOs\NormalizedPaymentWebhook;
+use App\Services\Payment\DTOs\PaymentCheckoutResult;
+use App\Services\Payment\Enums\NormalizedWebhookStatus;
+use App\Services\Payment\PaymentGatewayManager;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -17,7 +21,8 @@ class OrderService
     public const TAX_RATE = 0.10;
 
     public function __construct(
-        private readonly MidtransService $midtransService
+        private readonly SettingService $settings,
+        private readonly PaymentGatewayManager $paymentGatewayManager,
     ) {}
 
     public function applyFilters(Builder $query, array $filters): Builder
@@ -70,11 +75,30 @@ class OrderService
     }
 
     /**
-     * @return array{order: Order, snapToken: string|null}
+     * @return array{order: Order, paymentCheckout: PaymentCheckoutResult|null, snapToken: string|null}
      */
     public function createOfflineOrder(array $data, int $userId): array
     {
-        $order = DB::transaction(function () use ($data, $userId) {
+        $taxSettings = $this->settings->getTaxAndOrderSettings();
+        $paymentSettings = $this->settings->getPaymentSettingsPublic();
+        $taxRate = (float) $taxSettings['tax_rate_decimal'];
+        $isCash = $data['paymentMethod'] === 'cash';
+
+        if ($isCash && ! $paymentSettings['cash_enabled']) {
+            throw ValidationException::withMessages([
+                'paymentMethod' => 'Cash payment is currently disabled in App Settings.',
+            ]);
+        }
+
+        if (! $isCash && ! $paymentSettings['non_cash_enabled']) {
+            throw ValidationException::withMessages([
+                'paymentMethod' => 'Non-cash payment is currently disabled in App Settings.',
+            ]);
+        }
+
+        $activeProvider = $isCash ? 'cash' : $this->paymentGatewayManager->getDefaultDriver();
+
+        $order = DB::transaction(function () use ($data, $userId, $taxRate, $taxSettings, $isCash, $activeProvider) {
             $subtotal = 0;
             $preparedItems = [];
 
@@ -89,7 +113,7 @@ class OrderService
                 }
 
                 $itemSubtotal = (float) $item->price * $cartItem['quantity'];
-                $itemTax = $itemSubtotal * self::TAX_RATE;
+                $itemTax = $itemSubtotal * $taxRate;
                 $subtotal += $itemSubtotal;
 
                 $preparedItems[] = [
@@ -103,9 +127,8 @@ class OrderService
                 $item->decrement('stock', $cartItem['quantity']);
             }
 
-            $tax = $subtotal * self::TAX_RATE;
+            $tax = $subtotal * $taxRate;
             $grandTotal = $subtotal + $tax;
-            $isCash = $data['paymentMethod'] === 'cash';
             $paymentAmount = (float) ($data['paymentAmount'] ?? 0);
 
             if ($isCash && $paymentAmount < $grandTotal) {
@@ -121,15 +144,17 @@ class OrderService
             $changeAmount = $isCash ? $paymentAmount - $grandTotal : 0;
 
             $order = Order::create([
-                'order_code' => $this->generateOrderCode(),
+                'order_code' => $this->generateOrderCode($taxSettings['order_prefix']),
                 'customer_name' => $data['customerName'],
                 'user_id' => $userId,
                 'subtotal' => $subtotal,
+                'tax_rate' => $taxRate,
                 'tax' => $tax,
                 'grand_total' => $grandTotal,
                 'status' => $isCash ? OrderStatus::SETTLEMENT : OrderStatus::PENDING,
-                'table_number' => $data['tableNumber'],
+                'table_number' => (int) ($data['tableNumber'] ?? 0),
                 'payment_method' => $data['paymentMethod'],
+                'payment_provider' => $activeProvider,
                 'payment_amount' => $paymentAmount,
                 'change_amount' => $changeAmount,
                 'note' => $data['note'] ?? null,
@@ -141,25 +166,34 @@ class OrderService
             return $order->load('orderItems.item', 'user');
         });
 
-        $snapToken = null;
+        $paymentCheckout = null;
 
-        if ($data['paymentMethod'] === 'transfer') {
+        if (! $isCash) {
             try {
-                $snapToken = $this->midtransService->createSnapToken($order);
-                $order->update(['snap_token' => $snapToken]);
+                $gateway = $this->paymentGatewayManager->driver($activeProvider);
+                $paymentCheckout = $gateway->createPayment($order);
+
+                $order->update([
+                    'payment_provider' => $paymentCheckout->provider,
+                    'payment_reference' => $paymentCheckout->externalReference,
+                    'payment_payload' => $paymentCheckout->toArray(),
+                    'snap_token' => $paymentCheckout->snapToken,
+                ]);
             } catch (\Throwable $e) {
-                Log::error('Failed to generate Midtrans Snap token: '.$e->getMessage(), [
+                Log::error('Failed to initialize payment session: '.$e->getMessage(), [
+                    'provider' => $activeProvider,
                     'order_code' => $order->order_code,
                 ]);
                 $this->cancelOrder($order);
 
-                throw new \RuntimeException('Failed to initialize Midtrans payment session.', previous: $e);
+                throw new \RuntimeException('Failed to initialize payment session.', previous: $e);
             }
         }
 
         return [
             'order' => $order,
-            'snapToken' => $snapToken,
+            'paymentCheckout' => $paymentCheckout,
+            'snapToken' => $paymentCheckout?->snapToken,
         ];
     }
 
@@ -224,24 +258,22 @@ class OrderService
     /**
      * @return array{status: int, message: string}
      */
-    public function handleMidtransWebhook(object $notification): array
+    public function handlePaymentWebhook(NormalizedPaymentWebhook $event): array
     {
-        $orderId = $notification->order_id;
-        $transactionStatus = $notification->transaction_status;
-        $fraudStatus = $notification->fraud_status ?? null;
-        $transactionId = $notification->transaction_id ?? null;
-
-        Log::info('Midtrans Webhook Received', [
-            'order_id' => $orderId,
-            'status' => $transactionStatus,
-            'fraud' => $fraudStatus,
+        Log::info('Payment Webhook Received', [
+            'provider' => $event->provider,
+            'order_code' => $event->orderCode,
+            'status' => $event->status->value,
+            'raw_status' => $event->rawStatus,
         ]);
 
-        return DB::transaction(function () use ($orderId, $transactionStatus, $fraudStatus, $transactionId) {
-            $order = Order::where('order_code', $orderId)->lockForUpdate()->first();
+        return DB::transaction(function () use ($event) {
+            $order = Order::where('order_code', $event->orderCode)->lockForUpdate()->first();
 
             if (! $order) {
-                Log::warning("Midtrans Webhook: Order {$orderId} not found.");
+                Log::warning("Payment Webhook: Order {$event->orderCode} not found.", [
+                    'provider' => $event->provider,
+                ]);
 
                 return ['status' => 404, 'message' => 'Order not found'];
             }
@@ -254,51 +286,55 @@ class OrderService
                 return ['status' => 200, 'message' => 'Already cancelled'];
             }
 
-            switch ($transactionStatus) {
-                case 'capture':
-                    if ($fraudStatus === 'accept') {
-                        $order->update([
-                            'status' => OrderStatus::SETTLEMENT,
-                            'midtrans_transaction_id' => $transactionId,
-                        ]);
-                    } else {
-                        Log::warning("Midtrans Capture with fraud status: {$fraudStatus}");
-                    }
-                    break;
+            $referenceUpdates = [
+                'payment_provider' => $event->provider,
+            ];
 
-                case 'settlement':
+            if ($event->externalReference !== null) {
+                $referenceUpdates['payment_reference'] = $event->externalReference;
+
+                if ($event->provider === 'midtrans') {
+                    $referenceUpdates['midtrans_transaction_id'] = $event->externalReference;
+                }
+            }
+
+            switch ($event->status) {
+                case NormalizedWebhookStatus::PAID:
                     $order->update([
+                        ...$referenceUpdates,
                         'status' => OrderStatus::SETTLEMENT,
-                        'midtrans_transaction_id' => $transactionId,
                     ]);
                     break;
 
-                case 'pending':
+                case NormalizedWebhookStatus::PENDING:
                     $order->update([
+                        ...$referenceUpdates,
                         'status' => OrderStatus::PENDING,
-                        'midtrans_transaction_id' => $transactionId,
                     ]);
                     break;
 
-                case 'deny':
-                case 'cancel':
+                case NormalizedWebhookStatus::CANCELLED:
                     $this->restoreStock($order);
                     $order->update([
+                        ...$referenceUpdates,
                         'status' => OrderStatus::CANCEL,
-                        'midtrans_transaction_id' => $transactionId,
                     ]);
                     break;
 
-                case 'expire':
+                case NormalizedWebhookStatus::EXPIRED:
                     $this->restoreStock($order);
                     $order->update([
+                        ...$referenceUpdates,
                         'status' => OrderStatus::EXPIRE,
-                        'midtrans_transaction_id' => $transactionId,
                     ]);
                     break;
 
-                default:
-                    Log::info("Midtrans: Unhandled status '{$transactionStatus}' for {$orderId}");
+                case NormalizedWebhookStatus::IGNORED:
+                    Log::info('Payment Webhook: Ignored status', [
+                        'provider' => $event->provider,
+                        'order_code' => $event->orderCode,
+                        'raw_status' => $event->rawStatus,
+                    ]);
                     break;
             }
 
@@ -322,24 +358,38 @@ class OrderService
     /**
      * @return array<string, mixed>
      */
-    public function formatReceiptPayload(Order $order, ?string $snapToken = null, ?string $message = null): array
-    {
+    public function formatReceiptPayload(
+        Order $order,
+        ?PaymentCheckoutResult $paymentCheckout = null,
+        ?string $message = null,
+    ): array {
         $order->loadMissing(['user', 'orderItems.item']);
+        $store = $this->settings->getStoreSettings();
+        $taxSettings = $this->settings->getTaxAndOrderSettings();
 
         $payload = [
             'orderCode' => $order->order_code,
             'grandTotal' => (float) $order->grand_total,
             'subtotal' => (float) $order->subtotal,
+            'taxRate' => (float) ($order->tax_rate ?? self::TAX_RATE),
+            'taxLabel' => $taxSettings['tax_label'],
             'tax' => (float) $order->tax,
             'discount' => (float) $order->discount,
             'customerName' => $order->customer_name,
             'cashierName' => $order->user->name ?? 'System',
             'tableNumber' => $order->table_number,
             'paymentMethod' => $order->payment_method,
+            'paymentProvider' => $order->payment_provider,
             'paymentAmount' => (float) $order->payment_amount,
             'changeAmount' => (float) $order->change_amount,
             'note' => $order->note,
             'createdAt' => $order->created_at->toISOString(),
+            'storeName' => $store['name'],
+            'storeAddress' => $store['address'],
+            'storePhone' => $store['phone'],
+            'receiptFooter' => $store['receipt_footer'],
+            'showCashier' => $store['show_cashier_on_receipt'],
+            'showTable' => $store['show_table_on_receipt'],
             'items' => $order->orderItems->map(fn ($oi) => [
                 'name' => $oi->item->name ?? 'Unknown',
                 'quantity' => $oi->quantity,
@@ -347,6 +397,14 @@ class OrderService
                 'total' => (float) $oi->total_price,
             ])->toArray(),
         ];
+
+        $checkoutArray = $paymentCheckout?->toArray() ?? $order->payment_payload;
+
+        if ($checkoutArray !== null) {
+            $payload['paymentCheckout'] = $checkoutArray;
+        }
+
+        $snapToken = $paymentCheckout?->snapToken ?? $order->snap_token;
 
         if ($snapToken !== null) {
             $payload['snapToken'] = $snapToken;
@@ -359,10 +417,12 @@ class OrderService
         return $payload;
     }
 
-    private function generateOrderCode(): string
+    private function generateOrderCode(string $prefix = 'TRX'): string
     {
+        $cleanPrefix = preg_replace('/[^A-Z0-9]/', '', strtoupper($prefix)) ?: 'TRX';
+
         do {
-            $code = 'TRX-'.now()->format('Ymd').'-'.strtoupper(Str::random(6));
+            $code = $cleanPrefix.'-'.now()->format('Ymd').'-'.strtoupper(Str::random(6));
         } while (Order::where('order_code', $code)->exists());
 
         return $code;

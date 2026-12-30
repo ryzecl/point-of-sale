@@ -11,7 +11,13 @@ import {
 } from '@/components/ui/card';
 import type { CartItem } from '@/hooks/use-cart';
 import { formatCurrency } from '@/lib/format-utils';
-import type { CheckoutData, Item } from '@/types';
+import type {
+    CheckoutData,
+    Item,
+    PaymentAvailability,
+    PaymentClientConfig,
+    TaxOrderSettings,
+} from '@/types';
 import CheckoutDialog from './CheckoutDialog';
 
 interface CartSidebarProps {
@@ -19,6 +25,9 @@ interface CartSidebarProps {
     subtotal: number;
     tax: number;
     grandTotal: number;
+    taxSettings: TaxOrderSettings;
+    paymentConfig: PaymentClientConfig;
+    paymentAvailability: PaymentAvailability;
     isCheckoutOpen: boolean;
     setIsCheckoutOpen: (open: boolean) => void;
     onAddToCart: (item: Item) => void;
@@ -32,6 +41,9 @@ export default function CartSidebar({
     subtotal,
     tax,
     grandTotal,
+    taxSettings,
+    paymentConfig,
+    paymentAvailability,
     isCheckoutOpen,
     setIsCheckoutOpen,
     onAddToCart,
@@ -181,20 +193,23 @@ export default function CartSidebar({
                                     {formatCurrency(subtotal)}
                                 </span>
                             </div>
-                            <div className="flex justify-between text-sm font-medium">
-                                <span className="flex items-center gap-2 text-muted-foreground">
-                                    Tax (10%)
-                                    <Badge
-                                        variant="secondary"
-                                        className="h-4 px-1 text-[10px]"
-                                    >
-                                        VAT
-                                    </Badge>
-                                </span>
-                                <span className="tabular-nums">
-                                    {formatCurrency(tax)}
-                                </span>
-                            </div>
+                            {taxSettings.tax_enabled && (
+                                <div className="flex justify-between text-sm font-medium">
+                                    <span className="flex items-center gap-2 text-muted-foreground">
+                                        {taxSettings.tax_label} (
+                                        {taxSettings.tax_rate}%)
+                                        <Badge
+                                            variant="secondary"
+                                            className="h-4 px-1 text-[10px]"
+                                        >
+                                            Tax
+                                        </Badge>
+                                    </span>
+                                    <span className="tabular-nums">
+                                        {formatCurrency(tax)}
+                                    </span>
+                                </div>
+                            )}
                             <div className="border-t border-dashed border-border pt-3">
                                 <div className="flex items-center justify-between rounded-lg border border-border bg-background p-3.5">
                                     <span className="text-base font-bold">
@@ -212,6 +227,9 @@ export default function CartSidebar({
                             setOpen={setIsCheckoutOpen}
                             cartLength={cart.length}
                             totalAmount={grandTotal}
+                            taxSettings={taxSettings}
+                            paymentConfig={paymentConfig}
+                            paymentAvailability={paymentAvailability}
                             onOrderSubmit={onOrderSubmit}
                         />
                     </CardFooter>

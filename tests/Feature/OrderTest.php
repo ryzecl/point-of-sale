@@ -7,9 +7,14 @@ use App\Models\Item;
 use App\Models\Order;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\MidtransService;
+use App\Services\Payment\Contracts\PaymentGatewayContract;
+use App\Services\Payment\DTOs\PaymentCheckoutResult;
+use App\Services\Payment\Enums\PaymentFlow;
+use App\Services\Payment\PaymentGatewayManager;
+use App\Services\SettingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Mockery;
 use Mockery\MockInterface;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
@@ -67,8 +72,10 @@ class OrderTest extends TestCase
 
         $this->assertDatabaseHas('orders', [
             'payment_method' => 'cash',
+            'payment_provider' => 'cash',
             'status' => OrderStatus::SETTLEMENT->value,
             'table_number' => 5,
+            'tax_rate' => 0.1,
             'grand_total' => 22000,
         ]);
 
@@ -77,10 +84,18 @@ class OrderTest extends TestCase
 
     public function test_cashier_can_create_transfer_order_and_receive_snap_token(): void
     {
-        $this->mock(MidtransService::class, function (MockInterface $mock) {
-            $mock->shouldReceive('createSnapToken')
-                ->once()
-                ->andReturn('fake-snap-token-123');
+        $gatewayMock = Mockery::mock(PaymentGatewayContract::class);
+        $gatewayMock->shouldReceive('createPayment')
+            ->once()
+            ->andReturn(new PaymentCheckoutResult(
+                provider: 'midtrans',
+                flow: PaymentFlow::SNAP_POPUP,
+                snapToken: 'fake-snap-token-123',
+            ));
+
+        $this->mock(PaymentGatewayManager::class, function (MockInterface $mock) use ($gatewayMock) {
+            $mock->shouldReceive('getDefaultDriver')->andReturn('midtrans');
+            $mock->shouldReceive('driver')->with('midtrans')->andReturn($gatewayMock);
         });
 
         $response = $this->actingAs($this->cashier)->post(route('cashier.store'), [
@@ -102,9 +117,70 @@ class OrderTest extends TestCase
 
         $this->assertDatabaseHas('orders', [
             'payment_method' => 'transfer',
+            'payment_provider' => 'midtrans',
             'status' => OrderStatus::PENDING->value,
             'snap_token' => 'fake-snap-token-123',
         ]);
+    }
+
+    public function test_cashier_can_create_order_with_manual_qris_gateway(): void
+    {
+        $settings = app(SettingService::class);
+        $settings->set('payment', 'payment.active_provider', 'manual_qris');
+        $settings->set('payment', 'payment.manual_qris.instructions', 'Scan counter QRIS.');
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.store'), [
+            'cart' => [
+                ['id' => $this->item->id, 'quantity' => 1],
+            ],
+            'tableNumber' => 2,
+            'paymentMethod' => 'transfer',
+            'paymentAmount' => 11000,
+            'customerName' => 'QRIS Customer',
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('orderSuccess');
+
+        $orderSuccess = session('orderSuccess');
+        $this->assertEquals('qr_display', $orderSuccess['paymentCheckout']['flow']);
+
+        $this->assertDatabaseHas('orders', [
+            'payment_method' => 'transfer',
+            'payment_provider' => 'manual_qris',
+            'status' => OrderStatus::PENDING->value,
+        ]);
+    }
+
+    public function test_dynamic_tax_rate_and_optional_table_number_are_applied(): void
+    {
+        $settings = app(SettingService::class);
+        $settings->setMany('tax_order', [
+            'tax.enabled' => true,
+            'tax.rate' => 11,
+            'tax.label' => 'PPN',
+            'order.prefix' => 'INV',
+            'order.require_table_number' => false,
+        ]);
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.store'), [
+            'cart' => [
+                ['id' => $this->item->id, 'quantity' => 1],
+            ],
+            'tableNumber' => null,
+            'paymentMethod' => 'cash',
+            'paymentAmount' => 12000,
+            'customerName' => 'Takeaway Customer',
+        ]);
+
+        $response->assertRedirect();
+
+        $order = Order::firstOrFail();
+        $this->assertStringStartsWith('INV-', $order->order_code);
+        $this->assertEquals(0.11, (float) $order->tax_rate);
+        $this->assertEquals(1100, (float) $order->tax);
+        $this->assertEquals(11100, (float) $order->grand_total);
+        $this->assertEquals(0, $order->table_number);
     }
 
     public function test_order_creation_fails_if_stock_is_insufficient(): void
@@ -163,12 +239,16 @@ class OrderTest extends TestCase
         $this->assertDatabaseCount('orders', 0);
     }
 
-    public function test_transfer_order_restores_stock_when_midtrans_fails(): void
+    public function test_transfer_order_restores_stock_when_gateway_fails(): void
     {
-        $this->mock(MidtransService::class, function (MockInterface $mock) {
-            $mock->shouldReceive('createSnapToken')
-                ->once()
-                ->andThrow(new \RuntimeException('Midtrans down'));
+        $gatewayMock = Mockery::mock(PaymentGatewayContract::class);
+        $gatewayMock->shouldReceive('createPayment')
+            ->once()
+            ->andThrow(new \RuntimeException('Gateway down'));
+
+        $this->mock(PaymentGatewayManager::class, function (MockInterface $mock) use ($gatewayMock) {
+            $mock->shouldReceive('getDefaultDriver')->andReturn('midtrans');
+            $mock->shouldReceive('driver')->with('midtrans')->andReturn($gatewayMock);
         });
 
         $response = $this->actingAs($this->cashier)->post(route('cashier.store'), [
@@ -221,18 +301,15 @@ class OrderTest extends TestCase
             'discount' => 0,
         ]);
 
-        // Cashier can settle pending order, cannot cook it.
         $this->actingAs($this->cashier)->post(route('orders.updateStatus', $order))->assertRedirect();
         $this->assertEquals(OrderStatus::SETTLEMENT, $order->fresh()->status);
 
         $this->actingAs($this->cashier)->post(route('orders.updateStatus', $order))->assertSessionHas('error');
         $this->assertEquals(OrderStatus::SETTLEMENT, $order->fresh()->status);
 
-        // Chef can advance settlement -> cooked.
         $this->actingAs($chef)->post(route('orders.updateStatus', $order))->assertRedirect();
         $this->assertEquals(OrderStatus::COOKED, $order->fresh()->status);
 
-        // Admin/super_admin can advance cooked -> served (and any earlier step).
         $this->actingAs($admin)->post(route('orders.updateStatus', $order))->assertRedirect();
         $this->assertEquals(OrderStatus::SERVED, $order->fresh()->status);
 

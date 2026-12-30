@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { useForm, usePage } from '@inertiajs/react';
 import { EditIcon, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import InputError from '@/components/input-error';
@@ -25,7 +25,7 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import type { Category, Item } from '@/types';
+import type { Category, Item, PublicAppSettings } from '@/types';
 
 interface FormItemProps {
     item?: Item;
@@ -43,6 +43,9 @@ const FormItem = ({
     hideTrigger = false,
 }: FormItemProps) => {
     const isEdit = !!item;
+    const { appSettings } = usePage<{ appSettings?: PublicAppSettings }>()
+        .props;
+    const defaultMinStock = appSettings?.tax.default_min_stock ?? 5;
     const [internalOpen, setInternalOpen] = useState(false);
     const open = controlledOpen ?? internalOpen;
     const setOpen = onOpenChange ?? setInternalOpen;
@@ -61,7 +64,7 @@ const FormItem = ({
         description: item?.description || '',
         price: item?.price,
         stock: item?.stock,
-        min_stock: item?.min_stock,
+        min_stock: item?.min_stock ?? defaultMinStock,
         category_id: item?.category_id?.toString() || '',
         is_active: item ? !!item.is_active : true,
         img: null as File | string | null,

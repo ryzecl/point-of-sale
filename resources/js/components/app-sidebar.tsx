@@ -4,6 +4,7 @@ import {
     ClipboardPen,
     LayoutGrid,
     NotepadText,
+    Settings,
     ShieldUser,
     ShoppingCart,
     Tags,
@@ -96,6 +97,20 @@ const navGroups: NavGroup[] = [
                 href: '/roles',
                 icon: ShieldUser,
                 permissions: ['role.view'],
+            },
+        ],
+    },
+    {
+        label: 'System',
+        items: [
+            {
+                title: 'App Settings',
+                href: '/app-settings',
+                icon: Settings,
+                permissions: [
+                    'setting.store.manage',
+                    'setting.payment.manage',
+                ],
             },
         ],
     },

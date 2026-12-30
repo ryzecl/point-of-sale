@@ -7,10 +7,9 @@ use App\Models\Item;
 use App\Models\Order;
 use App\Models\Role;
 use App\Models\User;
-use App\Services\MidtransService;
+use App\Services\SettingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
-use Midtrans\Notification;
 use Tests\TestCase;
 
 class MidtransWebhookTest extends TestCase
@@ -21,9 +20,13 @@ class MidtransWebhookTest extends TestCase
 
     private Item $item;
 
+    private string $serverKey = 'SB-Mid-server-test-key-1234';
+
     protected function setUp(): void
     {
         parent::setUp();
+
+        app(SettingService::class)->set('payment', 'payment.midtrans.server_key', $this->serverKey);
 
         $role = Role::create(['name' => 'cashier']);
         $user = User::factory()->create();
@@ -50,6 +53,7 @@ class MidtransWebhookTest extends TestCase
             'status' => OrderStatus::PENDING,
             'table_number' => 1,
             'payment_method' => 'transfer',
+            'payment_provider' => 'midtrans',
             'payment_amount' => 11000,
             'change_amount' => 0,
             'discount' => 0,
@@ -64,69 +68,96 @@ class MidtransWebhookTest extends TestCase
         ]);
     }
 
-    private function mockNotification(string $orderId, string $status, ?string $fraud = null, ?string $txId = 'midtrans-tx-001'): void
-    {
-        $this->mock(MidtransService::class, function ($mock) use ($orderId, $status, $fraud, $txId) {
-            $notification = \Mockery::mock(Notification::class);
-            $notification->order_id = $orderId;
-            $notification->transaction_status = $status;
-            $notification->fraud_status = $fraud;
-            $notification->transaction_id = $txId;
+    /**
+     * @return array<string, string>
+     */
+    private function buildMidtransPayload(
+        string $orderId,
+        string $transactionStatus,
+        ?string $fraudStatus = 'accept',
+        string $transactionId = 'midtrans-tx-001',
+        string $statusCode = '200',
+        string $grossAmount = '11000.00',
+    ): array {
+        $signature = hash('sha512', $orderId.$statusCode.$grossAmount.$this->serverKey);
 
-            $mock->shouldReceive('handleNotification')->andReturn($notification);
-        });
+        return [
+            'order_id' => $orderId,
+            'transaction_status' => $transactionStatus,
+            'fraud_status' => $fraudStatus ?? '',
+            'transaction_id' => $transactionId,
+            'status_code' => $statusCode,
+            'gross_amount' => $grossAmount,
+            'signature_key' => $signature,
+        ];
     }
 
-    public function test_webhook_updates_order_to_settlement(): void
+    public function test_generic_webhook_updates_order_to_settlement(): void
     {
-        $this->mockNotification('TRX-TEST-001', 'settlement', 'accept', 'midtrans-tx-001');
+        $payload = $this->buildMidtransPayload('TRX-TEST-001', 'settlement');
 
-        $response = $this->postJson('/api/webhook/midtrans', []);
-
-        $response->assertStatus(200);
-        $response->assertJson(['message' => 'Webhook processed']);
+        $this->postJson('/api/webhooks/payment/midtrans', $payload)
+            ->assertStatus(200)
+            ->assertJson(['message' => 'Webhook processed']);
 
         $this->order->refresh();
         $this->assertEquals(OrderStatus::SETTLEMENT, $this->order->status);
+        $this->assertEquals('midtrans-tx-001', $this->order->payment_reference);
         $this->assertEquals('midtrans-tx-001', $this->order->midtrans_transaction_id);
     }
 
-    public function test_webhook_updates_order_to_cancel_and_restores_stock_once(): void
+    public function test_legacy_webhook_route_updates_order_to_cancel_and_restores_stock_once(): void
     {
-        $this->mockNotification('TRX-TEST-001', 'cancel', null, 'midtrans-tx-002');
+        $payload = $this->buildMidtransPayload('TRX-TEST-001', 'cancel', null, 'midtrans-tx-002');
 
-        $this->postJson('/api/webhook/midtrans', [])
+        $this->postJson('/api/webhook/midtrans', $payload)
             ->assertStatus(200)
             ->assertJson(['message' => 'Webhook processed']);
 
         $this->assertEquals(OrderStatus::CANCEL, $this->order->fresh()->status);
         $this->assertEquals(12, $this->item->fresh()->stock);
 
-        // Duplicate cancel notification must not restore stock again.
-        $this->postJson('/api/webhook/midtrans', [])
+        $this->postJson('/api/webhook/midtrans', $payload)
             ->assertStatus(200)
             ->assertJson(['message' => 'Already cancelled']);
 
         $this->assertEquals(12, $this->item->fresh()->stock);
     }
 
+    public function test_webhook_rejects_invalid_signature(): void
+    {
+        $payload = $this->buildMidtransPayload('TRX-TEST-001', 'settlement');
+        $payload['signature_key'] = 'invalid-signature';
+
+        $this->postJson('/api/webhooks/payment/midtrans', $payload)
+            ->assertStatus(403)
+            ->assertJson(['message' => 'Invalid signature']);
+    }
+
+    public function test_webhook_returns_404_for_unknown_provider(): void
+    {
+        $this->postJson('/api/webhooks/payment/unknown-gateway', [])
+            ->assertStatus(404)
+            ->assertJson(['message' => 'Unknown payment provider']);
+    }
+
     public function test_webhook_returns_404_if_order_not_found(): void
     {
-        $this->mockNotification('UNKNOWN-TRX', 'settlement');
+        $payload = $this->buildMidtransPayload('UNKNOWN-TRX', 'settlement');
 
-        $this->postJson('/api/webhook/midtrans', [])
+        $this->postJson('/api/webhooks/payment/midtrans', $payload)
             ->assertStatus(404)
             ->assertJson(['message' => 'Order not found']);
     }
 
     public function test_webhook_ignores_already_settled_cooked_and_served_orders(): void
     {
-        $this->mockNotification('TRX-TEST-001', 'cancel');
+        $payload = $this->buildMidtransPayload('TRX-TEST-001', 'cancel');
 
         foreach ([OrderStatus::SETTLEMENT, OrderStatus::COOKED, OrderStatus::SERVED] as $status) {
             $this->order->update(['status' => $status]);
 
-            $this->postJson('/api/webhook/midtrans', [])
+            $this->postJson('/api/webhooks/payment/midtrans', $payload)
                 ->assertStatus(200)
                 ->assertJson(['message' => 'Already settled']);
 

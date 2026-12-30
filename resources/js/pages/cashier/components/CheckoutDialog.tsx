@@ -14,13 +14,21 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { formatCurrency } from '@/lib/format-utils';
-import type { CheckoutData } from '@/types';
+import type {
+    CheckoutData,
+    PaymentAvailability,
+    PaymentClientConfig,
+    TaxOrderSettings,
+} from '@/types';
 
 interface CheckoutDialogProps {
     open: boolean;
     setOpen: (open: boolean) => void;
     cartLength: number;
     totalAmount: number;
+    taxSettings: TaxOrderSettings;
+    paymentConfig: PaymentClientConfig;
+    paymentAvailability: PaymentAvailability;
     onOrderSubmit: (data: CheckoutData) => void;
 }
 
@@ -29,10 +37,16 @@ export default function CheckoutDialog({
     setOpen,
     cartLength,
     totalAmount,
+    taxSettings,
+    paymentConfig,
+    paymentAvailability,
     onOrderSubmit,
 }: CheckoutDialogProps) {
+    const defaultMethod = paymentAvailability.cash_enabled
+        ? 'cash'
+        : 'transfer';
     const [customerName, setCustomerName] = useState('');
-    const [paymentMethod, setPaymentMethod] = useState('cash');
+    const [paymentMethod, setPaymentMethod] = useState(defaultMethod);
     const [paymentAmount, setPaymentAmount] = useState<number | ''>('');
     const [tableNumber, setTableNumber] = useState<number | ''>('');
     const [note, setNote] = useState('');
@@ -52,15 +66,18 @@ export default function CheckoutDialog({
             customerName,
             paymentMethod,
             paymentAmount: finalPaymentAmount,
-            tableNumber: tableNumber as number,
+            tableNumber: tableNumber === '' ? null : tableNumber,
             note,
         });
     };
 
+    const isTableInvalid =
+        taxSettings.require_table_number &&
+        (tableNumber === '' || tableNumber < 1);
+
     const isSubmitDisabled =
         customerName.trim() === '' ||
-        tableNumber === '' ||
-        tableNumber < 1 ||
+        isTableInvalid ||
         (paymentMethod === 'cash' &&
             (paymentAmount === '' || paymentAmount < totalAmount));
 
@@ -75,7 +92,7 @@ export default function CheckoutDialog({
                     setPaymentAmount('');
                     setTableNumber('');
                     setNote('');
-                    setPaymentMethod('cash');
+                    setPaymentMethod(defaultMethod);
                 }
             }}
         >
@@ -105,7 +122,9 @@ export default function CheckoutDialog({
                             Billing Info
                         </span>
                         <span className="text-xs text-muted-foreground">
-                            Subtotal + Tax 10%
+                            {taxSettings.tax_enabled
+                                ? `Subtotal + ${taxSettings.tax_label} ${taxSettings.tax_rate}%`
+                                : 'Tax disabled'}
                         </span>
                     </div>
                     <span className="text-2xl font-bold text-primary tabular-nums">
@@ -131,12 +150,23 @@ export default function CheckoutDialog({
                 <div className="grid gap-4 py-2">
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                         <div className="flex flex-col gap-2">
-                            <Label htmlFor="table">Table No.</Label>
+                            <Label htmlFor="table">
+                                Table No.{' '}
+                                {!taxSettings.require_table_number && (
+                                    <span className="text-xs font-normal text-muted-foreground">
+                                        (Optional)
+                                    </span>
+                                )}
+                            </Label>
                             <Input
                                 id="table"
                                 type="number"
-                                min={1}
-                                placeholder="e.g. 12"
+                                min={taxSettings.require_table_number ? 1 : 0}
+                                placeholder={
+                                    taxSettings.require_table_number
+                                        ? 'e.g. 12'
+                                        : '0 for takeaway'
+                                }
                                 className="h-11 text-base md:text-sm"
                                 value={tableNumber}
                                 onChange={(e) =>
@@ -152,37 +182,43 @@ export default function CheckoutDialog({
                         <div className="flex flex-col gap-2">
                             <Label>Payment Method</Label>
                             <div className="grid grid-cols-2 gap-3">
-                                <button
-                                    type="button"
-                                    onClick={() => setPaymentMethod('cash')}
-                                    className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
-                                        paymentMethod === 'cash'
-                                            ? 'border-primary bg-primary/10 text-primary'
-                                            : 'border-input bg-background text-muted-foreground hover:bg-muted'
-                                    }`}
-                                >
-                                    <Banknote
-                                        className="h-4 w-4"
-                                        aria-hidden="true"
-                                    />
-                                    <span>Cash</span>
-                                </button>
+                                {paymentAvailability.cash_enabled && (
+                                    <button
+                                        type="button"
+                                        onClick={() => setPaymentMethod('cash')}
+                                        className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+                                            paymentMethod === 'cash'
+                                                ? 'border-primary bg-primary/10 text-primary'
+                                                : 'border-input bg-background text-muted-foreground hover:bg-muted'
+                                        }`}
+                                    >
+                                        <Banknote
+                                            className="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                        <span>Cash</span>
+                                    </button>
+                                )}
 
-                                <button
-                                    type="button"
-                                    onClick={() => setPaymentMethod('transfer')}
-                                    className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
-                                        paymentMethod === 'transfer'
-                                            ? 'border-primary bg-primary/10 text-primary'
-                                            : 'border-input bg-background text-muted-foreground hover:bg-muted'
-                                    }`}
-                                >
-                                    <QrCode
-                                        className="h-4 w-4"
-                                        aria-hidden="true"
-                                    />
-                                    <span>Bank / QRIS</span>
-                                </button>
+                                {paymentAvailability.non_cash_enabled && (
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            setPaymentMethod('transfer')
+                                        }
+                                        className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none ${
+                                            paymentMethod === 'transfer'
+                                                ? 'border-primary bg-primary/10 text-primary'
+                                                : 'border-input bg-background text-muted-foreground hover:bg-muted'
+                                        }`}
+                                    >
+                                        <QrCode
+                                            className="h-4 w-4"
+                                            aria-hidden="true"
+                                        />
+                                        <span>{paymentConfig.label}</span>
+                                    </button>
+                                )}
                             </div>
                         </div>
                     </div>
@@ -244,8 +280,9 @@ export default function CheckoutDialog({
                     {paymentMethod === 'transfer' && (
                         <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 dark:border-blue-800/60 dark:bg-blue-950/40">
                             <p className="text-sm text-blue-800 dark:text-blue-200">
-                                You will be redirected to the Midtrans payment
-                                modal after clicking the button below.
+                                {paymentConfig.flow === 'qr_display'
+                                    ? `The ${paymentConfig.label} code will be displayed after you place this order. Confirm payment on the Orders page.`
+                                    : `You will continue to ${paymentConfig.label} after clicking the button below.`}
                             </p>
                         </div>
                     )}

@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Enums\PermissionName;
+use App\Services\SettingService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -15,6 +16,10 @@ class HandleInertiaRequests extends Middleware
      */
     protected $rootView = 'app';
 
+    public function __construct(
+        private readonly SettingService $settings
+    ) {}
+
     public function version(Request $request): ?string
     {
         return parent::version($request);
@@ -26,10 +31,12 @@ class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+        $publicSettings = $this->settings->getPublicSettings();
 
         return [
             ...parent::share($request),
-            'name' => config('app.name'),
+            'name' => $publicSettings['store']['name'],
+            'appSettings' => $publicSettings,
             'auth' => [
                 'user' => $user,
                 'roles' => $user ? $user->getRoleNames()->toArray() : [],
@@ -45,6 +52,7 @@ class HandleInertiaRequests extends Middleware
                 'error' => $request->session()->get('error'),
                 'warning' => $request->session()->get('warning'),
                 'orderSuccess' => $request->session()->get('orderSuccess'),
+                'paymentTestResult' => $request->session()->get('paymentTestResult'),
             ],
         ];
     }

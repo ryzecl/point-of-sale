@@ -9,6 +9,8 @@ use App\Models\Category;
 use App\Models\Item;
 use App\Services\ItemService;
 use App\Services\OrderService;
+use App\Services\Payment\PaymentGatewayManager;
+use App\Services\SettingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -19,7 +21,9 @@ use Inertia\Inertia;
 class OfflineOrderController extends Controller
 {
     public function __construct(
-        private readonly OrderService $orderService
+        private readonly OrderService $orderService,
+        private readonly SettingService $settingService,
+        private readonly PaymentGatewayManager $paymentGatewayManager,
     ) {}
 
     public function index(Request $request, ItemService $itemService)
@@ -39,8 +43,9 @@ class OfflineOrderController extends Controller
             'items' => ItemResource::collection($query->paginate($perPage)->withQueryString()),
             'categories' => CategoryResource::collection(Category::all()),
             'filters' => $request->only(['search', 'category_id', 'min_price', 'max_price', 'stock_status']),
-            'midtransClientKey' => config('midtrans.client_key'),
-            'midtransSnapUrl' => config('midtrans.snap_url'),
+            'paymentConfig' => $this->paymentGatewayManager->driver()->getClientConfig(),
+            'paymentAvailability' => $this->settingService->getPaymentSettingsPublic(),
+            'taxSettings' => $this->settingService->getTaxAndOrderSettings(),
         ]);
     }
 
@@ -51,7 +56,7 @@ class OfflineOrderController extends Controller
             $result = $this->orderService->createOfflineOrder($validated, (int) Auth::id());
 
             $order = $result['order'];
-            $snapToken = $result['snapToken'];
+            $paymentCheckout = $result['paymentCheckout'];
 
             $message = $validated['paymentMethod'] === 'cash'
                 ? "Order #{$order->order_code} processed successfully!"
@@ -59,7 +64,7 @@ class OfflineOrderController extends Controller
 
             return back()->with(
                 'orderSuccess',
-                $this->orderService->formatReceiptPayload($order, $snapToken, $message)
+                $this->orderService->formatReceiptPayload($order, $paymentCheckout, $message)
             );
         } catch (ValidationException $e) {
             throw $e;

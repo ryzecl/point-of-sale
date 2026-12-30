@@ -4,9 +4,7 @@ import type { Item } from '@/types';
 
 export type CartItem = Item & { quantity: number };
 
-const TAX_RATE = 0.1;
-
-export function useCart() {
+export function useCart(taxRateDecimal = 0.1) {
     const [cart, setCart] = useState<CartItem[]>([]);
 
     const addToCart = useCallback((product: Item) => {
@@ -65,7 +63,7 @@ export function useCart() {
         (sum, item) => sum + Number(item.price) * item.quantity,
         0,
     );
-    const tax = subtotal * TAX_RATE;
+    const tax = subtotal * taxRateDecimal;
     const grandTotal = subtotal + tax;
 
     return {
