@@ -20,6 +20,7 @@ class Order extends Model
         'order_code',
         'customer_name',
         'user_id',
+        'cash_shift_id',
         'discount',
         'coupon_code',
         'subtotal',
@@ -27,6 +28,7 @@ class Order extends Model
         'tax',
         'grand_total',
         'status',
+        'paid_at',
         'table_number',
         'payment_method',
         'payment_provider',
@@ -43,6 +45,7 @@ class Order extends Model
     {
         return [
             'status' => OrderStatus::class,
+            'paid_at' => 'datetime',
             'discount' => 'decimal:2',
             'subtotal' => 'decimal:2',
             'tax_rate' => 'decimal:4',

@@ -34,6 +34,7 @@ The app follows `MODULAR-MONOLITH.md`: `app/` holds only the Shared Kernel (Auth
   - `Discounts` (`Discounts::admin/Index`): `Coupon`, `CouponRedemption`, `CouponService`, `CoreDiscountGateway`, `ConfirmCouponRedemptionListener`, `CouponController`, `CouponPreviewController`. Binds `DiscountGateway`; registers toggleable `discounts`.
   - `Payment`: `PaymentGatewayContract`, `PaymentGatewayManager`, `MidtransGateway`, `ManualQrisGateway`, `PaymentWebhookController`, `Routes/api.php`. Binds `PaymentGateway`.
   - `Order` (`Order::cashier/Index`, `Order::orders/*`): `Order`, `OrderItem`, `OrderService`, `CoreOrderingGateway`, `ExpirePendingOrdersCommand`, `OfflineOrderController`, `OrderController`. Binds `OrderingGateway`; registers toggleable `kitchen_workflow`.
+  - `CashManagement` (`CashManagement::Index`): `CashRegister`, `CashShift`, `CashMovement`, `CashDrawerService`; one locked-on `Register Utama`, shift opening/closing, cash in/out ledger, and daily closing summary. Binds `CashDrawerGateway`.
   - `Reporting` (`Reporting::dashboard/Index`, `Reporting::sales/Index`): read-model `DashboardService`, `ReportService`, `SalesExport` (`reporting::exports.sales`). Registers toggleable `sales_reports`.
   - `OnlineOrdering` (`OnlineOrdering::*`): strictly isolated public storefront, checkout, QR table ordering, guest history, and email notifications. Registers `online_ordering`, `StorefrontHomeHandler` (`take_over_homepage` defaults to `false`), and `StorefrontHomePropsProvider` (supplies `Menu` link and session-scoped cart/order history drawer on `landing/Index`).
 - `resources/js/app.tsx` resolves both core `./pages/**/*.tsx` and module `../../app/Modules/*/Resources/js/Pages/**/*.tsx` via `import.meta.glob`, and `resources/css/app.css` includes `@source` directives scanning `app/Modules/*/Resources/`.
@@ -70,6 +71,7 @@ The app follows `MODULAR-MONOLITH.md`: `app/` holds only the Shared Kernel (Auth
 - Payment initialization failure cancels the order and restores stock automatically (without emitting cancellation events).
 - `handlePaymentWebhook()` is idempotent on already-paid and already-cancelled orders so duplicate webhooks never double-restore stock.
 - `createPublicOrder()` (used by `OnlineOrdering` via `OrderingGateway`) **always** creates orders as `OrderStatus::PENDING` and computes prices/taxes from the database. Guests can never self-settle.
+- Cashier cash payments require an open `CashManagement` shift. `OrderService` records one idempotent cash-sale movement in the same transaction as the paid order; transfer/QRIS never change drawer cash. `paid_at` records payment time and legacy report rows fall back to `created_at`.
 - `kitchen_workflow` toggle:
   - ON: `Pending -> Settlement -> Cooked -> Served` (Chef marks `Cooked`, Cashier/Admin marks `Served`).
   - OFF: `Pending -> Settlement -> Served` (Cashier/Admin advances paid orders directly to `Served`).
@@ -140,6 +142,7 @@ php -l path/to/file.php
 ### Test Suites (`tests/Feature/` & `app/Modules/*/Tests/`)
 - `tests/Feature/ModuleSystemTest.php` (Super Admin toggle RBAC, 404 gate on disabled modules, `kitchen_workflow` bypass, global cross-module boundary & asset resolution check)
 - `app/Modules/Order/Tests/OrderTest.php` (offline cash/transfer, dynamic tax, manual QRIS, stock lock/restore, RBAC status transitions, faceted stats, domain events)
+- `app/Modules/CashManagement/Tests/CashDrawerTest.php` (opening, movement reconciliation, variance notes, one open shift, access control)
 - `app/Modules/Payment/Tests/MidtransWebhookTest.php` (generic + legacy routes, SHA512 signature verification, idempotency, stock restore, domain events)
 - `app/Modules/Settings/Tests/AppSettingTest.php` & `EmailSettingsTest.php` (RBAC, encrypted secret storage, blank-input preservation, `.env` fallback)
 - `app/Modules/AccessControl/Tests/AccessControlTest.php` (Super Admin permission filtering & deletion protection)

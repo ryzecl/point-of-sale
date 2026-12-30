@@ -20,10 +20,10 @@ class ReportService
             ->whereNull('orders.deleted_at')
             ->whereIn('orders.status', $paidStatuses)
             ->when(! empty($filters['start_date']), static function (Builder $query) use ($filters): void {
-                $query->where('orders.created_at', '>=', $filters['start_date'].' 00:00:00');
+                $query->whereRaw('COALESCE(orders.paid_at, orders.created_at) >= ?', [$filters['start_date'].' 00:00:00']);
             })
             ->when(! empty($filters['end_date']), static function (Builder $query) use ($filters): void {
-                $query->where('orders.created_at', '<=', $filters['end_date'].' 23:59:59');
+                $query->whereRaw('COALESCE(orders.paid_at, orders.created_at) <= ?', [$filters['end_date'].' 23:59:59']);
             })
             ->when(! empty($filters['payment_method']), static fn (Builder $query) => $query->where('orders.payment_method', $filters['payment_method']));
     }
@@ -57,11 +57,11 @@ class ReportService
 
         $isSqlite = DB::connection()->getDriverName() === 'sqlite';
         $hourExpression = $isSqlite
-            ? "CAST(strftime('%H', orders.created_at) AS INTEGER) as hour"
-            : 'HOUR(orders.created_at) as hour';
+            ? "CAST(strftime('%H', COALESCE(orders.paid_at, orders.created_at)) AS INTEGER) as hour"
+            : 'HOUR(COALESCE(orders.paid_at, orders.created_at)) as hour';
         $dateExpression = $isSqlite
-            ? 'date(orders.created_at) as date'
-            : 'DATE(orders.created_at) as date';
+            ? 'date(COALESCE(orders.paid_at, orders.created_at)) as date'
+            : 'DATE(COALESCE(orders.paid_at, orders.created_at)) as date';
 
         $peakHours = (clone $baseQuery)
             ->selectRaw("{$hourExpression}, COUNT(*) as total")
@@ -103,6 +103,6 @@ class ReportService
 
     public function getExportOrders(array $filters): Collection
     {
-        return $this->buildQuery($filters)->orderByDesc('orders.created_at')->get();
+        return $this->buildQuery($filters)->orderByRaw('COALESCE(orders.paid_at, orders.created_at) DESC')->get();
     }
 }

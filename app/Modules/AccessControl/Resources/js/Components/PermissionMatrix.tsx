@@ -8,6 +8,10 @@ export const PERMISSION_LABELS: Record<string, string> = {
     'dashboard.view': 'View Dashboard',
     'pos.access': 'Access Cashier (POS)',
     'order.access': 'Manage Orders',
+    'cash.shift.view': 'View Cash Closing',
+    'cash.shift.open': 'Open Cash Shift',
+    'cash.shift.close': 'Close Cash Shift',
+    'cash.movement.manage': 'Record Cash In/Out',
     'discount.manage': 'Manage Discounts',
     'item.view': 'View Menu Items',
     'item.create': 'Create Menu Items',
@@ -49,6 +53,7 @@ function getPermissionGroup(permission: string): string {
     if (
         permission.startsWith('pos.') ||
         permission.startsWith('order.') ||
+        permission.startsWith('cash.') ||
         permission.startsWith('discount.')
     ) {
         return 'Operations';

@@ -18,6 +18,10 @@ enum PermissionName: string
 
     // Order Module
     case ORDER_ACCESS = 'order.access';
+    case CASH_SHIFT_VIEW = 'cash.shift.view';
+    case CASH_SHIFT_OPEN = 'cash.shift.open';
+    case CASH_SHIFT_CLOSE = 'cash.shift.close';
+    case CASH_MOVEMENT_MANAGE = 'cash.movement.manage';
 
     // Menu/Item Module
     case ITEM_VIEW = 'item.view';

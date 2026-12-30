@@ -39,7 +39,7 @@ class ReportController extends Controller
 
         $orders = $this->reportService
             ->buildQuery($filters)
-            ->orderByDesc('orders.created_at')
+            ->orderByRaw('COALESCE(orders.paid_at, orders.created_at) DESC')
             ->paginate(15)
             ->withQueryString();
 

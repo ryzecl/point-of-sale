@@ -11,6 +11,7 @@ use App\Events\OrderPlaced;
 use App\Events\OrderStatusChanged;
 use App\Models\Role;
 use App\Models\User;
+use App\Modules\CashManagement\Services\CashDrawerService;
 use App\Modules\Catalog\Models\Item;
 use App\Modules\Order\Models\Order;
 use App\Modules\Settings\Services\SettingService;
@@ -41,6 +42,7 @@ class OrderTest extends TestCase
 
         $this->cashier = User::factory()->create();
         $this->cashier->assignRole($role);
+        app(CashDrawerService::class)->openShift((int) $this->cashier->getKey(), 0);
 
         DB::table('categories')->insert([
             ['id' => 1, 'cat_name' => 'food', 'created_at' => now(), 'updated_at' => now()],
@@ -83,6 +85,32 @@ class OrderTest extends TestCase
         ]);
 
         $this->assertEquals(48, $this->item->fresh()->stock);
+        $this->assertDatabaseHas('cash_movements', [
+            'type' => 'sale',
+            'amount' => 22000,
+        ]);
+    }
+
+    public function test_cash_order_requires_open_shift_and_does_not_reserve_stock_without_one(): void
+    {
+        $cashDrawer = app(CashDrawerService::class);
+        $shift = $cashDrawer->currentShift();
+        $cashDrawer->closeShift(
+            (int) $shift->getKey(),
+            (int) $this->cashier->getKey(),
+            0,
+        );
+
+        $this->actingAs($this->cashier)->post(route('cashier.store'), [
+            'cart' => [['id' => $this->item->id, 'quantity' => 2]],
+            'tableNumber' => 1,
+            'paymentMethod' => 'cash',
+            'paymentAmount' => 22000,
+            'customerName' => 'No Shift Customer',
+        ])->assertSessionHasErrors('paymentMethod');
+
+        $this->assertSame(50, $this->item->fresh()->stock);
+        $this->assertDatabaseCount('orders', 0);
     }
 
     public function test_cashier_can_create_transfer_order_and_receive_snap_token(): void

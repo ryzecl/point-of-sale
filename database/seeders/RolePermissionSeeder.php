@@ -30,6 +30,10 @@ class RolePermissionSeeder extends Seeder
             PermissionName::DASHBOARD_VIEW->value,
             PermissionName::POS_ACCESS->value,
             PermissionName::ORDER_ACCESS->value,
+            PermissionName::CASH_SHIFT_VIEW->value,
+            PermissionName::CASH_SHIFT_OPEN->value,
+            PermissionName::CASH_SHIFT_CLOSE->value,
+            PermissionName::CASH_MOVEMENT_MANAGE->value,
             PermissionName::USER_VIEW->value,
             PermissionName::USER_CREATE->value,
             PermissionName::USER_UPDATE->value,
@@ -51,6 +55,10 @@ class RolePermissionSeeder extends Seeder
             PermissionName::DASHBOARD_VIEW->value,
             PermissionName::POS_ACCESS->value,
             PermissionName::ORDER_ACCESS->value,
+            PermissionName::CASH_SHIFT_VIEW->value,
+            PermissionName::CASH_SHIFT_OPEN->value,
+            PermissionName::CASH_SHIFT_CLOSE->value,
+            PermissionName::CASH_MOVEMENT_MANAGE->value,
             PermissionName::REPORT_VIEW->value,
         ]);
 

@@ -122,18 +122,27 @@ app/Modules/<Nama>/
 
 ---
 
-## 3. Peta 8 Modul Aktif (`config/modules.php`)
+## 3. Peta 9 Modul Aktif (`config/modules.php`)
 
 | Modul | Tanggung Jawab | Kontrak yang Diimplementasi | Inertia Namespace | View Namespace | Feature Toggle |
 |---|---|---|---|---|---|
 | `Settings` | Pengaturan toko, pajak, gateway pembayaran terenkripsi, SMTP email, toggle modul | `AppSettingsStore`, `TransactionalMailer` | `Settings::Index` | — | — (Core) |
 | `AccessControl` | Manajemen user dan role/permission RBAC (di atas `App\Models\{User,Role}`) | — | `AccessControl::users/*`, `AccessControl::roles/*` | — | — (Core) |
 | `Catalog` | Kategori, item menu, diskon, manajemen stok atomik | `CatalogGateway` | `Catalog::items/*`, `Catalog::categories/*` | — | — (Core) |
+| `CashManagement` | Satu register utama, shift kas, ledger penjualan tunai/pergerakan kas, rekonsiliasi saldo fisik dan ringkasan closing harian | `CashDrawerGateway` | `CashManagement::Index` | — | `cash_management` (locked ON) |
 | `Discounts` | Kupon & voucher diskon (fixed/persen, max diskon, rentang waktu, kuota usage, minimal pembelian, scope channel) | `DiscountGateway` | `Discounts::admin/Index` | — | `discounts` (default ON) |
 | `Payment` | Driver pembayaran (`MidtransGateway`, `ManualQrisGateway`), webhook receiver (`POST /api/webhooks/payment/{provider}` & legacy `/api/webhook/midtrans`) | `PaymentGateway` | — | — | — (Core) |
 | `Order` | Kasir offline, daftar/detail order, transisi status, cancel/expire otomatis (`orders:expire-pending`) | `OrderingGateway` | `Order::cashier/Index`, `Order::orders/*` | — | `kitchen_workflow` (default ON) |
 | `Reporting` | Read-model analitik dashboard & laporan penjualan + export Excel (`.xlsx`) | — | `Reporting::dashboard/Index`, `Reporting::sales/Index` | `reporting::exports.sales` | `sales_reports` (default ON) |
 | `OnlineOrdering` | Storefront publik (`/`, `/menu`), QR meja (`/order/{token}`), checkout, riwayat sesi/email terverifikasi, notifikasi email | — (`HomePageHandler`) | `OnlineOrdering::admin/tables/Index`, `OnlineOrdering::public/*` | `online-ordering::mail.*` | `online_ordering` (default OFF) |
+
+### 3.1. Invariant Cash Closing
+
+- Hanya ada satu shift terbuka untuk `Register Utama`; transaksi tunai POS ditolak jika belum ada shift terbuka.
+- Penjualan tunai dicatat satu kali saat order pertama kali berstatus lunas. Transfer dan QRIS tidak menambah saldo laci.
+- Saldo harapan = saldo awal + penjualan tunai + uang masuk - uang keluar - refund tunai.
+- Menutup shift menyimpan snapshot kas harapan, kas fisik, dan selisih. Selisih wajib memiliki catatan; histori shift tidak diedit untuk menghilangkan selisih.
+- Laporan penjualan memakai `paid_at` (fallback ke `created_at` untuk order lama), sedangkan closing memakai pergerakan kas pada shift.
 
 ---
 

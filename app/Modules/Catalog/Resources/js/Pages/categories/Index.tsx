@@ -53,8 +53,20 @@ export default function Index({ categories, filters = {} }: IndexProps) {
 
     return (
         <>
-            <Head title="Category Management" />
+            <Head title="Product Categories" />
             <div className="container mx-auto">
+                <header className="border-b border-border px-5 py-5">
+                    <p className="font-mono text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+                        Catalog setup
+                    </p>
+                    <h1 className="mt-1 font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
+                        Product categories
+                    </h1>
+                    <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
+                        Group products so the cashier and online menu are easier
+                        to browse.
+                    </p>
+                </header>
                 <DataTable
                     columns={columns(canUpdate, canDelete)}
                     data={categories.data}
@@ -72,5 +84,5 @@ export default function Index({ categories, filters = {} }: IndexProps) {
 }
 
 Index.layout = {
-    breadcrumbs: [{ title: 'Category Management', href: '/categories' }],
+    breadcrumbs: [{ title: 'Product Categories', href: '/categories' }],
 };

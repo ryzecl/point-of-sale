@@ -21,9 +21,9 @@ class DashboardService
         $paidOrders = $this->paidOrdersQuery();
 
         return [
-            'todayRevenue' => (float) (clone $paidOrders)->whereBetween('created_at', [$todayStart, $todayEnd])->sum('grand_total'),
-            'thisMonthRevenue' => (float) (clone $paidOrders)->whereBetween('created_at', [$monthStart, $monthEnd])->sum('grand_total'),
-            'totalOrdersToday' => (int) (clone $paidOrders)->whereBetween('created_at', [$todayStart, $todayEnd])->count(),
+            'todayRevenue' => (float) (clone $paidOrders)->whereRaw('COALESCE(paid_at, created_at) BETWEEN ? AND ?', [$todayStart, $todayEnd])->sum('grand_total'),
+            'thisMonthRevenue' => (float) (clone $paidOrders)->whereRaw('COALESCE(paid_at, created_at) BETWEEN ? AND ?', [$monthStart, $monthEnd])->sum('grand_total'),
+            'totalOrdersToday' => (int) (clone $paidOrders)->whereRaw('COALESCE(paid_at, created_at) BETWEEN ? AND ?', [$todayStart, $todayEnd])->count(),
             'averageRevenue' => (float) ((clone $paidOrders)->avg('grand_total') ?? 0),
             'lowStockCount' => DB::table('items')
                 ->whereNull('deleted_at')
@@ -44,7 +44,7 @@ class DashboardService
         [$start, $end] = $this->getDateRange($period, $date);
         $paidStatuses = $this->paidStatusValues();
 
-        $baseQuery = $this->paidOrdersQuery()->whereBetween('created_at', [$start, $end]);
+        $baseQuery = $this->paidOrdersQuery()->whereRaw('COALESCE(paid_at, created_at) BETWEEN ? AND ?', [$start, $end]);
         $selectRaw = $this->getTrendSelectRaw($period);
 
         $trendRaw = (clone $baseQuery)
@@ -72,7 +72,7 @@ class DashboardService
             ->whereNull('order_items.deleted_at')
             ->whereNull('orders.deleted_at')
             ->whereNull('items.deleted_at')
-            ->whereBetween('orders.created_at', [$start, $end])
+            ->whereRaw('COALESCE(orders.paid_at, orders.created_at) BETWEEN ? AND ?', [$start, $end])
             ->whereIn('orders.status', $paidStatuses)
             ->selectRaw('items.name, items.img, SUM(order_items.quantity) as total_qty, SUM(order_items.total_price) as total_revenue')
             ->groupBy('items.id', 'items.name', 'items.img')
@@ -218,18 +218,18 @@ class DashboardService
     {
         if (DB::connection()->getDriverName() === 'sqlite') {
             return match ($period) {
-                'weekly' => 'date(created_at) as time_key',
-                'monthly' => "CAST(strftime('%d', created_at) AS INTEGER) as time_key",
-                'yearly' => "CAST(strftime('%m', created_at) AS INTEGER) as time_key",
-                default => "CAST(strftime('%H', created_at) AS INTEGER) as time_key",
+                'weekly' => 'date(COALESCE(paid_at, created_at)) as time_key',
+                'monthly' => "CAST(strftime('%d', COALESCE(paid_at, created_at)) AS INTEGER) as time_key",
+                'yearly' => "CAST(strftime('%m', COALESCE(paid_at, created_at)) AS INTEGER) as time_key",
+                default => "CAST(strftime('%H', COALESCE(paid_at, created_at)) AS INTEGER) as time_key",
             };
         }
 
         return match ($period) {
-            'weekly' => 'DATE(created_at) as time_key',
-            'monthly' => 'DAY(created_at) as time_key',
-            'yearly' => 'MONTH(created_at) as time_key',
-            default => 'HOUR(created_at) as time_key',
+            'weekly' => 'DATE(COALESCE(paid_at, created_at)) as time_key',
+            'monthly' => 'DAY(COALESCE(paid_at, created_at)) as time_key',
+            'yearly' => 'MONTH(COALESCE(paid_at, created_at)) as time_key',
+            default => 'HOUR(COALESCE(paid_at, created_at)) as time_key',
         };
     }
 }

@@ -10,6 +10,7 @@ use App\Enums\PaymentFlow;
 use App\Enums\PermissionName;
 use App\Models\Role;
 use App\Models\User;
+use App\Modules\CashManagement\Services\CashDrawerService;
 use App\Modules\Catalog\Models\Item;
 use App\Modules\Discounts\Models\Coupon;
 use App\Modules\Discounts\Models\CouponRedemption;
@@ -67,6 +68,7 @@ class DiscountCouponTest extends TestCase
 
         $this->cashier = User::factory()->create();
         $this->cashier->assignRole($cashierRole);
+        app(CashDrawerService::class)->openShift((int) $this->cashier->getKey(), 0);
 
         DB::table('categories')->insert([
             ['id' => 1, 'cat_name' => 'coffee', 'created_at' => now(), 'updated_at' => now()],

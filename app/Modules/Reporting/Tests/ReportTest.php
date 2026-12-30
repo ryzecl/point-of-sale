@@ -49,4 +49,38 @@ class ReportTest extends TestCase
                 ->has('orders.meta.links')
             );
     }
+
+    public function test_sales_report_uses_payment_time_when_it_differs_from_order_creation(): void
+    {
+        $user = User::factory()->create();
+        $user->givePermissionTo(Permission::create(['name' => 'report.view']));
+        $paidAt = now()->subDay()->setTime(23, 58);
+
+        Order::create([
+            'order_code' => 'TRX-PAID-AT-001',
+            'customer_name' => 'Late Settlement Customer',
+            'user_id' => $user->id,
+            'subtotal' => 10000,
+            'tax' => 1000,
+            'grand_total' => 11000,
+            'status' => OrderStatus::SETTLEMENT,
+            'paid_at' => $paidAt,
+            'table_number' => 1,
+            'payment_method' => 'transfer',
+            'payment_provider' => 'midtrans',
+            'payment_amount' => 11000,
+            'change_amount' => 0,
+            'discount' => 0,
+        ]);
+
+        $yesterday = $paidAt->format('Y-m-d');
+        $today = now()->format('Y-m-d');
+
+        $this->actingAs($user)
+            ->get(route('reports.sales', ['start_date' => $yesterday, 'end_date' => $yesterday]))
+            ->assertInertia(fn ($page) => $page->where('summary.totalTransactions', 1));
+
+        $this->get(route('reports.sales', ['start_date' => $today, 'end_date' => $today]))
+            ->assertInertia(fn ($page) => $page->where('summary.totalTransactions', 0));
+    }
 }

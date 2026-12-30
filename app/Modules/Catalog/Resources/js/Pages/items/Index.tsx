@@ -173,8 +173,25 @@ export default function Index({
 
     return (
         <>
-            <Head title="Menu Management" />
+            <Head title="Product Catalog" />
             <div className="container mx-auto">
+                <header className="flex flex-col gap-4 border-b border-border px-5 py-5 sm:flex-row sm:items-end sm:justify-between">
+                    <div>
+                        <p className="font-mono text-xs font-semibold tracking-[0.12em] text-muted-foreground uppercase">
+                            Catalog
+                        </p>
+                        <h1 className="mt-1 font-heading text-2xl font-semibold tracking-tight sm:text-3xl">
+                            Products &amp; stock
+                        </h1>
+                        <p className="mt-1 max-w-2xl text-sm leading-6 text-muted-foreground">
+                            Manage what customers can order and keep
+                            availability in sync with the shelf.
+                        </p>
+                    </div>
+                    <div className="text-sm text-zinc-600 dark:text-zinc-300">
+                        {stats.active} active of {stats.totalItemStats} products
+                    </div>
+                </header>
                 <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3 lg:grid-cols-5">
                     {filterCards.map((card) => (
                         <button
@@ -183,7 +200,7 @@ export default function Index({
                             onClick={card.onClick}
                             aria-pressed={card.active}
                             className={cn(
-                                'surface-ring flex flex-col gap-2 rounded-xl border bg-card p-4 text-left transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                                'flex flex-col gap-2 rounded-xl border bg-card p-4 text-left surface-ring transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
                                 card.active
                                     ? 'border-primary ring-2 ring-ring/40'
                                     : 'border-border',
@@ -252,5 +269,5 @@ export default function Index({
 }
 
 Index.layout = {
-    breadcrumbs: [{ title: 'Menu Management', href: '/items' }],
+    breadcrumbs: [{ title: 'Product Catalog', href: '/items' }],
 };

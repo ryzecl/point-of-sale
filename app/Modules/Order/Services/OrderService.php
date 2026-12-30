@@ -3,6 +3,7 @@
 namespace App\Modules\Order\Services;
 
 use App\Contracts\AppSettingsStore;
+use App\Contracts\CashDrawerGateway;
 use App\Contracts\CatalogGateway;
 use App\Contracts\DiscountGateway;
 use App\Contracts\PaymentGateway;
@@ -32,6 +33,7 @@ class OrderService
 
     public function __construct(
         private readonly AppSettingsStore $settings,
+        private readonly CashDrawerGateway $cashDrawer,
         private readonly PaymentGateway $paymentGateway,
         private readonly CatalogGateway $catalog,
         private readonly DiscountGateway $discounts,
@@ -120,6 +122,7 @@ class OrderService
         $reservedLines = [];
 
         $order = DB::transaction(function () use ($data, $userId, $taxRate, $taxSettings, $isCash, $activeProvider, &$reservedLines) {
+            $cashShiftId = $isCash ? $this->cashDrawer->requireOpenShiftId() : null;
             $reservedLines = $this->catalog->reserveAndDeductStock($data['cart']);
             $subtotal = 0;
             $preparedItems = [];
@@ -172,11 +175,13 @@ class OrderService
                 'order_code' => $this->generateOrderCode($taxSettings['order_prefix']),
                 'customer_name' => $data['customerName'],
                 'user_id' => $userId,
+                'cash_shift_id' => $cashShiftId,
                 'subtotal' => $subtotal,
                 'tax_rate' => $taxRate,
                 'tax' => $tax,
                 'grand_total' => $grandTotal,
                 'status' => $isCash ? OrderStatus::SETTLEMENT : OrderStatus::PENDING,
+                'paid_at' => $isCash ? now() : null,
                 'table_number' => (int) ($data['tableNumber'] ?? 0),
                 'payment_method' => $data['paymentMethod'],
                 'payment_provider' => $activeProvider,
@@ -188,6 +193,15 @@ class OrderService
             ]);
 
             $order->orderItems()->createMany($preparedItems);
+
+            if ($isCash && $cashShiftId !== null) {
+                $this->cashDrawer->recordCashSale(
+                    $cashShiftId,
+                    (int) $order->getKey(),
+                    $grandTotal,
+                    $userId,
+                );
+            }
 
             if ($reservedCoupon !== null) {
                 $this->discounts->recordRedemption(
@@ -420,10 +434,34 @@ class OrderService
             }
 
             $previousStatus = $lockedOrder->status;
+            $cashShiftId = null;
+
+            if (
+                $previousStatus === OrderStatus::PENDING
+                && $nextStatus === OrderStatus::SETTLEMENT
+                && $lockedOrder->payment_method === 'cash'
+            ) {
+                $cashShiftId = $this->cashDrawer->requireOpenShiftId();
+                $lockedOrder->cash_shift_id = $cashShiftId;
+            }
+
+            if ($previousStatus === OrderStatus::PENDING && $nextStatus === OrderStatus::SETTLEMENT) {
+                $lockedOrder->paid_at = now();
+            }
+
             $lockedOrder->status = $nextStatus;
 
             if (! $lockedOrder->save()) {
                 return false;
+            }
+
+            if ($cashShiftId !== null) {
+                $this->cashDrawer->recordCashSale(
+                    $cashShiftId,
+                    (int) $lockedOrder->getKey(),
+                    (float) $lockedOrder->grand_total,
+                    (int) $user->getKey(),
+                );
             }
 
             $this->dispatchStatusTransitionEvents($lockedOrder, $previousStatus, $nextStatus);
@@ -536,6 +574,7 @@ class OrderService
                     $order->update([
                         ...$referenceUpdates,
                         'status' => OrderStatus::SETTLEMENT,
+                        'paid_at' => now(),
                     ]);
                     $this->dispatchStatusTransitionEvents($order, $previousStatus, OrderStatus::SETTLEMENT);
                     break;
