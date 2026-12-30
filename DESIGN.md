@@ -32,10 +32,11 @@ A restrained, high-precision monochrome interface built for fast daily cashier c
 | `bg-card` / `text-card-foreground` | Elevated cards, catalog tiles, and order panels. |
 | `bg-primary` / `text-primary-foreground` | Primary CTAs, active filters, and emphasis totals. |
 | `bg-secondary` / `bg-muted` | Subtle toolbars, inactive tabs, and table headers. |
-| `text-muted-foreground` | Helper copy, timestamps, and secondary metadata. |
+| `text-muted-foreground` | Helper copy, timestamps, and secondary metadata (use `text-zinc-600 dark:text-zinc-300` when sitting on `bg-muted` to keep >= 4.5:1 AA contrast in Light Mode). |
 | `border-border` / `border-input` | Hairline structural dividers and form control borders. |
 | `bg-destructive` / `text-destructive-foreground` | Irreversible actions, failed states, and out-of-stock alerts. |
 | `ring-ring` | Keyboard focus indicator (`:focus-visible`). |
+| `var(--chart-1)`..`var(--chart-5)` | shadcn/ui Charts (`resources/js/components/ui/chart.tsx`, Recharts v3). Reference directly as `var(--chart-*)` because tokens are OKLCH; never wrap in `hsl(...)`. |
 
 ### POS Operational Statuses
 

@@ -1,98 +1,76 @@
 # Dokumentasi Fitur Analytics Dashboard POS
 
-Fitur ini menyediakan visualisasi data transaksi secara real-time untuk membantu pemilik usaha menganalisis performa penjualan, tren pendapatan, metode pembayaran, dan produk terlaris.
+Fitur ini menyediakan visualisasi data transaksi untuk membantu pemilik usaha memantau performa penjualan, tren pendapatan, metode pembayaran, produk terlaris, dan status stok.
 
-## 1. Arsitektur Data Alur
+## 1. Arsitektur Alur Data
 
 ```mermaid
 graph TD
-    A[Frontend: Dashboard Page] -->|useDashboardChart| B[API: /dashboard/chart-data]
-    B --> C[Laravel Controller]
-    C --> D[(Database: Orders & Items)]
-    D --> C
-    C -->|JSON Response| B
-    B -->|setData| A
-    A -->|Render| E[Recharts & List Components]
+    A["Dashboard Page (dashboard.tsx)"] -->|useDashboardChart| B["GET /dashboard/chart-data"]
+    B --> C["DashboardController"]
+    C --> D["DashboardService"]
+    D --> E["Database (orders, order_items, items)"]
+    E --> D
+    D -->|JSON Response| B
+    B -->|state data| A
+    A -->|render| F["shadcn/ui Charts (Recharts v3)"]
 ```
 
 ---
 
-## 2. Logika Backend (Laravel)
+## 2. Logika Backend (`app/Services/DashboardService.php`)
 
 ### Endpoint Utama
-`GET /dashboard/chart-data`
+`GET /dashboard/chart-data` (dilindungi middleware `permission:dashboard.view`).
 
 ### Parameter Request
 | Param | Deskripsi | Default |
 |-------|-----------|---------|
 | `period` | Granularitas data (`daily`, `weekly`, `monthly`, `yearly`) | `daily` |
-| `date` | Tanggal acuan untuk periode standar | `today` |
-| `from` | Tanggal mulai (Kustom) | - |
-| `to` | Tanggal akhir (Kustom) | - |
+| `date` | Tanggal acuan untuk periode standar (`YYYY-MM-DD`) | `today` |
 
-### Penentuan Range Waktu (Carbon)
-Sistem menggunakan library Carbon untuk menentukan `$start` dan `$end` berdasarkan parameter. Jika `from` & `to` diisi, sistem beralih ke mode `custom`.
-
-```php
-if ($fromDate && $toDate) {
-    $start = Carbon::parse($fromDate)->startOfDay();
-    $end = Carbon::parse($toDate)->endOfDay();
-    $period = 'custom';
-}
-```
+### Catatan Timezone & Database Driver
+- Aplikasi sudah memakai timezone `Asia/Jakarta` di `config/app.php`. Query **tidak** melakukan konversi `+7 hours` / `CONVERT_TZ` ganda.
+- Mendukung driver **MySQL** (`HOUR`, `DAY`, `MONTH`, `DATE`) dan **SQLite** (`CAST(strftime(...) AS INTEGER)`).
+- Semua metrik omzet memakai scope `Order::paid()` agar konsisten antara KPI dan chart.
 
 ### Aggregasi Data
-1.  **Trend Data:** Mengelompokkan transaksi berdasarkan jam (daily), hari (weekly/monthly/custom), atau bulan (yearly). Menggunakan `SUM(grand_total)` dan `COUNT(*)`.
-2.  **Payment Distribution:** Menghitung total volume dan frekuensi penggunaan per `payment_method`.
-3.  **Top Selling Items:** Melakukan *Join* antara tabel `orders`, `order_items`, dan `items` untuk menemukan produk dengan `SUM(quantity)` tertinggi dalam rentang waktu yang dipilih.
+1. **Trend Data (`trendData`)**: Mengelompokkan transaksi lunas per jam (`daily`), hari (`weekly` / `monthly`), atau bulan (`yearly`) dengan `fillTimeSlots` agar slot waktu kosong tetap tampil sebagai `0`.
+2. **Payment Distribution (`paymentDistribution`)**: `SUM(grand_total)` dan `COUNT(*)` per `payment_method`.
+3. **Top Selling Items (`topItems`)**: Join `order_items`, `orders`, dan `items`, diurutkan berdasarkan `SUM(quantity)` tertinggi (limit 5).
+4. **Recent Orders (`recentOrders`)**: 5 transaksi terbaru lintas status (dapat diklik ke `/orders/{id}`).
+5. **Summary (`summary`)**: `totalRevenue`, `totalOrders`, `avgOrderValue` untuk periode aktif.
+6. **Meta (`meta`)**: `period`, `date`, `from`, `to`, `rangeStart`, `rangeEnd`.
 
-### Logika "Gap Filling" (`fillTimeSlots`)
-Untuk mencegah grafik "bolong" (misal: jam 14:00 tidak ada transaksi), backend men-generate array kosong untuk seluruh slot waktu dalam periode tersebut dan mengisi datanya hanya jika tersedia di hasil query database.
-
----
-
-## 3. Logika Frontend (React + TypeScript)
-
-### Custom Hook: `useDashboardChart`
-Hook ini bertanggung jawab untuk:
-*   Mengelola state `period`, `date`, dan `dateRange`.
-*   Melakukan fetch data secara otomatis setiap kali filter berubah.
-*   Menyediakan fungsi `refetch` untuk pembaruan manual.
-
-### Komponen Visualisasi
-1.  **RevenueTrendChart (ComposedChart):**
-    *   `AreaChart` (Sumbu Y Kiri): Menampilkan tren Pendapatan (IDR).
-    *   `BarChart` (Sumbu Y Kanan): Menampilkan frekuensi Pesanan (Trx).
-2.  **PaymentDistributionChart (Pie/Donut):**
-    *   Menampilkan porsi penggunaan Cash vs Transfer.
-    *   Menangani status **"Empty"** jika tidak ada data transaksi agar UI tidak terlihat rusak.
-3.  **TopItemsList:**
-    *   Menampilkan 5 produk terlaris.
-    *   Menampilkan thumbnail produk menggunakan `storage` asset Laravel.
+### Definisi Alert Stok (`getBasicStats`)
+Definisi ini disamakan dengan **Menu Management** (`ItemService`):
+- `lowStockCount`: `stock > 0 AND stock <= min_stock`
+- `outOfStockCount`: `stock = 0`
 
 ---
 
-## 4. Optimasi Performa
+## 3. Logika Frontend (`resources/js/components/ui/chart.tsx` & `charts/*`)
 
-### Database Indexing
-Query analytics bisa menjadi sangat berat seiring bertambahnya data. Kita telah menambahkan **Composite Indexes** pada tabel `orders`:
-*   `idx_orders_status_created`: Mempercepat filter berdasarkan status (exclude cancel) dan range tanggal.
-*   `idx_orders_payment_created`: Mempercepat perhitungan distribusi pembayaran.
+Seluruh grafik memakai primitif **shadcn/ui Charts** (`ChartContainer`, `ChartTooltip`, `ChartTooltipContent`) di atas **Recharts v3** dan token OKLCH Tailwind v4 (`var(--chart-1)`, `var(--chart-2)`, `var(--chart-3)`).
 
-### Skalabilitas
-Untuk data di atas 1 Juta baris, dokumentasi ini merekomendasikan:
-1.  **Caching:** Menggunakan Redis untuk menyimpan response API selama 5-10 menit.
-2.  **Summary Table:** Membuat tabel agregasi harian yang diisi melalui Scheduled Task (Cron Job) agar dashboard tidak langsung menghitung dari tabel transaksi mentah.
+- **Dashboard Header Bar** (`resources/js/pages/dashboard.tsx`):
+  - Menampilkan judul, rentang tanggal aktif (`meta.from` to `meta.to`), period switcher terpadu (`Today` / `This Week` / `This Month` / `This Year`), tombol refresh, dan shortcut `Open Cashier`.
+  - Alert **Low Stock** dan **Out of Stock** mengarah langsung ke `/items?stock_status=low_stock` dan `/items?stock_status=out_of_stock`.
+- **Revenue & Orders Trend** (`revenue-trend-chart.tsx`):
+  - Interactive Area Chart dengan tab switcher `Revenue` / `Orders` di header, menampilkan total masing-masing secara langsung (`tabular-nums`).
+- **Payment Methods** (`payment-distribution-chart.tsx`):
+  - Donut with Text (total `Paid Orders` di tengah donut).
+  - Persentase share dihitung dari **revenue (`total`)** agar konsisten dengan porsi potongan donut, dilengkapi nominal rupiah dan jumlah transaksi (`trx`).
+- **Top Selling Items** (`top-items-list.tsx`):
+  - Menampilkan bar proporsi horizontal terhadap item pendapatan tertinggi dan link `Full Report` (otomatis disembunyikan bila modul `sales_reports` nonaktif).
+- **Recent Order Activities** (`recent-orders-list.tsx`):
+  - Setiap baris dapat diklik menuju `/orders/{id}` dan dilengkapi link `View all` ke `/orders`.
+- **Loading & Empty State**:
+  - Memakai `<Skeleton>` yang sesuai dimensi konten serta empty state deskriptif dengan aksi lanjut.
 
 ---
 
-## 5. Struktur File Baru
-
-| File | Peran |
-|------|-------|
-| `DashboardController.php` | Handler logika aggregasi & API |
-| `use-dashboard-chart.ts` | Data fetching & state management |
-| `revenue-trend-chart.tsx` | Visualisasi tren pendapatan |
-| `payment-distribution-chart.tsx` | Visualisasi metode pembayaran |
-| `top-items-list.tsx` | List produk terlaris |
-| `chart.ts` | Type definitions (TypeScript) |
+## 4. Custom Hook (`resources/js/hooks/use-dashboard-chart.ts`)
+- Mengelola state `period`, `date`, `data`, `loading`, dan `error`.
+- Memakai `AbortController` untuk mencegah race condition saat filter diganti cepat.
+- Menyediakan fungsi `refetch()` untuk tombol Refresh dan Retry saat gagal memuat.
