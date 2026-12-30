@@ -1,91 +1,79 @@
 import { Head, Link, usePage } from '@inertiajs/react';
-import {
-    BarChart3,
-    ClipboardList,
-    Menu,
-    Moon,
-    Package,
-    Sun,
-    X,
-} from 'lucide-react';
+import { Menu, Moon, Sun, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import AppLogoIcon from '@/components/app-logo-icon';
-import { Badge } from '@/components/ui/badge';
+import InteractivePosDemo from '@/components/landing/interactive-pos-demo';
+import RoleAccessMatrix from '@/components/landing/role-access-matrix';
 import { Button } from '@/components/ui/button';
 import { useAppearance } from '@/hooks/use-appearance';
-import { getOrderStatusBadgeClass } from '@/lib/status-styles';
 import { dashboard, home, login, register } from '@/routes';
 
 const navLinks = [
-    { label: 'Modules', href: '#modules' },
-    { label: 'Order Flow', href: '#workflow' },
-    { label: 'Roles', href: '#roles' },
+    { label: 'Simulasi', href: '#simulasi' },
+    { label: 'Alur Pesanan', href: '#alur' },
+    { label: 'Fitur Utama', href: '#modul' },
+    { label: 'Hak Akses', href: '#akses' },
 ];
 
-const secondaryModules = [
+const lifecycleSteps = [
     {
-        icon: ClipboardList,
-        title: 'Order & Kitchen Queue',
+        number: '01',
+        status: 'Pending',
+        colorClass: 'text-amber-300',
+        actor: 'Sistem / Midtrans',
         description:
-            'Track every order from pending payment through settlement, kitchen preparation, and table service. Pending orders can be cancelled with automatic stock restoration.',
+            'Pesanan QRIS atau transfer menunggu pembayaran. Stok langsung dikunci saat pesanan dibuat supaya tidak terjual ganda.',
     },
     {
-        icon: Package,
-        title: 'Menu & Inventory Alerts',
+        number: '02',
+        status: 'Settlement',
+        colorClass: 'text-emerald-400',
+        actor: 'Kasir / Webhook',
         description:
-            'Organize products by category, manage active visibility and product photos, and surface low-stock or out-of-stock warnings before items run dry.',
+            'Pembayaran tunai langsung lunas. Pesanan transfer berubah lunas otomatis ketika webhook Midtrans masuk.',
     },
     {
-        icon: BarChart3,
-        title: 'Sales Analytics & Excel Export',
+        number: '03',
+        status: 'Cooked',
+        colorClass: 'text-indigo-300',
+        actor: 'Koki',
         description:
-            'Review daily, weekly, monthly, and yearly paid revenue trends, payment method splits, top-selling items, and export filtered sales reports to Excel.',
-    },
-];
-
-const orderLifecycle = [
-    {
-        status: 'pending',
-        label: 'Pending',
-        description: 'Transfer/QRIS orders await payment or Midtrans webhook.',
+            'Dapur menandai pesanan selesai disiapkan sehingga kasir tahu meja mana yang siap diantar.',
     },
     {
-        status: 'settlement',
-        label: 'Settlement',
-        description: 'Cash orders settle immediately; paid orders enter kitchen.',
-    },
-    {
-        status: 'cooked',
-        label: 'Cooked',
-        description: 'Kitchen marks the order ready for table handoff.',
-    },
-    {
-        status: 'served',
-        label: 'Served',
-        description: 'Order is delivered and completed in reporting.',
+        number: '04',
+        status: 'Served',
+        colorClass: 'text-blue-300',
+        actor: 'Kasir',
+        description:
+            'Pesanan sudah diantar ke pelanggan dan tercatat rapi pada laporan penjualan serta export Excel.',
     },
 ];
 
-const roleDefinitions = [
+const editorialModules = [
     {
-        name: 'Super Admin',
-        summary:
-            'Full access across dashboard, cashier, orders, menu, categories, users, roles, and sales reports.',
+        number: '01',
+        title: 'Kasir & Integrasi Midtrans Snap',
+        description:
+            'Filter katalog aktif berdasarkan kategori, harga, atau ketersediaan. PPN 10% dihitung otomatis, pembayaran tunai menampilkan kembalian langsung, dan transaksi non-tunai membuka sesi Midtrans Snap.',
     },
     {
-        name: 'Admin',
-        summary:
-            'Manages operations, users, roles (excluding Super Admin), menu catalog, orders, and reports.',
+        number: '02',
+        title: 'Katalog Menu & Peringatan Stok',
+        description:
+            'Kelompokkan produk per kategori lengkap dengan foto dan status aktif. Sistem memberi penanda stok menipis (di bawah batas minimum) dan mengunci tombol tambah saat stok mencapai nol.',
     },
     {
-        name: 'Cashier',
-        summary:
-            'Accesses the cashier catalog, creates cash or Midtrans orders, confirms payments, and serves cooked orders.',
+        number: '03',
+        title: 'Laporan Penjualan & Export Excel (.xlsx)',
+        description:
+            'Pantau omzet lunas harian, mingguan, bulanan, hingga tahunan beserta komposisi metode bayar dan menu terlaris. Unduh data terfilter langsung ke berkas Excel.',
     },
     {
-        name: 'Chef',
-        summary:
-            'Views incoming settled orders on the queue and marks them cooked when ready for service.',
+        number: '04',
+        title: 'Struk Thermal Siap Cetak',
+        description:
+            'Setiap transaksi selesai menghasilkan pratinjau struk thermal berisi kode pesanan, waktu, nama kasir, rincian item, pajak, dan kembalian untuk langsung dicetak dari browser.',
     },
 ];
 
@@ -129,7 +117,7 @@ export default function Welcome({
 
     return (
         <div className="min-h-screen bg-background text-foreground">
-            <Head title={appName} />
+            <Head title={`${appName} | Sistem Kasir & Antrean Dapur`} />
 
             <header className="sticky top-0 z-50 border-b border-border bg-background/95">
                 <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
@@ -144,14 +132,14 @@ export default function Welcome({
                     </Link>
 
                     <nav
-                        aria-label="Primary"
+                        aria-label="Navigasi utama"
                         className="hidden items-center gap-1 md:flex"
                     >
                         {navLinks.map((link) => (
                             <a
                                 key={link.href}
                                 href={link.href}
-                                className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                className="inline-flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
                             >
                                 {link.label}
                             </a>
@@ -165,7 +153,7 @@ export default function Welcome({
                             size="icon"
                             className="h-11 w-11"
                             onClick={toggleTheme}
-                            aria-label="Toggle color theme"
+                            aria-label="Ubah tema warna"
                         >
                             {resolvedAppearance === 'dark' ? (
                                 <Sun className="size-4" aria-hidden="true" />
@@ -176,9 +164,9 @@ export default function Welcome({
 
                         <div className="hidden items-center gap-2 md:flex">
                             {isAuthenticated ? (
-                                <Button asChild className="h-10">
+                                <Button asChild className="h-11 px-4">
                                     <Link href={dashboard()}>
-                                        Open Dashboard
+                                        Buka Dashboard
                                     </Link>
                                 </Button>
                             ) : (
@@ -186,14 +174,14 @@ export default function Welcome({
                                     <Button
                                         asChild
                                         variant="ghost"
-                                        className="h-10"
+                                        className="h-11 px-4"
                                     >
-                                        <Link href={login()}>Sign In</Link>
+                                        <Link href={login()}>Masuk</Link>
                                     </Button>
                                     {canRegister && (
-                                        <Button asChild className="h-10">
+                                        <Button asChild className="h-11 px-4">
                                             <Link href={register()}>
-                                                Create Account
+                                                Daftar Akun
                                             </Link>
                                         </Button>
                                     )}
@@ -222,7 +210,7 @@ export default function Welcome({
                 {mobileMenuOpen && (
                     <nav
                         id="mobile-nav"
-                        aria-label="Mobile"
+                        aria-label="Navigasi seluler"
                         className="border-t border-border bg-background px-4 py-3 md:hidden"
                     >
                         <div className="flex flex-col gap-1">
@@ -231,7 +219,7 @@ export default function Welcome({
                                     key={link.href}
                                     href={link.href}
                                     onClick={() => setMobileMenuOpen(false)}
-                                    className="flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                                    className="flex min-h-11 items-center rounded-md px-3 text-sm font-medium text-foreground transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
                                 >
                                     {link.label}
                                 </a>
@@ -241,7 +229,7 @@ export default function Welcome({
                             {isAuthenticated ? (
                                 <Button asChild className="h-11 w-full">
                                     <Link href={dashboard()}>
-                                        Open Dashboard
+                                        Buka Dashboard
                                     </Link>
                                 </Button>
                             ) : (
@@ -251,12 +239,12 @@ export default function Welcome({
                                         variant="outline"
                                         className="h-11 w-full"
                                     >
-                                        <Link href={login()}>Sign In</Link>
+                                        <Link href={login()}>Masuk</Link>
                                     </Button>
                                     {canRegister && (
                                         <Button asChild className="h-11 w-full">
                                             <Link href={register()}>
-                                                Create Account
+                                                Daftar Akun
                                             </Link>
                                         </Button>
                                     )}
@@ -268,31 +256,36 @@ export default function Welcome({
             </header>
 
             <main>
-                <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6 md:py-20">
-                    <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-                        <div className="lg:col-span-6">
-                            <h1 className="text-balance font-heading text-3xl leading-tight font-bold tracking-tight text-foreground sm:text-5xl">
-                                Point of sale for fast counter checkout and
-                                kitchen handoff.
+                <section
+                    id="simulasi"
+                    className="mx-auto max-w-6xl scroll-mt-16 px-4 pt-10 pb-14 sm:px-6 md:pt-14 md:pb-20"
+                >
+                    <div className="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-12">
+                        <div className="lg:col-span-7">
+                            <h1 className="font-heading text-3xl leading-[1.08] font-bold tracking-tight text-balance text-foreground sm:text-5xl lg:text-[3.5rem]">
+                                Kasir cepat, antrean dapur rapi, dan stok
+                                terjaga dalam satu layar.
                             </h1>
-                            <p className="mt-4 max-w-xl text-base leading-7 text-pretty text-muted-foreground sm:text-lg">
-                                Manage cash and Midtrans QRIS/transfer orders,
-                                stock levels, role-based permissions, thermal
-                                receipts, and Excel sales reports from one
-                                operational workspace.
-                            </p>
+                        </div>
 
-                            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+                        <div className="lg:col-span-5">
+                            <p className="text-base leading-7 text-pretty text-muted-foreground">
+                                Catat pesanan tunai maupun QRIS/Transfer lewat
+                                Midtrans, hitung PPN 10% otomatis, cetak struk
+                                thermal, dan pantau stok tanpa membuka banyak
+                                aplikasi.
+                            </p>
+                            <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
                                 {isAuthenticated ? (
                                     <Button asChild className="h-11 px-5">
                                         <Link href={dashboard()}>
-                                            Open Dashboard
+                                            Buka Dashboard
                                         </Link>
                                     </Button>
                                 ) : (
                                     <Button asChild className="h-11 px-5">
                                         <Link href={login()}>
-                                            Sign In to POS
+                                            Masuk ke Kasir
                                         </Link>
                                     </Button>
                                 )}
@@ -301,188 +294,165 @@ export default function Welcome({
                                     variant="outline"
                                     className="h-11 px-5"
                                 >
-                                    <a href="#modules">Explore Modules</a>
+                                    <a href="#alur">Lihat Alur Pesanan</a>
                                 </Button>
                             </div>
                         </div>
+                    </div>
 
-                        <div className="lg:col-span-6">
-                            <div className="surface-ring overflow-hidden rounded-xl border border-border bg-card p-2">
-                                <img
-                                    src="/images/landing/hero-mockup.png"
-                                    alt="Point of Sale dashboard preview"
-                                    className="aspect-[1.18/1] w-full rounded-lg object-cover object-left-top"
-                                />
-                            </div>
-                        </div>
+                    <div className="mt-10 md:mt-12">
+                        <InteractivePosDemo appName={appName} />
                     </div>
                 </section>
 
                 <section
-                    id="modules"
-                    className="border-t border-border bg-muted/30 py-14 md:py-20"
+                    id="alur"
+                    className="scroll-mt-16 bg-zinc-950 py-14 text-zinc-50 md:py-24 dark:border-y dark:border-zinc-800 dark:bg-zinc-900"
                 >
                     <div className="mx-auto max-w-6xl px-4 sm:px-6">
-                        <div className="max-w-2xl">
-                            <h2 className="text-balance font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                                Built around daily store operations
-                            </h2>
-                            <p className="mt-2 text-sm leading-6 text-muted-foreground sm:text-base">
-                                Every module maps directly to counter checkout,
-                                order fulfillment, inventory, and reporting.
-                            </p>
-                        </div>
-
-                        <div className="surface-ring mt-8 grid overflow-hidden rounded-xl border border-border bg-card lg:grid-cols-12">
-                            <div className="flex flex-col justify-center p-6 sm:p-8 lg:col-span-5">
-                                <h3 className="font-heading text-xl font-semibold tracking-tight text-foreground">
-                                    Cashier POS &amp; Midtrans Checkout
-                                </h3>
-                                <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                                    Filter the active catalog by category,
-                                    price, or availability. Cart quantities stop
-                                    at available stock, tax calculates at 10%
-                                    VAT, cash orders compute change, transfer
-                                    orders open Midtrans Snap, and completed
-                                    orders print as thermal receipts.
+                        <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
+                            <div className="lg:col-span-7">
+                                <h2 className="font-heading text-2xl font-bold tracking-tight text-balance text-zinc-50 sm:text-4xl">
+                                    Alur pesanan terkunci dari pembayaran sampai
+                                    diantar ke meja
+                                </h2>
+                            </div>
+                            <div className="lg:col-span-5">
+                                <p className="text-sm leading-6 text-zinc-300 sm:text-base">
+                                    Saat pesanan dibuat, baris produk dikunci
+                                    secara atomik supaya dua kasir tidak menjual
+                                    stok terakhir bersamaan.
                                 </p>
                             </div>
-                            <div className="border-t border-border bg-muted/40 p-3 lg:col-span-7 lg:border-t-0 lg:border-l">
-                                <img
-                                    src="/images/landing/feature-analytics.png"
-                                    alt="Sales analytics and checkout view"
-                                    className="aspect-[1.2/1] w-full rounded-lg object-cover"
-                                />
-                            </div>
                         </div>
 
-                        <div className="mt-6 divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-                            {secondaryModules.map((mod) => {
-                                const Icon = mod.icon;
-
-                                return (
-                                    <div
-                                        key={mod.title}
-                                        className="flex flex-col gap-3 p-5 sm:flex-row sm:items-start sm:gap-4 sm:p-6"
-                                    >
-                                        <div className="flex size-10 shrink-0 items-center justify-center rounded-md border border-border bg-muted text-foreground">
-                                            <Icon
-                                                className="size-5"
-                                                aria-hidden="true"
-                                            />
-                                        </div>
-                                        <div className="min-w-0">
-                                            <h3 className="font-heading text-base font-semibold text-foreground">
-                                                {mod.title}
-                                            </h3>
-                                            <p className="mt-1 text-sm leading-6 text-muted-foreground">
-                                                {mod.description}
-                                            </p>
-                                        </div>
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    </div>
-                </section>
-
-                <section
-                    id="workflow"
-                    className="border-t border-border py-14 md:py-20"
-                >
-                    <div className="mx-auto max-w-6xl px-4 sm:px-6">
-                        <div className="max-w-2xl">
-                            <h2 className="text-balance font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                                Clear order lifecycle from payment to table
-                            </h2>
-                            <p className="mt-2 text-sm leading-6 text-muted-foreground sm:text-base">
-                                Stock is reserved on order creation and restored
-                                automatically if a pending order is cancelled or
-                                expires.
-                            </p>
-                        </div>
-
-                        <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                            {orderLifecycle.map((step, index) => (
+                        <ol className="mt-10 grid divide-y divide-zinc-800 border-y border-zinc-800 sm:grid-cols-2 sm:divide-y-0 lg:grid-cols-4 lg:divide-x">
+                            {lifecycleSteps.map((step) => (
                                 <li
-                                    key={step.status}
-                                    className="rounded-xl border border-border bg-card p-5"
+                                    key={step.number}
+                                    className="flex flex-col gap-3 py-6 sm:px-5 lg:py-8 lg:first:pl-0 lg:last:pr-0"
                                 >
-                                    <div className="flex items-center justify-between gap-2">
-                                        <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                                            0{index + 1}
+                                    <div className="flex items-baseline justify-between gap-2">
+                                        <span className="font-mono text-xs text-zinc-400 tabular-nums">
+                                            {step.number}
                                         </span>
-                                        <Badge
-                                            className={`font-mono text-xs uppercase ${getOrderStatusBadgeClass(step.status)}`}
+                                        <span
+                                            className={`font-mono text-xs font-semibold ${step.colorClass}`}
                                         >
-                                            {step.label}
-                                        </Badge>
+                                            {step.status}
+                                        </span>
                                     </div>
-                                    <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                                    <h3 className="font-heading text-lg font-semibold text-zinc-50">
+                                        {step.actor}
+                                    </h3>
+                                    <p className="text-sm leading-6 text-zinc-300">
                                         {step.description}
                                     </p>
                                 </li>
                             ))}
                         </ol>
+
+                        <div className="mt-6 flex flex-col gap-2 text-sm text-zinc-300 sm:flex-row sm:items-center sm:justify-between">
+                            <p>
+                                <span className="font-mono text-xs font-semibold text-red-300">
+                                    Cancel / Expire:
+                                </span>{' '}
+                                pesanan pending yang dibatalkan atau kedaluwarsa
+                                otomatis mengembalikan stok ke katalog.
+                            </p>
+                            <p className="shrink-0 font-mono text-xs text-zinc-400">
+                                Webhook Midtrans bersifat idempoten
+                            </p>
+                        </div>
                     </div>
                 </section>
 
                 <section
-                    id="roles"
-                    className="border-t border-border bg-muted/30 py-14 md:py-20"
+                    id="modul"
+                    className="mx-auto max-w-6xl scroll-mt-16 px-4 py-14 sm:px-6 md:py-24"
                 >
-                    <div className="mx-auto max-w-6xl px-4 sm:px-6">
-                        <div className="max-w-2xl">
-                            <h2 className="text-balance font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
-                                Role-based access for your team
+                    <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
+                        <div className="lg:sticky lg:top-24 lg:col-span-5 lg:self-start">
+                            <h2 className="font-heading text-2xl font-bold tracking-tight text-balance text-foreground sm:text-4xl">
+                                Dirancang mengikuti pekerjaan harian di toko
                             </h2>
-                            <p className="mt-2 text-sm leading-6 text-muted-foreground sm:text-base">
-                                Powered by Spatie Laravel Permission with
-                                route-level checks and sidebar filtering.
+                            <p className="mt-3 text-sm leading-6 text-pretty text-muted-foreground sm:text-base">
+                                Setiap bagian terhubung ke data produk, stok,
+                                dan transaksi yang sama. Tidak ada modul hiasan
+                                yang terpisah dari meja kasir.
                             </p>
                         </div>
 
-                        <div className="mt-8 grid gap-4 sm:grid-cols-2">
-                            {roleDefinitions.map((role) => (
-                                <div
-                                    key={role.name}
-                                    className="rounded-xl border border-border bg-card p-5"
-                                >
-                                    <h3 className="font-heading text-base font-semibold text-foreground">
-                                        {role.name}
-                                    </h3>
-                                    <p className="mt-2 text-sm leading-6 text-muted-foreground">
-                                        {role.summary}
-                                    </p>
-                                </div>
-                            ))}
+                        <div className="lg:col-span-7">
+                            <ol className="divide-y divide-border border-y border-border">
+                                {editorialModules.map((mod) => (
+                                    <li
+                                        key={mod.number}
+                                        className="grid gap-3 py-7 sm:grid-cols-12 sm:gap-4"
+                                    >
+                                        <span className="font-mono text-sm font-semibold text-muted-foreground tabular-nums sm:col-span-2">
+                                            {mod.number}
+                                        </span>
+                                        <div className="sm:col-span-10">
+                                            <h3 className="font-heading text-xl font-semibold tracking-tight text-foreground">
+                                                {mod.title}
+                                            </h3>
+                                            <p className="mt-2 text-sm leading-6 text-muted-foreground sm:text-base">
+                                                {mod.description}
+                                            </p>
+                                        </div>
+                                    </li>
+                                ))}
+                            </ol>
                         </div>
                     </div>
                 </section>
 
-                <section className="border-t border-border py-14 md:py-20">
-                    <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 px-4 sm:px-6 md:flex-row md:items-center">
-                        <div>
-                            <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground">
-                                Ready to open the register?
+                <section
+                    id="akses"
+                    className="scroll-mt-16 border-t border-border bg-muted/35 py-14 md:py-24"
+                >
+                    <div className="mx-auto max-w-6xl px-4 sm:px-6">
+                        <div className="max-w-2xl">
+                            <h2 className="font-heading text-2xl font-bold tracking-tight text-balance text-foreground sm:text-4xl">
+                                Hak akses sesuai peran tim
                             </h2>
-                            <p className="mt-1 text-sm text-muted-foreground">
-                                Sign in to start processing orders or inspect
-                                today&apos;s sales report.
+                            <p className="mt-3 text-sm leading-6 text-muted-foreground sm:text-base">
+                                Pilih peran di bawah untuk melihat modul dan
+                                transisi status pesanan yang diizinkan oleh
+                                sistem.
                             </p>
                         </div>
-                        <div className="flex flex-wrap gap-3">
+
+                        <div className="mt-8">
+                            <RoleAccessMatrix />
+                        </div>
+                    </div>
+                </section>
+
+                <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20">
+                    <div className="flex flex-col items-start justify-between gap-6 rounded-xl border border-border bg-card p-6 sm:p-10 md:flex-row md:items-center">
+                        <div>
+                            <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                                Siap buka kasir hari ini?
+                            </h2>
+                            <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
+                                Masuk ke workspace untuk mulai mencatat pesanan
+                                atau periksa laporan penjualan terbaru.
+                            </p>
+                        </div>
+                        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
                             {isAuthenticated ? (
                                 <Button asChild className="h-11 px-5">
                                     <Link href={dashboard()}>
-                                        Open Cashier Dashboard
+                                        Buka Dashboard
                                     </Link>
                                 </Button>
                             ) : (
                                 <>
                                     <Button asChild className="h-11 px-5">
                                         <Link href={login()}>
-                                            Sign In to POS
+                                            Masuk ke Kasir
                                         </Link>
                                     </Button>
                                     {canRegister && (
@@ -492,12 +462,19 @@ export default function Welcome({
                                             className="h-11 px-5"
                                         >
                                             <Link href={register()}>
-                                                Create Account
+                                                Daftar Akun
                                             </Link>
                                         </Button>
                                     )}
                                 </>
                             )}
+                            <Button
+                                asChild
+                                variant="ghost"
+                                className="h-11 px-4"
+                            >
+                                <a href="#simulasi">Ulangi Simulasi</a>
+                            </Button>
                         </div>
                     </div>
                 </section>
@@ -511,30 +488,36 @@ export default function Welcome({
                         </span>
                         <span translate="no">{appName}</span>
                     </div>
-                    <div className="flex flex-wrap items-center gap-5">
+                    <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
                         <a
-                            href="#modules"
-                            className="transition-colors hover:text-foreground"
+                            href="#simulasi"
+                            className="inline-flex min-h-11 items-center transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
                         >
-                            Modules
+                            Simulasi
                         </a>
                         <a
-                            href="#workflow"
-                            className="transition-colors hover:text-foreground"
+                            href="#alur"
+                            className="inline-flex min-h-11 items-center transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
                         >
-                            Order Flow
+                            Alur Pesanan
                         </a>
                         <a
-                            href="#roles"
-                            className="transition-colors hover:text-foreground"
+                            href="#modul"
+                            className="inline-flex min-h-11 items-center transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
                         >
-                            Roles
+                            Fitur Utama
+                        </a>
+                        <a
+                            href="#akses"
+                            className="inline-flex min-h-11 items-center transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+                        >
+                            Hak Akses
                         </a>
                         <Link
                             href={login()}
-                            className="transition-colors hover:text-foreground"
+                            className="inline-flex min-h-11 items-center transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
                         >
-                            Sign In
+                            Masuk
                         </Link>
                     </div>
                 </div>
