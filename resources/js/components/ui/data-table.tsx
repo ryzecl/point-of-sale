@@ -30,6 +30,8 @@ interface DataTableProps<TData, TValue> {
     columns: ColumnDef<TData, TValue>[];
     data: TData[];
     searchPlaceholder?: string;
+    filtersBar?: React.ReactNode;
+    activeFilters?: React.ReactNode;
     toolbar?: React.ReactNode;
     onSearch?: (value: string) => void;
     searchValue?: string;
@@ -49,6 +51,8 @@ export function DataTable<TData, TValue>({
     columns,
     data,
     searchPlaceholder,
+    filtersBar,
+    activeFilters,
     toolbar,
     onSearch,
     searchValue = '',
@@ -80,12 +84,6 @@ export function DataTable<TData, TValue>({
         }
     };
 
-    const handleSearchSubmit = () => {
-        if (onSearch) {
-            onSearch(searchValue);
-        }
-    };
-
     const handleReset = () => {
         if (onSearch) {
             onSearch('');
@@ -95,54 +93,54 @@ export function DataTable<TData, TValue>({
     };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === 'Enter') {
-            handleSearchSubmit();
+        if (e.key === 'Enter' && onSearch) {
+            onSearch(searchValue);
         }
     };
 
     return (
-        <div className="p-5">
-            <div className="flex flex-col items-start justify-between gap-4 py-4 sm:flex-row sm:items-center">
-                <div className="flex w-full max-w-sm items-center space-x-2">
-                    <div className="relative flex-1">
+        <div className="space-y-3 p-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-1 flex-wrap items-center gap-2">
+                    <div className="relative w-full sm:w-64 lg:w-72">
+                        <Search
+                            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                            aria-hidden="true"
+                        />
                         <Input
-                            placeholder={searchPlaceholder ?? 'Search...'}
+                            placeholder={searchPlaceholder ?? 'Search…'}
                             value={activeSearch}
                             onChange={(event) =>
                                 handleSearchChange(event.target.value)
                             }
                             onKeyDown={handleKeyDown}
-                            className="pr-10"
+                            className="h-9 pr-9 pl-9 text-base md:text-sm"
                         />
                         {activeSearch && (
                             <button
                                 onClick={handleReset}
-                                className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+                                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                 type="button"
+                                aria-label="Clear search"
                             >
-                                <X className="h-4 w-4" />
-                                <span className="sr-only">Reset search</span>
+                                <X className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
                         )}
                     </div>
-                    <Button
-                        onClick={handleSearchSubmit}
-                        className="shrink-0 gap-2"
-                        type="button"
-                    >
-                        <Search className="h-4 w-4" />
-                        Search
-                    </Button>
+
+                    {filtersBar}
                 </div>
 
                 {toolbar && (
-                    <div className="flex w-full items-center gap-2 overflow-x-auto pb-1 sm:w-auto sm:pb-0">
+                    <div className="flex shrink-0 items-center gap-2">
                         {toolbar}
                     </div>
                 )}
             </div>
 
-            <div className="overflow-hidden rounded-md border">
+            {activeFilters}
+
+            <div className="overflow-hidden rounded-md border border-border">
                 <Table>
                     <TableHeader>
                         {table.getHeaderGroups().map((headerGroup) => (
@@ -206,7 +204,7 @@ export function DataTable<TData, TValue>({
                 </Table>
             </div>
 
-            <div className="flex flex-col gap-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-4 py-2 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex-1 text-sm font-medium text-muted-foreground tabular-nums">
                     {meta ? (
                         <>

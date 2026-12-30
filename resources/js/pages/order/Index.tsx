@@ -7,12 +7,16 @@ import {
     Truck,
     XCircle,
 } from 'lucide-react';
+import { ActiveFilterChips } from '@/components/active-filter-chips';
 import { DataTable } from '@/components/ui/data-table';
 import { useFilter } from '@/hooks/use-filter';
 import { cn } from '@/lib/utils';
 import type { Order } from '@/types';
 import { columns } from './columns';
-import OrderFilter from './components/OrderFilter';
+import {
+    buildOrderFilterChips,
+    OrderFiltersBar,
+} from './components/OrderFiltersBar';
 
 interface IndexProps {
     orders: {
@@ -197,11 +201,17 @@ export default function Index({ orders, filters = {}, stats }: IndexProps) {
                     meta={orders.meta}
                     onPageChange={handlePageChange}
                     onPerPageChange={handlePerPageChange}
-                    toolbar={
-                        <OrderFilter
-                            initialFilters={filters}
+                    filtersBar={
+                        <OrderFiltersBar
+                            filters={filters}
                             onFilter={applyFilters}
                             onReset={handleReset}
+                        />
+                    }
+                    activeFilters={
+                        <ActiveFilterChips
+                            chips={buildOrderFilterChips(filters, applyFilters)}
+                            onResetAll={handleReset}
                         />
                     }
                 />

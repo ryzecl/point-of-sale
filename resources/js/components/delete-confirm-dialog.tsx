@@ -12,7 +12,9 @@ import {
 } from '@/components/ui/alert-dialog';
 
 interface DeleteConfirmDialogProps {
-    trigger: ReactNode;
+    trigger?: ReactNode;
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
     title?: string;
     description: ReactNode;
     confirmLabel?: string;
@@ -22,6 +24,8 @@ interface DeleteConfirmDialogProps {
 
 export function DeleteConfirmDialog({
     trigger,
+    open,
+    onOpenChange,
     title = 'Are you sure?',
     description,
     confirmLabel = 'Delete',
@@ -29,8 +33,10 @@ export function DeleteConfirmDialog({
     onConfirm,
 }: DeleteConfirmDialogProps) {
     return (
-        <AlertDialog>
-            <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
+        <AlertDialog open={open} onOpenChange={onOpenChange}>
+            {trigger && (
+                <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
+            )}
             <AlertDialogContent className="sm:max-w-sm">
                 <AlertDialogHeader>
                     <AlertDialogTitle>{title}</AlertDialogTitle>

@@ -14,3 +14,8 @@ export type NavItem = {
     roles?: string[];
     permissions?: string[];
 };
+
+export type NavGroup = {
+    label: string;
+    items: NavItem[];
+};

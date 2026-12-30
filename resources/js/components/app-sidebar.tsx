@@ -23,76 +23,106 @@ import {
 } from '@/components/ui/sidebar';
 import { usePermission } from '@/hooks/use-permission';
 import { dashboard } from '@/routes';
-import type { NavItem } from '@/types';
+import type { NavGroup } from '@/types';
 
-const mainNavItems: NavItem[] = [
+const navGroups: NavGroup[] = [
     {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
-        permissions: ['dashboard.view'],
+        label: 'Overview',
+        items: [
+            {
+                title: 'Dashboard',
+                href: dashboard(),
+                icon: LayoutGrid,
+                permissions: ['dashboard.view'],
+            },
+        ],
     },
     {
-        title: 'Cashier',
-        href: '/cashier',
-        icon: ShoppingCart,
-        permissions: ['pos.access'],
+        label: 'Operations',
+        items: [
+            {
+                title: 'Cashier',
+                href: '/cashier',
+                icon: ShoppingCart,
+                permissions: ['pos.access'],
+            },
+            {
+                title: 'Orders',
+                href: '/orders',
+                icon: ClipboardPen,
+                permissions: ['order.access'],
+            },
+        ],
     },
     {
-        title: 'Order',
-        href: '/orders',
-        icon: ClipboardPen,
-        permissions: ['order.access'],
+        label: 'Catalog',
+        items: [
+            {
+                title: 'Menu',
+                href: '/items',
+                icon: NotepadText,
+                permissions: ['item.view'],
+            },
+            {
+                title: 'Categories',
+                href: '/categories',
+                icon: Tags,
+                permissions: ['category.view'],
+            },
+        ],
     },
     {
-        title: 'Menu',
-        href: '/items',
-        icon: NotepadText,
-        permissions: ['item.view'],
+        label: 'Analytics',
+        items: [
+            {
+                title: 'Sales Report',
+                href: '/reports/sales',
+                icon: ChartLine,
+                permissions: ['report.view'],
+            },
+        ],
     },
     {
-        title: 'Category',
-        href: '/categories',
-        icon: Tags,
-        permissions: ['category.view'],
-    },
-    {
-        title: 'Role',
-        href: '/roles',
-        icon: ShieldUser,
-        permissions: ['role.view'],
-    },
-    {
-        title: 'User',
-        href: '/users',
-        icon: Users,
-        permissions: ['user.view'],
-    },
-    {
-        title: 'Sales Report',
-        href: '/reports/sales',
-        icon: ChartLine,
-        permissions: ['report.view'],
+        label: 'Access Control',
+        items: [
+            {
+                title: 'Users',
+                href: '/users',
+                icon: Users,
+                permissions: ['user.view'],
+            },
+            {
+                title: 'Roles',
+                href: '/roles',
+                icon: ShieldUser,
+                permissions: ['role.view'],
+            },
+        ],
     },
 ];
 
 export function AppSidebar() {
     const { hasRole, hasAnyPermission } = usePermission();
 
-    const filteredNavItems = mainNavItems.filter((item) => {
-        if (!item.roles && !item.permissions) {
-            return true;
-        }
+    const filteredNavGroups = navGroups
+        .map((group) => ({
+            ...group,
+            items: group.items.filter((item) => {
+                if (!item.roles && !item.permissions) {
+                    return true;
+                }
 
-        const roleMatch = item.roles
-            ? item.roles.some((role) => hasRole(role))
-            : false;
-        const permissionMatch = item.permissions
-            ? hasAnyPermission(item.permissions)
-            : false;
+                const roleMatch = item.roles
+                    ? item.roles.some((role) => hasRole(role))
+                    : false;
+                const permissionMatch = item.permissions
+                    ? hasAnyPermission(item.permissions)
+                    : false;
 
-        return roleMatch || permissionMatch;
-    });
+                return roleMatch || permissionMatch;
+            }),
+        }))
+        .filter((group) => group.items.length > 0);
 
     return (
         <Sidebar collapsible="icon" variant="inset">
@@ -109,7 +139,7 @@ export function AppSidebar() {
             </SidebarHeader>
 
             <SidebarContent>
-                <NavMain items={filteredNavItems} />
+                <NavMain groups={filteredNavGroups} />
             </SidebarContent>
 
             <SidebarFooter>

@@ -30,11 +30,22 @@ import type { Category, Item } from '@/types';
 interface FormItemProps {
     item?: Item;
     categories: Category[];
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    hideTrigger?: boolean;
 }
 
-const FormItem = ({ item, categories }: FormItemProps) => {
+const FormItem = ({
+    item,
+    categories,
+    open: controlledOpen,
+    onOpenChange,
+    hideTrigger = false,
+}: FormItemProps) => {
     const isEdit = !!item;
-    const [open, setOpen] = useState(false);
+    const [internalOpen, setInternalOpen] = useState(false);
+    const open = controlledOpen ?? internalOpen;
+    const setOpen = onOpenChange ?? setInternalOpen;
 
     const {
         data,
@@ -109,27 +120,29 @@ const FormItem = ({ item, categories }: FormItemProps) => {
 
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogTrigger asChild>
-                <Button
-                    type="button"
-                    variant={isEdit ? 'ghost' : 'default'}
-                    size={isEdit ? 'icon' : 'default'}
-                    aria-label={isEdit ? `Edit item ${item.name}` : undefined}
-                    className={
-                        isEdit
-                            ? 'h-10 w-10 transition-colors hover:text-primary sm:h-8 sm:w-8'
-                            : 'min-h-10'
-                    }
-                >
-                    {isEdit ? (
-                        <EditIcon className="h-4 w-4" />
-                    ) : (
-                        <>
-                            <Plus className="mr-2 h-4 w-4" /> Add Item
-                        </>
-                    )}
-                </Button>
-            </DialogTrigger>
+            {!hideTrigger && (
+                <DialogTrigger asChild>
+                    <Button
+                        type="button"
+                        variant={isEdit ? 'ghost' : 'default'}
+                        size={isEdit ? 'icon' : 'default'}
+                        aria-label={isEdit ? `Edit item ${item.name}` : undefined}
+                        className={
+                            isEdit
+                                ? 'h-10 w-10 transition-colors hover:text-primary sm:h-8 sm:w-8'
+                                : 'min-h-10'
+                        }
+                    >
+                        {isEdit ? (
+                            <EditIcon className="h-4 w-4" />
+                        ) : (
+                            <>
+                                <Plus className="mr-2 h-4 w-4" /> Add Item
+                            </>
+                        )}
+                    </Button>
+                </DialogTrigger>
+            )}
 
             <DialogContent className="max-h-[90vh] overflow-y-auto overscroll-contain sm:max-w-md">
                 <form onSubmit={handleSubmit} className="space-y-6">

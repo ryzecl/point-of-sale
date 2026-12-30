@@ -28,11 +28,22 @@ import type { User, Role } from '@/types';
 interface FormUserProps {
     user?: User;
     roles: Role[];
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    hideTrigger?: boolean;
 }
 
-const FormUser = ({ user, roles }: FormUserProps) => {
+const FormUser = ({
+    user,
+    roles,
+    open: controlledOpen,
+    onOpenChange,
+    hideTrigger = false,
+}: FormUserProps) => {
     const isEdit = !!user;
-    const [open, setOpen] = useState(false);
+    const [internalOpen, setInternalOpen] = useState(false);
+    const open = controlledOpen ?? internalOpen;
+    const setOpen = onOpenChange ?? setInternalOpen;
 
     const { data, setData, post, put, processing, errors, reset, clearErrors } =
         useForm({
@@ -84,27 +95,29 @@ const FormUser = ({ user, roles }: FormUserProps) => {
 
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogTrigger asChild>
-                <Button
-                    type="button"
-                    variant={isEdit ? 'ghost' : 'default'}
-                    size={isEdit ? 'icon' : 'default'}
-                    aria-label={isEdit ? `Edit user ${user.name}` : undefined}
-                    className={
-                        isEdit
-                            ? 'h-10 w-10 transition-colors hover:text-primary sm:h-8 sm:w-8'
-                            : 'min-h-10'
-                    }
-                >
-                    {isEdit ? (
-                        <EditIcon className="h-4 w-4" />
-                    ) : (
-                        <>
-                            <Plus className="mr-2 h-4 w-4" /> Add User
-                        </>
-                    )}
-                </Button>
-            </DialogTrigger>
+            {!hideTrigger && (
+                <DialogTrigger asChild>
+                    <Button
+                        type="button"
+                        variant={isEdit ? 'ghost' : 'default'}
+                        size={isEdit ? 'icon' : 'default'}
+                        aria-label={isEdit ? `Edit user ${user.name}` : undefined}
+                        className={
+                            isEdit
+                                ? 'h-10 w-10 transition-colors hover:text-primary sm:h-8 sm:w-8'
+                                : 'min-h-10'
+                        }
+                    >
+                        {isEdit ? (
+                            <EditIcon className="h-4 w-4" />
+                        ) : (
+                            <>
+                                <Plus className="mr-2 h-4 w-4" /> Add User
+                            </>
+                        )}
+                    </Button>
+                </DialogTrigger>
+            )}
             <DialogContent className="sm:max-w-md">
                 <form onSubmit={handleSubmit} className="space-y-6">
                     <DialogHeader>

@@ -22,11 +22,22 @@ import type { Role } from '@/types';
 interface FormRoleProps {
     role?: Role;
     all_permissions: string[];
+    open?: boolean;
+    onOpenChange?: (open: boolean) => void;
+    hideTrigger?: boolean;
 }
 
-const FormRole = ({ role, all_permissions }: FormRoleProps) => {
+const FormRole = ({
+    role,
+    all_permissions,
+    open: controlledOpen,
+    onOpenChange,
+    hideTrigger = false,
+}: FormRoleProps) => {
     const isEdit = !!role;
-    const [open, setOpen] = useState(false);
+    const [internalOpen, setInternalOpen] = useState(false);
+    const open = controlledOpen ?? internalOpen;
+    const setOpen = onOpenChange ?? setInternalOpen;
 
     const { data, setData, post, put, processing, errors, reset, clearErrors } =
         useForm({
@@ -81,27 +92,31 @@ const FormRole = ({ role, all_permissions }: FormRoleProps) => {
 
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogTrigger asChild>
-                <Button
-                    type="button"
-                    variant={isEdit ? 'ghost' : 'default'}
-                    size={isEdit ? 'icon' : 'default'}
-                    aria-label={isEdit ? `Edit role ${role.role_name}` : undefined}
-                    className={
-                        isEdit
-                            ? 'h-10 w-10 hover:text-primary sm:h-8 sm:w-8'
-                            : 'min-h-10'
-                    }
-                >
-                    {isEdit ? (
-                        <EditIcon className="h-4 w-4" />
-                    ) : (
-                        <>
-                            <Plus className="mr-2 h-4 w-4" /> Add Role
-                        </>
-                    )}
-                </Button>
-            </DialogTrigger>
+            {!hideTrigger && (
+                <DialogTrigger asChild>
+                    <Button
+                        type="button"
+                        variant={isEdit ? 'ghost' : 'default'}
+                        size={isEdit ? 'icon' : 'default'}
+                        aria-label={
+                            isEdit ? `Edit role ${role.role_name}` : undefined
+                        }
+                        className={
+                            isEdit
+                                ? 'h-10 w-10 hover:text-primary sm:h-8 sm:w-8'
+                                : 'min-h-10'
+                        }
+                    >
+                        {isEdit ? (
+                            <EditIcon className="h-4 w-4" />
+                        ) : (
+                            <>
+                                <Plus className="mr-2 h-4 w-4" /> Add Role
+                            </>
+                        )}
+                    </Button>
+                </DialogTrigger>
+            )}
             <DialogContent className="sm:max-w-lg">
                 <form onSubmit={handleSubmit}>
                     <DialogHeader>

@@ -1,6 +1,10 @@
 import { Head, router } from '@inertiajs/react';
 import { AlertTriangle, Package, PackageCheck, PackageX } from 'lucide-react';
-import { ItemFilterSheet } from '@/components/item-filter-sheet';
+import { ActiveFilterChips } from '@/components/active-filter-chips';
+import {
+    buildItemFilterChips,
+    ItemFiltersBar,
+} from '@/components/item-filters-bar';
 import { DataTable } from '@/components/ui/data-table';
 import { useFilter } from '@/hooks/use-filter';
 import { usePermission } from '@/hooks/use-permission';
@@ -180,18 +184,28 @@ export default function Index({
                     meta={items.meta}
                     onPageChange={handlePageChange}
                     onPerPageChange={handlePerPageChange}
-                    toolbar={
-                        <>
-                            <ItemFilterSheet
-                                categories={categories.data}
-                                initialFilters={filters}
-                                onFilter={applyFilters}
-                                onReset={handleReset}
-                            />
-                            {canCreate && (
-                                <FormItem categories={categories.data} />
+                    filtersBar={
+                        <ItemFiltersBar
+                            categories={categories.data}
+                            filters={filters}
+                            onFilter={applyFilters}
+                            onReset={handleReset}
+                        />
+                    }
+                    activeFilters={
+                        <ActiveFilterChips
+                            chips={buildItemFilterChips(
+                                filters,
+                                categories.data,
+                                applyFilters,
                             )}
-                        </>
+                            onResetAll={handleReset}
+                        />
+                    }
+                    toolbar={
+                        canCreate ? (
+                            <FormItem categories={categories.data} />
+                        ) : undefined
                     }
                 />
             </div>

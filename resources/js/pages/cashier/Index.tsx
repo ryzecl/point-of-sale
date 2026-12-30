@@ -2,7 +2,11 @@ import { Head, router, usePage } from '@inertiajs/react';
 import { Search, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
-import { ItemFilterSheet } from '@/components/item-filter-sheet';
+import { ActiveFilterChips } from '@/components/active-filter-chips';
+import {
+    buildItemFilterChips,
+    ItemFiltersBar,
+} from '@/components/item-filters-bar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useCart } from '@/hooks/use-cart';
@@ -181,42 +185,49 @@ export default function Index({
                             Select products to add to the order
                         </p>
                     </div>
-                    <div className="flex items-center gap-2">
-                        <div className="relative w-full max-w-[300px]">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <div className="relative w-full max-w-[260px]">
+                            <Search
+                                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                                aria-hidden="true"
+                            />
                             <Input
-                                placeholder="Search product name..."
+                                placeholder="Search product name…"
                                 value={search}
                                 onChange={(e) => setSearch(e.target.value)}
+                                className="h-9 pr-9 pl-9 text-base md:text-sm"
                             />
                             {search && (
                                 <button
                                     onClick={handleReset}
-                                    className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+                                    className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                                     type="button"
+                                    aria-label="Clear search"
                                 >
-                                    <X className="h-4 w-4" />
+                                    <X className="h-3.5 w-3.5" aria-hidden="true" />
                                 </button>
                             )}
                         </div>
 
-                        <Button
-                            variant="default"
-                            className="rounded-xl px-5"
-                            onClick={() => applyFilters({ search })}
-                        >
-                            <Search />
-                            <span className="hidden md:flex">Search</span>
-                        </Button>
-
-                        <ItemFilterSheet
+                        <ItemFiltersBar
                             categories={categories.data}
-                            initialFilters={filters}
+                            filters={filters}
                             onFilter={applyFilters}
                             onReset={handleReset}
-                            compactTrigger
+                            hideCategory
                         />
                     </div>
                 </div>
+
+                <ActiveFilterChips
+                    chips={buildItemFilterChips(
+                        filters,
+                        categories.data,
+                        applyFilters,
+                        { skipCategory: true },
+                    )}
+                    onResetAll={handleReset}
+                />
 
                 <div className="no-scrollbar flex items-center gap-2 overflow-x-auto">
                     <Button

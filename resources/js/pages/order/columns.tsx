@@ -1,18 +1,144 @@
-import { router } from '@inertiajs/react';
+import { Link, router } from '@inertiajs/react';
 import type { ColumnDef } from '@tanstack/react-table';
-import { Check, CheckCircle2, Eye, Send, XCircle } from 'lucide-react';
+import {
+    Check,
+    CheckCircle2,
+    Eye,
+    MoreHorizontal,
+    Send,
+    XCircle,
+} from 'lucide-react';
+import { useState } from 'react';
 import { DeleteConfirmDialog } from '@/components/delete-confirm-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
-    Tooltip,
-    TooltipContent,
-    TooltipTrigger,
-} from '@/components/ui/tooltip';
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { formatDateTime, formatRelativeTime } from '@/lib/date-utils';
 import { formatCurrency } from '@/lib/format-utils';
 import { getOrderStatusBadgeClass } from '@/lib/status-styles';
 import type { Order } from '@/types';
+
+function OrderRowActions({ order, roles }: { order: Order; roles: string[] }) {
+    const [cancelOpen, setCancelOpen] = useState(false);
+
+    const isManager = roles.includes('super_admin') || roles.includes('admin');
+    const isCashier = roles.includes('cashier');
+    const isChef = roles.includes('chef');
+
+    const canConfirmPayment =
+        (isManager || isCashier) && order.status === 'pending';
+    const canCancel = (isManager || isCashier) && order.status === 'pending';
+    const canMarkCooked =
+        (isManager || isChef) && order.status === 'settlement';
+    const canServe = (isManager || isCashier) && order.status === 'cooked';
+
+    const handleUpdateStatus = () => {
+        router.post(`/orders/${order.id}/status`);
+    };
+
+    const primaryAction = canConfirmPayment
+        ? {
+              label: 'Confirm Pay',
+              icon: CheckCircle2,
+              className:
+                  'text-emerald-700 hover:text-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200',
+          }
+        : canMarkCooked
+          ? {
+                label: 'Mark Cooked',
+                icon: Check,
+                className:
+                    'text-emerald-700 hover:text-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200',
+            }
+          : canServe
+            ? {
+                  label: 'Serve',
+                  icon: Send,
+                  className:
+                      'text-indigo-700 hover:text-indigo-800 dark:text-indigo-300 dark:hover:text-indigo-200',
+              }
+            : null;
+
+    return (
+        <div className="flex items-center justify-end gap-1.5">
+            {primaryAction && (
+                <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleUpdateStatus}
+                    className={`h-9 gap-1.5 px-2.5 text-xs sm:h-8 ${primaryAction.className}`}
+                >
+                    <primaryAction.icon
+                        className="h-3.5 w-3.5"
+                        aria-hidden="true"
+                    />
+                    <span>{primaryAction.label}</span>
+                </Button>
+            )}
+
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        aria-label={`Actions for order ${order.order_code}`}
+                        className="h-10 w-10 text-muted-foreground hover:text-foreground sm:h-8 sm:w-8"
+                    >
+                        <MoreHorizontal
+                            className="h-4 w-4"
+                            aria-hidden="true"
+                        />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-40">
+                    <DropdownMenuItem
+                        onSelect={() => router.get(`/orders/${order.id}`)}
+                    >
+                        <Eye aria-hidden="true" />
+                        View details
+                    </DropdownMenuItem>
+                    {canCancel && (
+                        <>
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem
+                                onSelect={() => setCancelOpen(true)}
+                                className="text-destructive focus:bg-destructive/10 focus:text-destructive dark:text-red-400 dark:focus:text-red-300"
+                            >
+                                <XCircle aria-hidden="true" />
+                                Cancel order
+                            </DropdownMenuItem>
+                        </>
+                    )}
+                </DropdownMenuContent>
+            </DropdownMenu>
+
+            {canCancel && (
+                <DeleteConfirmDialog
+                    open={cancelOpen}
+                    onOpenChange={setCancelOpen}
+                    title="Cancel Order?"
+                    description={
+                        <>
+                            Are you sure you want to cancel order{' '}
+                            <b>{order.order_code}</b>? Stock will be restored.
+                        </>
+                    }
+                    confirmLabel="Cancel Order"
+                    cancelLabel="Keep Order"
+                    onConfirm={() => router.post(`/orders/${order.id}/cancel`)}
+                />
+            )}
+        </div>
+    );
+}
 
 export const columns = (roles: string[]): ColumnDef<Order>[] => [
     {
@@ -29,9 +155,12 @@ export const columns = (roles: string[]): ColumnDef<Order>[] => [
         accessorKey: 'order_code',
         header: 'Order Code',
         cell: ({ row }) => (
-            <span className="font-mono text-xs font-medium">
+            <Link
+                href={`/orders/${row.original.id}`}
+                className="font-mono text-xs font-medium text-foreground underline-offset-4 hover:underline"
+            >
                 {row.original.order_code}
-            </span>
+            </Link>
         ),
     },
     {
@@ -109,145 +238,10 @@ export const columns = (roles: string[]): ColumnDef<Order>[] => [
     },
     {
         id: 'actions',
-        header: 'Actions',
+        header: () => <div className="text-right">Actions</div>,
         meta: {
-            className: 'w-44 text-center',
+            className: 'w-44 text-right',
         },
-        cell: ({ row }) => {
-            const order = row.original;
-
-            const isManager =
-                roles.includes('super_admin') || roles.includes('admin');
-            const isCashier = roles.includes('cashier');
-            const isChef = roles.includes('chef');
-
-            const canConfirmPayment =
-                (isManager || isCashier) && order.status === 'pending';
-            const canCancel =
-                (isManager || isCashier) && order.status === 'pending';
-            const canMarkCooked =
-                (isManager || isChef) && order.status === 'settlement';
-            const canServe =
-                (isManager || isCashier) && order.status === 'cooked';
-
-            const handleUpdateStatus = () => {
-                router.post(`/orders/${order.id}/status`);
-            };
-
-            return (
-                <div className="flex items-center justify-center gap-1">
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                aria-label={`View order ${order.order_code}`}
-                                className="h-10 w-10 text-muted-foreground hover:bg-muted hover:text-primary sm:h-8 sm:w-8"
-                                onClick={() => router.get(`/orders/${order.id}`)}
-                            >
-                                <Eye className="h-4 w-4" aria-hidden="true" />
-                            </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>Order Details</TooltipContent>
-                    </Tooltip>
-
-                    {canConfirmPayment && (
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    aria-label={`Confirm payment for ${order.order_code}`}
-                                    className="h-10 w-10 text-emerald-700 hover:bg-muted dark:text-emerald-300 sm:h-8 sm:w-8"
-                                    onClick={handleUpdateStatus}
-                                >
-                                    <CheckCircle2
-                                        className="h-4 w-4"
-                                        aria-hidden="true"
-                                    />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>Confirm Payment</TooltipContent>
-                        </Tooltip>
-                    )}
-
-                    {canCancel && (
-                        <DeleteConfirmDialog
-                            title="Cancel Order?"
-                            description={
-                                <>
-                                    Are you sure you want to cancel order{' '}
-                                    <b>{order.order_code}</b>? Stock will be
-                                    restored.
-                                </>
-                            }
-                            confirmLabel="Cancel Order"
-                            cancelLabel="Keep Order"
-                            onConfirm={() =>
-                                router.post(`/orders/${order.id}/cancel`)
-                            }
-                            trigger={
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    aria-label={`Cancel order ${order.order_code}`}
-                                    className="h-10 w-10 text-destructive hover:bg-muted hover:text-destructive sm:h-8 sm:w-8"
-                                >
-                                    <XCircle
-                                        className="h-4 w-4"
-                                        aria-hidden="true"
-                                    />
-                                </Button>
-                            }
-                        />
-                    )}
-
-                    {canMarkCooked && (
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    aria-label={`Mark order ${order.order_code} as cooked`}
-                                    className="h-10 w-10 text-emerald-700 hover:bg-muted dark:text-emerald-300 sm:h-8 sm:w-8"
-                                    onClick={handleUpdateStatus}
-                                >
-                                    <Check
-                                        className="h-4 w-4"
-                                        aria-hidden="true"
-                                    />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>Mark as Cooked</TooltipContent>
-                        </Tooltip>
-                    )}
-
-                    {canServe && (
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="icon"
-                                    aria-label={`Serve order ${order.order_code}`}
-                                    className="h-10 w-10 text-indigo-700 hover:bg-muted dark:text-indigo-300 sm:h-8 sm:w-8"
-                                    onClick={handleUpdateStatus}
-                                >
-                                    <Send
-                                        className="h-4 w-4"
-                                        aria-hidden="true"
-                                    />
-                                </Button>
-                            </TooltipTrigger>
-                            <TooltipContent>Serve Order</TooltipContent>
-                        </Tooltip>
-                    )}
-                </div>
-            );
-        },
+        cell: ({ row }) => <OrderRowActions order={row.original} roles={roles} />,
     },
 ];
