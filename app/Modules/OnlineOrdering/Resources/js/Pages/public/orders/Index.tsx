@@ -1,7 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import { ChevronRight, ReceiptText } from 'lucide-react';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/date-utils';
 import { formatCurrency } from '@/lib/format-utils';
 import EmailVerification from '../../../Components/EmailVerification';
@@ -29,18 +28,20 @@ export default function MyOrders({ orders, emailVerification }: Props) {
         );
 
     return (
-        <StorefrontLayout subtitle="Order history">
-            <Head title="My orders" />
-            <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
-                <h1 className="text-3xl font-semibold tracking-tight">
-                    My orders
+        <StorefrontLayout subtitle="Riwayat pesanan">
+            <Head title="Pesanan Saya" />
+            <main className="mx-auto w-full max-w-[780px] px-4 py-8 sm:px-6 lg:py-12">
+                <p className="sq-eyebrow">Riwayat Pelanggan</p>
+                <h1 className="mt-3 font-editorial text-[clamp(2.25rem,4.5vw,3.25rem)] leading-[1.06] font-normal tracking-[-0.03em] text-[var(--sq-ink)]">
+                    Pesanan saya
                 </h1>
-                <p className="mt-2 mb-7 text-sm text-muted-foreground">
+                <p className="mt-3 mb-8 text-base leading-6 text-[var(--sq-ink-muted)]">
                     {emailVerification.historyEnabled
-                        ? 'Verify the email used at checkout to find orders from other devices. Orders placed in this browser are also listed here.'
-                        : 'Orders placed in this browser are available until your session ends.'}
+                        ? 'Verifikasi email yang digunakan saat checkout untuk menemukan pesanan dari perangkat lain. Pesanan dari browser ini juga langsung tampil di bawah.'
+                        : 'Pesanan yang dibuat di browser ini tersimpan selama sesi aktif Anda.'}
                 </p>
-                <div className="mb-6 empty:hidden">
+
+                <div className="mb-8 empty:hidden">
                     <EmailVerification
                         settings={emailVerification}
                         purpose="history"
@@ -49,46 +50,55 @@ export default function MyOrders({ orders, emailVerification }: Props) {
                         canClearAccess={canClearAccess}
                     />
                 </div>
+
                 {orders.length === 0 ? (
-                    <div className="space-y-4 rounded-xl border border-border px-4 py-14 text-center">
+                    <div className="sq-card-feature space-y-5 px-6 py-14 text-center">
                         <ReceiptText
-                            className="mx-auto size-8"
+                            className="mx-auto size-8 text-[var(--sq-ink)]"
                             aria-hidden="true"
                         />
-                        <h2 className="text-lg font-semibold">No orders yet</h2>
-                        <Button asChild className="min-h-11">
-                            <Link href="/menu">Browse menu</Link>
-                        </Button>
+                        <div className="space-y-1">
+                            <h2 className="text-lg font-medium text-[var(--sq-ink)]">
+                                Belum ada pesanan
+                            </h2>
+                            <p className="text-sm text-[var(--sq-ink-muted)]">
+                                Pesanan yang Anda buat akan tampil di halaman
+                                ini.
+                            </p>
+                        </div>
+                        <Link href="/menu" className="sq-btn-primary">
+                            Lihat Menu Toko
+                        </Link>
                     </div>
                 ) : (
-                    <ul className="divide-y divide-border rounded-xl border border-border bg-card">
+                    <ul className="sq-card-composite divide-y divide-[var(--sq-hairline)] overflow-hidden">
                         {orders.map((order) => (
                             <li key={order.id}>
                                 <Link
                                     href={'/my-orders/' + order.id}
-                                    className="flex items-center gap-2 rounded-lg px-4 py-5 transition-colors hover:bg-muted/40 sm:gap-4 sm:px-6"
+                                    className="flex min-h-11 items-center gap-3 px-5 py-5 transition-colors hover:bg-[var(--sq-cream)] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[var(--sq-blue)] motion-reduce:transition-none sm:gap-4 sm:px-7"
                                 >
                                     <div className="min-w-0 flex-1 space-y-2">
                                         <div className="flex flex-wrap items-center gap-2">
-                                            <span className="font-mono text-sm font-semibold wrap-anywhere">
+                                            <span className="font-public-mono text-sm font-medium wrap-anywhere text-[var(--sq-ink)]">
                                                 #{order.orderCode}
                                             </span>
                                             <OrderStatusBadge
                                                 status={order.status}
                                             />
                                         </div>
-                                        <p className="text-xs text-muted-foreground sm:text-sm">
-                                            {formatDateTime(order.createdAt)} ·{' '}
+                                        <p className="text-xs text-[var(--sq-ink-muted)] sm:text-sm">
+                                            {formatDateTime(order.createdAt)} |{' '}
                                             {order.tableNumber
-                                                ? 'Table ' + order.tableNumber
-                                                : 'Takeaway'}
+                                                ? 'Meja ' + order.tableNumber
+                                                : 'Bawa pulang'}
                                         </p>
                                     </div>
-                                    <span className="text-sm font-semibold tabular-nums sm:text-base">
+                                    <span className="shrink-0 font-public-mono text-sm font-medium text-[var(--sq-ink)] tabular-nums sm:text-base">
                                         {formatCurrency(order.grandTotal)}
                                     </span>
                                     <ChevronRight
-                                        className="size-4 shrink-0"
+                                        className="size-4 shrink-0 text-[var(--sq-ink-muted)]"
                                         aria-hidden="true"
                                     />
                                 </Link>

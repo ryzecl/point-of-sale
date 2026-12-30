@@ -1,12 +1,5 @@
 import { Head, router, usePage } from '@inertiajs/react';
 import { Search, X } from 'lucide-react';
-import { ActiveFilterChips } from '@/components/active-filter-chips';
-import {
-    buildItemFilterChips,
-    ItemFiltersBar,
-} from '@/components/item-filters-bar';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { useFilter } from '@/hooks/use-filter';
 import type {
     Category,
@@ -14,8 +7,12 @@ import type {
     PublicAppSettings,
     TaxOrderSettings,
 } from '@/types';
-import { CartSummary } from '../../../Components/CartSummary';
+import { CartSummary, MobileCartBar } from '../../../Components/CartSummary';
 import { CategoryTabs } from '../../../Components/CategoryTabs';
+import {
+    PublicActiveFilterChips,
+    PublicCatalogFilters,
+} from '../../../Components/PublicCatalogFilters';
 import { PublicCatalogGrid } from '../../../Components/PublicCatalogGrid';
 import { usePublicCart } from '../../../Hooks/use-public-cart';
 import StorefrontLayout from '../../../Layouts/StorefrontLayout';
@@ -78,89 +75,98 @@ export default function Catalog({
         );
     };
 
+    const showMobileCartBar = checkoutAllowed && cart.length > 0;
+
     return (
         <StorefrontLayout
-            subtitle={checkoutAllowed ? 'Online Storefront' : 'Menu Preview'}
+            subtitle={checkoutAllowed ? 'Menu online' : 'Pratinjau menu'}
             menuUrl={basePath}
             cartCount={cartCount}
-            checkoutUrl={
-                checkoutAllowed && cart.length > 0 ? checkoutUrl : undefined
-            }
+            checkoutUrl={showMobileCartBar ? checkoutUrl : undefined}
         >
-            <Head title={checkoutAllowed ? 'Order Menu' : 'Menu Preview'} />
-            <main className="mx-auto grid w-full max-w-6xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12">
+            <Head title={checkoutAllowed ? 'Menu Toko' : 'Pratinjau Menu'} />
+            <main
+                className={`mx-auto grid w-full max-w-[1200px] gap-8 px-4 py-8 sm:px-6 lg:grid-cols-12 lg:px-10 lg:py-12 ${
+                    showMobileCartBar ? 'pb-28 lg:pb-12' : ''
+                }`}
+            >
                 <section
-                    className={`min-w-0 space-y-4 ${checkoutAllowed ? 'lg:col-span-8' : 'lg:col-span-12'}`}
+                    className={`min-w-0 space-y-6 ${
+                        checkoutAllowed ? 'lg:col-span-8' : 'lg:col-span-12'
+                    }`}
                 >
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div>
-                            <h1 className="font-heading text-2xl font-bold tracking-tight">
-                                Menu
+                    <div className="space-y-6 border-b border-[var(--sq-hairline)] pb-6">
+                        <div className="max-w-2xl">
+                            <p className="sq-eyebrow">
+                                {checkoutAllowed
+                                    ? 'Menu Toko'
+                                    : 'Pratinjau Menu'}
+                            </p>
+                            <h1 className="mt-3 font-editorial text-[clamp(2.25rem,4.5vw,3.5rem)] leading-[1.06] font-normal tracking-[-0.03em] text-balance text-[var(--sq-ink)]">
+                                Pilih yang ingin kamu nikmati.
                             </h1>
+                            <p className="mt-3 max-w-xl text-base leading-6 text-[var(--sq-ink-muted)]">
+                                {checkoutAllowed
+                                    ? 'Telusuri menu yang tersedia, tambahkan ke keranjang, lalu selesaikan pesananmu.'
+                                    : 'Lihat daftar menu dan ketersediaan terbaru sebelum memesan di lokasi.'}
+                            </p>
                             {appSettings?.store.address && (
-                                <p className="text-sm text-muted-foreground">
+                                <p className="mt-2 text-sm text-[var(--sq-ink-medium)]">
                                     {appSettings.store.address}
                                 </p>
                             )}
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2">
-                            <div className="relative w-full sm:w-60">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                            <div className="relative min-w-0 flex-1 sm:max-w-xs">
                                 <Search
-                                    className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                                    className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-[var(--sq-ink-muted)]"
                                     aria-hidden="true"
                                 />
-                                <Input
-                                    aria-label="Search menu"
+                                <input
+                                    type="search"
+                                    aria-label="Cari menu"
                                     value={search}
                                     onChange={(event) =>
                                         setSearch(event.target.value)
                                     }
-                                    placeholder="Search menu…"
-                                    className="min-h-11 pr-11 pl-9 text-base md:text-sm"
+                                    placeholder="Cari menu…"
+                                    className="sq-input w-full pr-11 pl-10"
                                 />
                                 {search && (
-                                    <Button
+                                    <button
                                         type="button"
-                                        variant="ghost"
-                                        size="icon"
                                         onClick={() => setSearch('')}
-                                        aria-label="Clear search"
-                                        className="absolute top-0 right-0 size-11"
+                                        aria-label="Hapus pencarian"
+                                        className="absolute top-0 right-0 inline-flex size-11 items-center justify-center rounded-full text-[var(--sq-ink-muted)] hover:text-[var(--sq-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sq-blue)]"
                                     >
                                         <X
                                             className="size-4"
                                             aria-hidden="true"
                                         />
-                                    </Button>
+                                    </button>
                                 )}
                             </div>
 
-                            <ItemFiltersBar
-                                categories={categoryList}
+                            <PublicCatalogFilters
                                 filters={filters}
                                 onFilter={applyFilters}
                                 onReset={handleReset}
-                                hideCategory
                             />
                         </div>
                     </div>
 
                     {!checkoutAllowed && (
-                        <p className="rounded-lg border border-border bg-muted p-4 text-sm text-zinc-600 dark:text-zinc-300">
-                            Scan your table’s QR code in the store to place an
-                            order.
+                        <p className="rounded-[20px] bg-[var(--sq-cream)] px-5 py-4 text-sm text-[var(--sq-ink-medium)]">
+                            Untuk memesan langsung, pindai QR meja yang tersedia
+                            di lokasi toko.
                         </p>
                     )}
 
-                    <ActiveFilterChips
-                        chips={buildItemFilterChips(
-                            filters,
-                            categoryList,
-                            applyFilters,
-                            { skipCategory: true },
-                        )}
-                        onResetAll={handleReset}
+                    <PublicActiveFilterChips
+                        filters={filters}
+                        onFilter={applyFilters}
+                        onReset={handleReset}
                     />
 
                     <CategoryTabs
@@ -186,18 +192,17 @@ export default function Catalog({
 
                     {items.meta.last_page > 1 && (
                         <nav
-                            aria-label="Menu pages"
-                            className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4"
+                            aria-label="Navigasi halaman menu"
+                            className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--sq-hairline)] pt-5"
                         >
-                            <p className="font-mono text-xs text-muted-foreground tabular-nums">
-                                Page {items.meta.current_page} of{' '}
+                            <p className="font-public-mono text-xs text-[var(--sq-ink-muted)] tabular-nums">
+                                Halaman {items.meta.current_page} dari{' '}
                                 {items.meta.last_page}
                             </p>
                             <div className="flex gap-2">
-                                <Button
+                                <button
                                     type="button"
-                                    variant="outline"
-                                    className="min-h-11"
+                                    className="sq-btn-outline px-4 text-sm"
                                     disabled={items.meta.current_page <= 1}
                                     onClick={() =>
                                         handlePageChange(
@@ -205,12 +210,11 @@ export default function Catalog({
                                         )
                                     }
                                 >
-                                    Previous
-                                </Button>
-                                <Button
+                                    Sebelumnya
+                                </button>
+                                <button
                                     type="button"
-                                    variant="outline"
-                                    className="min-h-11"
+                                    className="sq-btn-outline px-4 text-sm"
                                     disabled={
                                         items.meta.current_page >=
                                         items.meta.last_page
@@ -221,15 +225,15 @@ export default function Catalog({
                                         )
                                     }
                                 >
-                                    Next
-                                </Button>
+                                    Berikutnya
+                                </button>
                             </div>
                         </nav>
                     )}
                 </section>
 
                 {checkoutAllowed && (
-                    <div className="min-w-0 lg:col-span-4">
+                    <div className="hidden min-w-0 lg:col-span-4 lg:block">
                         <CartSummary
                             cart={cart}
                             subtotal={subtotal}
@@ -239,6 +243,14 @@ export default function Catalog({
                     </div>
                 )}
             </main>
+
+            {showMobileCartBar && (
+                <MobileCartBar
+                    cartCount={cartCount}
+                    subtotal={subtotal}
+                    checkoutUrl={checkoutUrl}
+                />
+            )}
         </StorefrontLayout>
     );
 }

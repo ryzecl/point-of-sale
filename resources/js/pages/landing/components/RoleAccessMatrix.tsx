@@ -1,6 +1,5 @@
 import type { KeyboardEvent } from 'react';
 import { useState } from 'react';
-import { Badge } from '@/components/ui/badge';
 
 type RoleId = 'super_admin' | 'admin' | 'cashier' | 'chef';
 
@@ -26,7 +25,7 @@ const ROLE_SPECS: RoleSpec[] = [
         id: 'super_admin',
         name: 'Super Admin',
         summary:
-            'Memegang kendali penuh atas seluruh modul operasional, laporan, pengaturan pengguna, dan peran termasuk akun Super Admin lainnya.',
+            'Memegang kendali penuh atas seluruh modul toko, metode pembayaran, pengaturan modul, akun pengguna, dan peran termasuk pengecualian akses per staf.',
         transitions: [
             'Pending ke Settlement',
             'Settlement ke Cooked',
@@ -34,40 +33,34 @@ const ROLE_SPECS: RoleSpec[] = [
         ],
         modules: [
             {
-                module: 'Dashboard',
+                module: 'Dashboard & Laporan',
                 accessLabel: 'Akses penuh',
                 level: 'full',
-                detail: 'Ringkasan omzet, tren pembayaran, dan menu terlaris.',
+                detail: 'Pantau omzet, metode bayar, produk terlaris, dan ekspor Excel.',
             },
             {
-                module: 'Kasir POS',
+                module: 'Kasir POS & Laci Kas',
                 accessLabel: 'Akses penuh',
                 level: 'full',
-                detail: 'Buat pesanan tunai atau QRIS/Transfer Midtrans.',
+                detail: 'Layani transaksi tunai/non-tunai serta buka dan tutup shift kas.',
             },
             {
                 module: 'Antrean Pesanan',
                 accessLabel: 'Akses penuh',
                 level: 'full',
-                detail: 'Jalankan seluruh tahap status dan batalkan pending.',
+                detail: 'Kelola seluruh tahap status dan batalkan pesanan pending.',
             },
             {
-                module: 'Menu & Kategori',
+                module: 'Menu, Kategori & Kupon',
                 accessLabel: 'Akses penuh',
                 level: 'full',
-                detail: 'Lihat, tambah, ubah, dan hapus data menu/kategori.',
-            },
-            {
-                module: 'Laporan & Export Excel',
-                accessLabel: 'Akses penuh',
-                level: 'full',
-                detail: 'Filter periode laporan dan unduh file .xlsx.',
+                detail: 'Atur katalog, batas stok minimum, dan aturan kupon diskon.',
             },
             {
                 module: 'Pengguna & Peran',
                 accessLabel: 'Akses penuh',
                 level: 'full',
-                detail: 'Kelola seluruh akun dan izin peran sistem.',
+                detail: 'Atur peran bawaan serta izin tambahan atau pencabutan per akun.',
             },
         ],
     },
@@ -75,7 +68,7 @@ const ROLE_SPECS: RoleSpec[] = [
         id: 'admin',
         name: 'Admin',
         summary:
-            'Mengelola jalannya toko harian, katalog menu, akun staf, dan peran non-Super Admin tanpa izin hapus permanen pada data inti.',
+            'Mengelola operasional toko harian, katalog menu, akun staf, dan peran non-Super Admin tanpa akses ke pengaturan pembayaran sensitif atau pengaktifan modul.',
         transitions: [
             'Pending ke Settlement',
             'Settlement ke Cooked',
@@ -83,40 +76,34 @@ const ROLE_SPECS: RoleSpec[] = [
         ],
         modules: [
             {
-                module: 'Dashboard',
-                accessLabel: 'Akses penuh',
-                level: 'full',
-                detail: 'Pantau pendapatan dan performa produk per periode.',
+                module: 'Dashboard & Laporan',
+                accessLabel: 'Akses laporan',
+                level: 'limited',
+                detail: 'Pantau performa periode dan unduh laporan Excel terfilter.',
             },
             {
-                module: 'Kasir POS',
-                accessLabel: 'Akses kasir',
+                module: 'Kasir POS & Laci Kas',
+                accessLabel: 'Operasional',
                 level: 'manage',
-                detail: 'Layani transaksi langsung dan cetak struk thermal.',
+                detail: 'Layani transaksi langsung, cetak struk, dan kelola shift kas.',
             },
             {
                 module: 'Antrean Pesanan',
                 accessLabel: 'Akses penuh',
                 level: 'full',
-                detail: 'Proses konfirmasi bayar, dapur, hingga pengantaran.',
+                detail: 'Konfirmasi pembayaran, dapur, hingga pengantaran ke meja.',
             },
             {
-                module: 'Menu & Kategori',
+                module: 'Menu, Kategori & Kupon',
                 accessLabel: 'Lihat, tambah, ubah',
                 level: 'manage',
-                detail: 'Perbarui harga, foto, status aktif, dan stok.',
-            },
-            {
-                module: 'Laporan & Export Excel',
-                accessLabel: 'Lihat laporan',
-                level: 'limited',
-                detail: 'Tinjau penjualan dan unduh laporan Excel terfilter.',
+                detail: 'Perbarui harga, foto, status aktif, stok, dan promo toko.',
             },
             {
                 module: 'Pengguna & Peran',
-                accessLabel: 'Lihat, tambah, ubah',
+                accessLabel: 'Non-Super Admin',
                 level: 'manage',
-                detail: 'Atur akun operasional di luar peran Super Admin.',
+                detail: 'Kelola akun operasional di luar peran Super Admin.',
             },
         ],
     },
@@ -124,38 +111,32 @@ const ROLE_SPECS: RoleSpec[] = [
         id: 'cashier',
         name: 'Kasir',
         summary:
-            'Berfokus pada pelayanan meja kasir, penerimaan pembayaran tunai atau Midtrans Snap, serta pengantaran pesanan yang selesai dimasak.',
+            'Berfokus pada meja kasir, penerimaan pembayaran tunai atau non-tunai, cetak struk thermal, serta pengantaran pesanan yang selesai disiapkan.',
         transitions: ['Pending ke Settlement', 'Cooked ke Served'],
         modules: [
             {
-                module: 'Dashboard',
+                module: 'Dashboard & Laporan',
                 accessLabel: 'Lihat ringkasan',
                 level: 'limited',
-                detail: 'Pantau ringkasan harian saat shift berlangsung.',
+                detail: 'Tinjau rekap penjualan harian saat shift berjalan.',
             },
             {
-                module: 'Kasir POS',
-                accessLabel: 'Akses kasir',
+                module: 'Kasir POS & Laci Kas',
+                accessLabel: 'Akses penuh',
                 level: 'full',
-                detail: 'Kelola keranjang, hitung kembalian, dan cetak struk.',
+                detail: 'Catat transaksi, hitung kembalian, dan catat uang masuk/keluar.',
             },
             {
                 module: 'Antrean Pesanan',
-                accessLabel: 'Tahap bayar & antar',
+                accessLabel: 'Bayar dan antar',
                 level: 'manage',
-                detail: 'Konfirmasi bayar pending dan tandai sudah diantar.',
+                detail: 'Konfirmasi pembayaran pending dan tandai pesanan diantar.',
             },
             {
-                module: 'Menu & Kategori',
+                module: 'Menu, Kategori & Kupon',
                 accessLabel: 'Tidak diakses',
                 level: 'none',
-                detail: 'Katalog diubah oleh Admin atau Super Admin.',
-            },
-            {
-                module: 'Laporan & Export Excel',
-                accessLabel: 'Lihat laporan',
-                level: 'limited',
-                detail: 'Cek rekap transaksi dan export Excel bila perlu.',
+                detail: 'Perubahan katalog dan kupon diatur oleh Admin.',
             },
             {
                 module: 'Pengguna & Peran',
@@ -169,38 +150,32 @@ const ROLE_SPECS: RoleSpec[] = [
         id: 'chef',
         name: 'Koki',
         summary:
-            'Melihat layar antrean dapur yang sudah lunas dan menandai pesanan selesai dimasak agar kasir segera mengantar ke meja.',
+            'Membaca antrean pesanan yang sudah lunas dan menandai pesanan selesai dimasak supaya kasir segera mengantar ke meja pelanggan.',
         transitions: ['Settlement ke Cooked'],
         modules: [
             {
-                module: 'Dashboard',
+                module: 'Dashboard & Laporan',
                 accessLabel: 'Lihat ringkasan',
                 level: 'limited',
-                detail: 'Melihat gambaran singkat aktivitas pesanan.',
+                detail: 'Melihat gambaran singkat aktivitas pesanan hari ini.',
             },
             {
-                module: 'Kasir POS',
+                module: 'Kasir POS & Laci Kas',
                 accessLabel: 'Tidak diakses',
                 level: 'none',
-                detail: 'Pembuatan transaksi ditangani oleh kasir.',
+                detail: 'Transaksi dan uang laci dikelola oleh kasir.',
             },
             {
                 module: 'Antrean Pesanan',
                 accessLabel: 'Antrean dapur',
                 level: 'manage',
-                detail: 'Tandai pesanan Settlement menjadi Cooked.',
+                detail: 'Ubah status pesanan dari Settlement menjadi Cooked.',
             },
             {
-                module: 'Menu & Kategori',
+                module: 'Menu, Kategori & Kupon',
                 accessLabel: 'Tidak diakses',
                 level: 'none',
-                detail: 'Perubahan katalog diatur oleh pengelola.',
-            },
-            {
-                module: 'Laporan & Export Excel',
-                accessLabel: 'Tidak diakses',
-                level: 'none',
-                detail: 'Data keuangan hanya untuk peran terkait.',
+                detail: 'Perubahan katalog diatur oleh pengelola toko.',
             },
             {
                 module: 'Pengguna & Peran',
@@ -215,13 +190,13 @@ const ROLE_SPECS: RoleSpec[] = [
 function getAccessBadgeClass(level: AccessLevel): string {
     switch (level) {
         case 'full':
-            return 'border border-emerald-200 bg-emerald-100 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/60 dark:text-emerald-300';
+            return 'border border-[var(--sq-green)] bg-[var(--sq-canvas)] text-[var(--sq-green)]';
         case 'manage':
-            return 'border border-blue-200 bg-blue-100 text-blue-800 dark:border-blue-800/60 dark:bg-blue-950/60 dark:text-blue-300';
+            return 'border border-[var(--sq-blue)] bg-[var(--sq-canvas)] text-[var(--sq-blue)]';
         case 'limited':
-            return 'border border-amber-200 bg-amber-100 text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/60 dark:text-amber-300';
+            return 'border border-[var(--sq-control-border)] bg-[var(--sq-cream)] text-[var(--sq-ink)]';
         case 'none':
-            return 'border border-border bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300';
+            return 'border border-[var(--sq-hairline)] bg-[var(--sq-canvas)] text-[var(--sq-ink-muted)]';
     }
 }
 
@@ -248,11 +223,11 @@ export default function RoleAccessMatrix() {
     };
 
     return (
-        <div className="overflow-hidden rounded-xl border border-border bg-card surface-ring">
+        <div className="space-y-5">
             <div
                 role="tablist"
                 aria-label="Pilih peran operasional"
-                className="grid grid-cols-2 border-b border-border bg-background sm:grid-cols-4"
+                className="flex flex-wrap gap-2"
             >
                 {ROLE_SPECS.map((role, index) => {
                     const isSelected = role.id === activeRole.id;
@@ -269,10 +244,10 @@ export default function RoleAccessMatrix() {
                             onKeyDown={(event) =>
                                 handleTabKeyDown(event, index)
                             }
-                            className={`flex min-h-11 items-center justify-center border-b-2 px-4 py-3.5 text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none ${
+                            className={`inline-flex min-h-11 items-center justify-center rounded-full px-5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sq-blue)] motion-reduce:transition-none ${
                                 isSelected
-                                    ? 'border-foreground bg-card text-foreground'
-                                    : 'border-transparent bg-muted/50 text-zinc-600 hover:bg-muted hover:text-foreground dark:text-zinc-300'
+                                    ? 'bg-[var(--sq-ink)] text-[var(--sq-canvas)]'
+                                    : 'border border-[var(--sq-control-border)] bg-[var(--sq-canvas)] text-[var(--sq-ink)] hover:border-[var(--sq-ink)]'
                             }`}
                         >
                             {role.name}
@@ -285,26 +260,24 @@ export default function RoleAccessMatrix() {
                 id={`role-panel-${activeRole.id}`}
                 role="tabpanel"
                 aria-labelledby={`role-tab-${activeRole.id}`}
-                className="grid gap-8 p-5 sm:p-8 lg:grid-cols-12"
+                className="sq-card-composite grid gap-8 p-6 sm:p-10 lg:grid-cols-12"
             >
                 <div className="flex flex-col justify-between gap-6 lg:col-span-4">
                     <div>
-                        <p className="font-mono text-xs text-muted-foreground">
-                            Peran aktif
-                        </p>
-                        <h3 className="mt-1.5 font-heading text-2xl font-bold tracking-tight text-foreground">
+                        <p className="sq-eyebrow">Peran Aktif</p>
+                        <h3 className="mt-2 text-2xl font-medium tracking-[-0.02em] text-[var(--sq-ink)]">
                             {activeRole.name}
                         </h3>
-                        <p className="mt-3 text-sm leading-6 text-muted-foreground">
+                        <p className="mt-3 text-sm leading-6 text-[var(--sq-ink-muted)] sm:text-[15px]">
                             {activeRole.summary}
                         </p>
                     </div>
 
-                    <div className="rounded-lg border border-border bg-muted/50 p-4">
-                        <p className="text-xs font-semibold text-foreground">
-                            Transisi Status Pesanan
+                    <div className="rounded-[20px] bg-[var(--sq-cream)] p-5">
+                        <p className="text-xs font-medium text-[var(--sq-ink)]">
+                            Transisi Status yang Diizinkan
                         </p>
-                        <ul className="mt-2.5 space-y-1.5 font-mono text-xs text-zinc-700 dark:text-zinc-200">
+                        <ul className="mt-3 space-y-1.5 font-public-mono text-xs text-[var(--sq-ink-medium)]">
                             {activeRole.transitions.map((transition) => (
                                 <li key={transition}>{transition}</li>
                             ))}
@@ -313,25 +286,25 @@ export default function RoleAccessMatrix() {
                 </div>
 
                 <div className="lg:col-span-8">
-                    <ul className="divide-y divide-border border-y border-border">
+                    <ul className="divide-y divide-[var(--sq-hairline)] border-y border-[var(--sq-hairline)]">
                         {activeRole.modules.map((row) => (
                             <li
                                 key={row.module}
-                                className="flex flex-col gap-2 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+                                className="flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
                             >
                                 <div className="min-w-0">
-                                    <p className="font-heading text-sm font-semibold text-foreground">
+                                    <p className="text-sm font-medium text-[var(--sq-ink)] sm:text-[15px]">
                                         {row.module}
                                     </p>
-                                    <p className="mt-0.5 text-sm text-muted-foreground">
+                                    <p className="mt-0.5 text-sm text-[var(--sq-ink-muted)]">
                                         {row.detail}
                                     </p>
                                 </div>
-                                <Badge
-                                    className={`w-fit shrink-0 font-mono text-xs font-medium ${getAccessBadgeClass(row.level)}`}
+                                <span
+                                    className={`inline-flex w-fit shrink-0 items-center rounded-full px-3 py-1 font-public-mono text-xs font-medium ${getAccessBadgeClass(row.level)}`}
                                 >
                                     {row.accessLabel}
-                                </Badge>
+                                </span>
                             </li>
                         ))}
                     </ul>

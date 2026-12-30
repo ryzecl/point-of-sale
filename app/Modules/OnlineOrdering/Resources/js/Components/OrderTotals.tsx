@@ -18,26 +18,30 @@ export default function OrderTotals({
     taxLabel,
 }: Props) {
     return (
-        <dl className="space-y-2 border-t border-border pt-4 text-sm tabular-nums">
-            <div className="flex justify-between">
+        <dl className="space-y-2 border-t border-[var(--sq-hairline)] pt-4 text-sm tabular-nums">
+            <div className="flex justify-between gap-2 text-[var(--sq-ink-muted)]">
                 <dt>Subtotal</dt>
-                <dd>{formatCurrency(subtotal)}</dd>
+                <dd className="font-public-mono">{formatCurrency(subtotal)}</dd>
             </div>
             {discount > 0 && (
-                <div className="flex justify-between font-medium text-emerald-700 dark:text-emerald-400">
-                    <dt>Discount{couponCode ? ` (${couponCode})` : ''}</dt>
-                    <dd>-{formatCurrency(discount)}</dd>
+                <div className="flex justify-between gap-2 font-medium text-[var(--sq-green)]">
+                    <dt>Diskon{couponCode ? ` (${couponCode})` : ''}</dt>
+                    <dd className="font-public-mono">
+                        -{formatCurrency(discount)}
+                    </dd>
                 </div>
             )}
             {(tax > 0 || taxLabel) && (
-                <div className="flex justify-between">
-                    <dt>{taxLabel || 'Tax'}</dt>
-                    <dd>{formatCurrency(tax)}</dd>
+                <div className="flex justify-between gap-2 text-[var(--sq-ink-muted)]">
+                    <dt>{taxLabel || 'Pajak'}</dt>
+                    <dd className="font-public-mono">{formatCurrency(tax)}</dd>
                 </div>
             )}
-            <div className="flex justify-between pt-2 text-lg font-semibold">
+            <div className="flex justify-between gap-2 border-t border-[var(--sq-hairline)] pt-3 text-lg font-medium text-[var(--sq-ink)]">
                 <dt>Total</dt>
-                <dd>{formatCurrency(grandTotal)}</dd>
+                <dd className="font-public-mono">
+                    {formatCurrency(grandTotal)}
+                </dd>
             </div>
         </dl>
     );

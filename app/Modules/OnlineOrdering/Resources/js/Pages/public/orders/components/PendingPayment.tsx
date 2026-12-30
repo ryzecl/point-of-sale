@@ -1,6 +1,5 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
-import { Button } from '@/components/ui/button';
 import { useMidtransSnap } from '@/hooks/use-midtrans-snap';
 import type { PaymentProps } from '../types';
 
@@ -24,63 +23,76 @@ export default function PendingPayment({
         setMessage('');
         pay(snapToken, {
             onSuccess: () => {
-                setMessage('Checking payment confirmation…');
+                setMessage('Memeriksa konfirmasi pembayaran…');
                 router.reload({
                     only: ['order', 'paymentCheckout', 'paymentConfig'],
                 });
             },
             onPending: () =>
                 setMessage(
-                    'Payment is pending. This page will update after confirmation.',
+                    'Pembayaran sedang menunggu. Halaman ini akan diperbarui setelah terkonfirmasi.',
                 ),
             onError: () =>
-                setMessage('Payment failed. Try again or ask staff for help.'),
+                setMessage(
+                    'Pembayaran gagal diproses. Coba lagi atau minta bantuan staf.',
+                ),
         });
     }
 
     return (
-        <section className="space-y-3 border-t border-border pt-5">
-            <h2 className="text-base font-semibold">Complete payment</h2>
+        <section className="space-y-4 border-t border-[var(--sq-hairline)] pt-5">
+            <h2 className="text-base font-medium text-[var(--sq-ink)]">
+                Selesaikan pembayaran
+            </h2>
             {payment?.instructions && (
-                <p className="text-sm whitespace-pre-line">
+                <p className="text-sm leading-6 whitespace-pre-line text-[var(--sq-ink-muted)]">
                     {payment.instructions}
                 </p>
             )}
             {payment?.flow === 'qr_display' && payment.qrImageUrl ? (
                 <div className="space-y-3">
-                    <img
-                        src={payment.qrImageUrl}
-                        alt="Store QRIS payment code"
-                        className="mx-auto max-h-72 max-w-full rounded-lg bg-white p-3"
-                    />
-                    <p className="text-sm text-muted-foreground">
-                        Show your payment receipt to staff for confirmation.
+                    <div className="rounded-[20px] bg-white p-4">
+                        <img
+                            src={payment.qrImageUrl}
+                            alt="Kode QRIS pembayaran toko"
+                            className="mx-auto max-h-72 max-w-full"
+                        />
+                    </div>
+                    <p className="text-sm text-[var(--sq-ink-muted)]">
+                        Tunjukkan bukti pembayaran Anda kepada staf untuk
+                        konfirmasi.
                     </p>
                 </div>
             ) : payment?.flow === 'redirect_url' &&
               payment.checkoutUrl &&
               /^https:\/\//i.test(payment.checkoutUrl) ? (
-                <Button asChild className="min-h-11 w-full">
-                    <a href={payment.checkoutUrl} rel="noreferrer">
-                        Open payment page
-                    </a>
-                </Button>
+                <a
+                    href={payment.checkoutUrl}
+                    rel="noreferrer"
+                    className="sq-btn-primary w-full"
+                >
+                    Buka Halaman Pembayaran
+                </a>
             ) : snapToken && paymentConfig?.configured && !loadFailed ? (
-                <Button
+                <button
                     type="button"
                     onClick={openPayment}
                     disabled={!isLoaded}
-                    className="min-h-11 w-full"
+                    className="sq-btn-primary w-full"
                 >
-                    {isLoaded ? 'Pay now' : 'Loading payment…'}
-                </Button>
+                    {isLoaded ? 'Bayar Sekarang' : 'Memuat pembayaran…'}
+                </button>
             ) : (
-                <p className="text-sm">
-                    Ask the cashier to help you pay for this order.
+                <p className="text-sm text-[var(--sq-ink-muted)]">
+                    Silakan minta bantuan kasir untuk menyelesaikan pembayaran
+                    pesanan ini.
                 </p>
             )}
             {message && (
-                <p role="status" className="text-sm">
+                <p
+                    role="status"
+                    className="rounded-[16px] bg-[var(--sq-cream)] px-4 py-3 text-sm text-[var(--sq-ink)]"
+                >
                     {message}
                 </p>
             )}

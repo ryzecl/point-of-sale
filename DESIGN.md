@@ -1,7 +1,9 @@
 # Point of Sale Design System
 
 Dial (App / Back-office): ENERGY 1 / RHYTHM 2 / MOTION 1
-Dial (Public Landing): ENERGY 2 / RHYTHM 3 / MOTION 2
+Dial (Public Landing): ENERGY 2 / RHYTHM 3 / MOTION 1
+Dial (Public Storefront / Menu): ENERGY 2 / RHYTHM 2 / MOTION 1
+Dial (Public Auth): ENERGY 1 / RHYTHM 1 / MOTION 1
 
 ## 1. Visual Direction & Atmosphere
 
@@ -14,6 +16,21 @@ A restrained, high-precision monochrome interface built for fast daily cashier c
 - **Semantic token discipline**: All colors and surfaces map through shadcn CSS variables in `resources/css/app.css` so Light and Dark modes stay consistent.
 - **Opt-in shadow-as-border**: Cards and elevated panels may use the `.surface-ring` utility backed by theme-aware CSS variables. Form controls keep standard shadcn borders so focus rings never collide.
 - **Tabular figures**: Numerical columns, IDR totals, quantities, and receipts always align vertically via `tabular-nums`.
+
+### Public Landing, Storefront & Auth Direction (`.public-square`)
+
+- All pre-login public surfaces (`/`, `/menu`, `/order/{token}`, `/checkout`, `/my-orders`, `/my-orders/{id}`, and `/login`, `/forgot-password`, `/reset-password`, `/two-factor-challenge`, `/verify-email`, `/confirm-password`) are wrapped in `.public-square` (defined in `resources/css/app.css`) and written in natural Bahasa Indonesia.
+- The visual language adopts `docs/design/square-source.design.md`:
+  - **Typography split**: `Source Serif 4` (`--font-editorial`, weight 400, negative tracking) strictly for display headlines `>= 40px` (never body copy); `Inter` (`--font-public-sans`, weights 400-500) for sub-headings and body; `JetBrains Mono` (`--font-public-mono`, weight 500, uppercase tracking) for section eyebrows and tabular prices/order codes.
+  - **Color discipline**: Pure black `#000000` ink and white `#ffffff` / warm cream `#f7f6f5` alternating surfaces (inverted cleanly in `.dark .public-square` to `#000000` / `#1f1f1f` / `#ffffff`). Brand blue (`#006aff` light on white, `#005ce0` on cream, `#4a95ff` dark) is outline/text/focus-ring only, never a filled CTA background. Primary CTAs use black-fill pills on light and white-fill pills on dark.
+  - **Contrast-adjusted semantics**: Uses `#0b7a24` on light (`#4ade80` on dark) instead of `#0bb634` (2.71:1 fail) for success states, `#cc0023` (`#ff6b7d` on dark) for errors, `#595959` muted text (`#666666` eyebrow), and `#8a8a8a` (`#8e8e8e` dark) for interactive control borders (>= 3:1 non-text contrast).
+  - **Geometry**: `9999px` full pills for buttons/nav/filters, `16px` for form inputs, `28px` / `36px` / `50px` responsive softened-square radius for feature and composite cards, and `4px` for compact brand marks.
+- **Honest content adaptations (Antislop R-23/R-37/R-38)**: No fabricated merchant hero photography, no 8-up fake seller thumbnail grid, and no multi-column template footer with dead links. The hero uses a pure black editorial canvas with the real interactive POS simulator beneath it; the footer links only to real routes and store metadata.
+- The authenticated back-office (`AppLayout`, `SettingsLayout`, and all admin pages) remains unchanged on `Geist`, `Geist Mono`, and neutral shadcn tokens.
+
+### External Reference
+
+- `docs/design/square-source.design.md` is the downloaded Square reference curated by shadcn.io from Square's public website. Scoped exclusively to `.public-square` public pages with the accessibility and honesty adaptations noted above.
 
 ## 2. shadcn/ui & Dark Mode Guardrails
 

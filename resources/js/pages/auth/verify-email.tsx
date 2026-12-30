@@ -1,7 +1,5 @@
-// Components
 import { Form, Head } from '@inertiajs/react';
 import TextLink from '@/components/text-link';
-import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { logout } from '@/routes';
 import { send } from '@/routes/verification';
@@ -9,28 +7,34 @@ import { send } from '@/routes/verification';
 export default function VerifyEmail({ status }: { status?: string }) {
     return (
         <>
-            <Head title="Email verification" />
+            <Head title="Verifikasi email" />
 
             {status === 'verification-link-sent' && (
-                <div className="mb-4 text-center text-sm font-medium text-green-600">
-                    A new verification link has been sent to the email address
-                    you provided during registration.
+                <div
+                    role="status"
+                    className="mb-5 rounded-[16px] border border-[var(--sq-green)] bg-[var(--sq-canvas)] p-3.5 text-center text-sm font-medium text-[var(--sq-green)]"
+                >
+                    Tautan verifikasi baru telah dikirim ke alamat email Anda.
                 </div>
             )}
 
-            <Form {...send.form()} className="space-y-6 text-center">
+            <Form {...send.form()} className="space-y-5 text-center">
                 {({ processing }) => (
                     <>
-                        <Button disabled={processing} variant="secondary">
+                        <button
+                            type="submit"
+                            disabled={processing}
+                            className="sq-btn-primary w-full"
+                        >
                             {processing && <Spinner />}
-                            Resend verification email
-                        </Button>
+                            <span>Kirim Ulang Email Verifikasi</span>
+                        </button>
 
                         <TextLink
                             href={logout()}
-                            className="mx-auto block text-sm"
+                            className="inline-flex min-h-11 items-center text-sm font-medium text-[var(--sq-blue)] no-underline hover:underline"
                         >
-                            Log out
+                            Keluar
                         </TextLink>
                     </>
                 )}
@@ -40,7 +44,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
 }
 
 VerifyEmail.layout = {
-    title: 'Verify email',
+    title: 'Verifikasi email',
     description:
-        'Please verify your email address by clicking on the link we just emailed to you.',
+        'Silakan verifikasi alamat email Anda dengan mengklik tautan yang telah kami kirimkan.',
 };

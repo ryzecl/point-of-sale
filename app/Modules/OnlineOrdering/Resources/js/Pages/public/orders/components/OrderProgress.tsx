@@ -12,10 +12,10 @@ export default function OrderProgress({
 }) {
     if (status === 'cancel' || status === 'expire') {
         return (
-            <p className="text-sm text-muted-foreground">
-                This order has{' '}
-                {status === 'cancel' ? 'been cancelled' : 'expired'}. Please
-                contact staff if you already paid.
+            <p className="rounded-[20px] border border-[var(--sq-critical)] bg-[var(--sq-canvas)] p-4 text-sm leading-6 text-[var(--sq-critical)]">
+                Pesanan ini telah{' '}
+                {status === 'cancel' ? 'dibatalkan' : 'kedaluwarsa'}. Hubungi
+                staf toko jika Anda sudah melakukan pembayaran.
             </p>
         );
     }
@@ -30,7 +30,7 @@ export default function OrderProgress({
     const current = steps.indexOf(status);
 
     return (
-        <ol aria-label="Order progress" className="isolate flex pt-2">
+        <ol aria-label="Progres pesanan" className="isolate flex pt-2">
             {steps.map((step, index) => (
                 <li
                     key={step}
@@ -40,8 +40,10 @@ export default function OrderProgress({
                     {index > 0 && (
                         <span
                             className={cn(
-                                'absolute top-3 right-1/2 h-px w-full',
-                                index <= current ? 'bg-primary' : 'bg-border',
+                                'absolute top-3.5 right-1/2 h-px w-full',
+                                index <= current
+                                    ? 'bg-[var(--sq-ink)]'
+                                    : 'bg-[var(--sq-hairline)]',
                             )}
                             aria-hidden="true"
                         />
@@ -49,14 +51,14 @@ export default function OrderProgress({
                     <span
                         aria-hidden="true"
                         className={cn(
-                            'relative z-10 mx-auto flex size-6 items-center justify-center rounded-full border text-xs font-medium',
+                            'relative z-10 mx-auto flex size-7 items-center justify-center rounded-full border font-public-mono text-xs font-medium',
                             index <= current
-                                ? 'border-primary bg-primary text-primary-foreground'
-                                : 'border-border bg-background text-muted-foreground',
+                                ? 'border-[var(--sq-ink)] bg-[var(--sq-ink)] text-[var(--sq-canvas)]'
+                                : 'border-[var(--sq-control-border)] bg-[var(--sq-canvas)] text-[var(--sq-ink-muted)]',
                         )}
                     >
                         {index < current ? (
-                            <Check className="size-4" />
+                            <Check className="size-3.5" />
                         ) : (
                             index + 1
                         )}
@@ -65,11 +67,11 @@ export default function OrderProgress({
                         className={cn(
                             'mt-2 block px-0.5 text-xs text-balance',
                             index === current
-                                ? 'font-semibold'
-                                : 'text-muted-foreground',
+                                ? 'font-medium text-[var(--sq-ink)]'
+                                : 'text-[var(--sq-ink-muted)]',
                         )}
                     >
-                        {step === 'pending' ? 'Received' : statusLabels[step]}
+                        {step === 'pending' ? 'Diterima' : statusLabels[step]}
                     </span>
                 </li>
             ))}

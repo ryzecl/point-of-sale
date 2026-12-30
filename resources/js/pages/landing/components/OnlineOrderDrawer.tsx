@@ -8,8 +8,6 @@ import {
     Trash2,
 } from 'lucide-react';
 import { useState, useSyncExternalStore } from 'react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import {
     Sheet,
     SheetContent,
@@ -20,7 +18,6 @@ import {
 } from '@/components/ui/sheet';
 import { formatDateTime } from '@/lib/date-utils';
 import { formatCurrency } from '@/lib/format-utils';
-import { getOrderStatusBadgeClass } from '@/lib/status-styles';
 
 export interface LandingOnlineOrderSummary {
     id: string;
@@ -65,6 +62,21 @@ const ORDER_STATUS_LABELS: Record<string, string> = {
     cancel: 'Dibatalkan',
     expire: 'Kedaluwarsa',
 };
+
+function getDrawerStatusPillClass(status: string): string {
+    switch (status.toLowerCase()) {
+        case 'settlement':
+        case 'served':
+            return 'border border-[var(--sq-green)] bg-[var(--sq-canvas)] text-[var(--sq-green)]';
+        case 'cooked':
+            return 'border border-[var(--sq-blue)] bg-[var(--sq-canvas)] text-[var(--sq-blue)]';
+        case 'cancel':
+        case 'expire':
+            return 'border border-[var(--sq-critical)] bg-[var(--sq-canvas)] text-[var(--sq-critical)]';
+        default:
+            return 'border border-[var(--sq-control-border)] bg-[var(--sq-cream)] text-[var(--sq-ink)]';
+    }
+}
 
 function subscribeCart(onChange: () => void) {
     cartListeners.add(onChange);
@@ -263,31 +275,30 @@ export default function OnlineOrderDrawer({
     return (
         <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-                <Button
+                <button
                     type="button"
-                    variant="outline"
-                    className="h-11 gap-2 px-3"
                     aria-label={`Keranjang dan riwayat pesanan${badgeCount > 0 ? `, ${badgeCount}` : ''}`}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-full border border-[var(--sq-control-border)] bg-[var(--sq-canvas)] px-4 text-sm font-medium text-[var(--sq-ink)] transition-colors hover:border-[var(--sq-ink)] hover:bg-[var(--sq-cream)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sq-blue)] motion-reduce:transition-none"
                 >
                     <ShoppingBag className="size-4" aria-hidden="true" />
                     <span className="hidden sm:inline">Keranjang</span>
                     {badgeCount > 0 && (
-                        <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1.5 py-0.5 font-mono text-xs leading-none font-semibold text-primary-foreground tabular-nums">
+                        <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-[var(--sq-ink)] px-1.5 py-0.5 font-public-mono text-xs leading-none font-medium text-[var(--sq-canvas)] tabular-nums">
                             {badgeCount}
                         </span>
                     )}
-                </Button>
+                </button>
             </SheetTrigger>
 
             <SheetContent
                 side="right"
-                className="flex w-full flex-col gap-0 p-0 sm:max-w-md"
+                className="public-square flex w-full flex-col gap-0 border-l border-[var(--sq-hairline)] bg-[var(--sq-canvas)] p-0 font-public-sans text-[var(--sq-ink)] sm:max-w-md"
             >
-                <SheetHeader className="border-b border-border px-5 py-4 pr-12">
-                    <SheetTitle className="font-heading text-lg font-semibold tracking-tight">
+                <SheetHeader className="border-b border-[var(--sq-hairline)] px-6 py-5 pr-12">
+                    <SheetTitle className="font-editorial text-2xl font-normal tracking-[-0.02em] text-[var(--sq-ink)]">
                         Keranjang & Pesanan
                     </SheetTitle>
-                    <SheetDescription className="text-xs leading-5 text-muted-foreground">
+                    <SheetDescription className="text-xs leading-5 text-[var(--sq-ink-muted)]">
                         Lihat item yang Anda pilih atau pantau status pesanan
                         terakhir dari browser ini.
                     </SheetDescription>
@@ -296,21 +307,21 @@ export default function OnlineOrderDrawer({
                 <div
                     role="tablist"
                     aria-label="Tab keranjang dan pesanan"
-                    className="grid grid-cols-2 gap-1 border-b border-border bg-muted/40 p-2"
+                    className="flex gap-2 border-b border-[var(--sq-hairline)] bg-[var(--sq-cream)] p-3"
                 >
                     <button
                         type="button"
                         role="tab"
                         aria-selected={activeTab === 'cart'}
                         onClick={() => setSelectedTab('cart')}
-                        className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none ${
+                        className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sq-blue)] motion-reduce:transition-none ${
                             activeTab === 'cart'
-                                ? 'bg-background text-foreground shadow-xs'
-                                : 'text-muted-foreground hover:text-foreground'
+                                ? 'bg-[var(--sq-ink)] text-[var(--sq-canvas)]'
+                                : 'border border-[var(--sq-control-border)] bg-[var(--sq-canvas)] text-[var(--sq-ink)] hover:border-[var(--sq-ink)]'
                         }`}
                     >
                         <span>Keranjang</span>
-                        <span className="font-mono text-xs tabular-nums">
+                        <span className="font-public-mono text-xs tabular-nums">
                             ({cartCount})
                         </span>
                     </button>
@@ -319,14 +330,14 @@ export default function OnlineOrderDrawer({
                         role="tab"
                         aria-selected={activeTab === 'orders'}
                         onClick={() => setSelectedTab('orders')}
-                        className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none ${
+                        className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sq-blue)] motion-reduce:transition-none ${
                             activeTab === 'orders'
-                                ? 'bg-background text-foreground shadow-xs'
-                                : 'text-muted-foreground hover:text-foreground'
+                                ? 'bg-[var(--sq-ink)] text-[var(--sq-canvas)]'
+                                : 'border border-[var(--sq-control-border)] bg-[var(--sq-canvas)] text-[var(--sq-ink)] hover:border-[var(--sq-ink)]'
                         }`}
                     >
                         <span>Riwayat</span>
-                        <span className="font-mono text-xs tabular-nums">
+                        <span className="font-public-mono text-xs tabular-nums">
                             ({onlineOrdering.ordersCount})
                         </span>
                     </button>
@@ -338,90 +349,81 @@ export default function OnlineOrderDrawer({
                         className="flex min-h-0 flex-1 flex-col"
                     >
                         {!onlineOrdering.checkoutAllowed ? (
-                            <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
-                                <p className="rounded-lg border border-border bg-muted p-4 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
+                            <div className="flex flex-1 flex-col items-center justify-center gap-5 p-6 text-center">
+                                <p className="rounded-[20px] bg-[var(--sq-cream)] p-5 text-sm leading-6 text-[var(--sq-ink-medium)]">
                                     Checkout online terbuka sedang dimatikan.
                                     Silakan pindai QR meja di lokasi toko untuk
                                     memesan.
                                 </p>
-                                <Button
-                                    asChild
-                                    className="min-h-11 px-5"
+                                <Link
+                                    href={onlineOrdering.menuUrl}
                                     onClick={() => setOpen(false)}
+                                    className="sq-btn-secondary"
                                 >
-                                    <Link href={onlineOrdering.menuUrl}>
-                                        Lihat Menu
-                                    </Link>
-                                </Button>
+                                    Lihat Menu
+                                </Link>
                             </div>
                         ) : cart.length === 0 ? (
-                            <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
-                                <span className="flex size-12 items-center justify-center rounded-full bg-muted text-zinc-600 dark:text-zinc-300">
+                            <div className="flex flex-1 flex-col items-center justify-center gap-5 p-6 text-center">
+                                <span className="flex size-12 items-center justify-center rounded-full bg-[var(--sq-cream)] text-[var(--sq-ink)]">
                                     <ShoppingBag
                                         className="size-5"
                                         aria-hidden="true"
                                     />
                                 </span>
                                 <div className="space-y-1">
-                                    <p className="font-heading text-base font-semibold text-foreground">
+                                    <p className="text-base font-medium text-[var(--sq-ink)]">
                                         Keranjang masih kosong
                                     </p>
-                                    <p className="text-sm text-muted-foreground">
+                                    <p className="text-sm text-[var(--sq-ink-muted)]">
                                         Pilih makanan atau minuman dari halaman
                                         menu untuk mulai memesan.
                                     </p>
                                 </div>
-                                <Button
-                                    asChild
-                                    className="min-h-11 px-5"
+                                <Link
+                                    href={onlineOrdering.menuUrl}
                                     onClick={() => setOpen(false)}
+                                    className="sq-btn-primary"
                                 >
-                                    <Link href={onlineOrdering.menuUrl}>
-                                        Buka Menu
-                                    </Link>
-                                </Button>
+                                    Buka Menu
+                                </Link>
                             </div>
                         ) : (
                             <>
-                                <ul className="min-h-0 flex-1 divide-y divide-border overflow-y-auto overscroll-contain px-5">
+                                <ul className="min-h-0 flex-1 divide-y divide-[var(--sq-hairline)] overflow-y-auto overscroll-contain px-6">
                                     {cart.map((item) => (
                                         <li
                                             key={item.id}
                                             className="flex items-start justify-between gap-3 py-4"
                                         >
-                                            <div className="min-w-0 flex-1 space-y-1">
-                                                <p className="text-sm font-medium wrap-anywhere text-foreground">
+                                            <div className="min-w-0 flex-1 space-y-1.5">
+                                                <p className="text-sm font-medium wrap-anywhere text-[var(--sq-ink)]">
                                                     {item.name}
                                                 </p>
-                                                <p className="font-mono text-xs text-muted-foreground tabular-nums">
+                                                <p className="font-public-mono text-xs text-[var(--sq-ink-muted)] tabular-nums">
                                                     {formatCurrency(item.price)}
                                                 </p>
-                                                <div className="flex items-center gap-1 pt-1">
-                                                    <Button
+                                                <div className="flex items-center gap-1.5 pt-1">
+                                                    <button
                                                         type="button"
-                                                        variant="outline"
-                                                        size="icon"
-                                                        className="size-9"
                                                         aria-label={`Kurangi ${item.name}`}
                                                         onClick={() =>
                                                             decrementItem(
                                                                 item.id,
                                                             )
                                                         }
+                                                        className="inline-flex size-11 items-center justify-center rounded-full border border-[var(--sq-control-border)] bg-[var(--sq-canvas)] text-[var(--sq-ink)] transition-colors hover:border-[var(--sq-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sq-blue)] motion-reduce:transition-none"
                                                     >
                                                         <Minus
-                                                            className="size-3.5"
+                                                            className="size-4"
                                                             aria-hidden="true"
                                                         />
-                                                    </Button>
-                                                    <span className="min-w-8 text-center font-mono text-sm font-medium tabular-nums">
+                                                    </button>
+                                                    <span className="min-w-8 text-center font-public-mono text-sm font-medium tabular-nums">
                                                         {item.quantity}
                                                     </span>
-                                                    <Button
+                                                    <button
                                                         type="button"
-                                                        variant="outline"
-                                                        size="icon"
-                                                        className="size-9"
                                                         aria-label={`Tambah ${item.name}`}
                                                         disabled={
                                                             item.quantity >=
@@ -435,30 +437,29 @@ export default function OnlineOrderDrawer({
                                                                 item.id,
                                                             )
                                                         }
+                                                        className="inline-flex size-11 items-center justify-center rounded-full border border-[var(--sq-control-border)] bg-[var(--sq-canvas)] text-[var(--sq-ink)] transition-colors hover:border-[var(--sq-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sq-blue)] disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none"
                                                     >
                                                         <Plus
-                                                            className="size-3.5"
+                                                            className="size-4"
                                                             aria-hidden="true"
                                                         />
-                                                    </Button>
-                                                    <Button
+                                                    </button>
+                                                    <button
                                                         type="button"
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        className="ml-1 size-9 text-destructive hover:bg-destructive/10 hover:text-destructive dark:text-red-400"
                                                         aria-label={`Hapus ${item.name}`}
                                                         onClick={() =>
                                                             removeItem(item.id)
                                                         }
+                                                        className="ml-1 inline-flex size-11 items-center justify-center rounded-full text-[var(--sq-critical)] transition-colors hover:bg-[var(--sq-cream)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sq-blue)] motion-reduce:transition-none"
                                                     >
                                                         <Trash2
-                                                            className="size-3.5"
+                                                            className="size-4"
                                                             aria-hidden="true"
                                                         />
-                                                    </Button>
+                                                    </button>
                                                 </div>
                                             </div>
-                                            <span className="shrink-0 font-mono text-sm font-semibold text-foreground tabular-nums">
+                                            <span className="shrink-0 font-public-mono text-sm font-medium text-[var(--sq-ink)] tabular-nums">
                                                 {formatCurrency(
                                                     item.price * item.quantity,
                                                 )}
@@ -467,16 +468,16 @@ export default function OnlineOrderDrawer({
                                     ))}
                                 </ul>
 
-                                <div className="space-y-3 border-t border-border bg-card p-5">
+                                <div className="space-y-4 border-t border-[var(--sq-hairline)] bg-[var(--sq-cream)] p-6">
                                     <dl className="space-y-1.5 text-sm">
-                                        <div className="flex justify-between gap-2 text-muted-foreground">
+                                        <div className="flex justify-between gap-2 text-[var(--sq-ink-muted)]">
                                             <dt>Subtotal</dt>
-                                            <dd className="font-mono tabular-nums">
+                                            <dd className="font-public-mono tabular-nums">
                                                 {formatCurrency(subtotal)}
                                             </dd>
                                         </div>
                                         {taxRateDecimal > 0 && (
-                                            <div className="flex justify-between gap-2 text-muted-foreground">
+                                            <div className="flex justify-between gap-2 text-[var(--sq-ink-muted)]">
                                                 <dt>
                                                     Estimasi {taxLabel} (
                                                     {Number(
@@ -486,38 +487,33 @@ export default function OnlineOrderDrawer({
                                                     )}
                                                     %)
                                                 </dt>
-                                                <dd className="font-mono tabular-nums">
+                                                <dd className="font-public-mono tabular-nums">
                                                     {formatCurrency(taxAmount)}
                                                 </dd>
                                             </div>
                                         )}
-                                        <div className="flex justify-between gap-2 border-t border-border pt-2 font-semibold text-foreground">
+                                        <div className="flex justify-between gap-2 border-t border-[var(--sq-hairline)] pt-2.5 text-base font-medium text-[var(--sq-ink)]">
                                             <dt>Total</dt>
-                                            <dd className="font-mono tabular-nums">
+                                            <dd className="font-public-mono tabular-nums">
                                                 {formatCurrency(grandTotal)}
                                             </dd>
                                         </div>
                                     </dl>
                                     <div className="flex flex-col gap-2">
-                                        <Button
-                                            asChild
-                                            className="min-h-11 w-full bg-emerald-700 text-white hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-800"
+                                        <Link
+                                            href={checkoutUrl}
                                             onClick={() => setOpen(false)}
+                                            className="sq-btn-primary w-full"
                                         >
-                                            <Link href={checkoutUrl}>
-                                                Lanjut ke Checkout
-                                            </Link>
-                                        </Button>
-                                        <Button
-                                            asChild
-                                            variant="outline"
-                                            className="min-h-11 w-full"
+                                            Lanjut ke Checkout
+                                        </Link>
+                                        <Link
+                                            href={onlineOrdering.menuUrl}
                                             onClick={() => setOpen(false)}
+                                            className="sq-btn-secondary w-full"
                                         >
-                                            <Link href={onlineOrdering.menuUrl}>
-                                                Tambah Menu Lain
-                                            </Link>
-                                        </Button>
+                                            Tambah Menu Lain
+                                        </Link>
                                     </div>
                                 </div>
                             </>
@@ -529,47 +525,42 @@ export default function OnlineOrderDrawer({
                         className="flex min-h-0 flex-1 flex-col"
                     >
                         {onlineOrdering.recentOrders.length === 0 ? (
-                            <div className="flex flex-1 flex-col items-center justify-center gap-4 p-6 text-center">
-                                <span className="flex size-12 items-center justify-center rounded-full bg-muted text-zinc-600 dark:text-zinc-300">
+                            <div className="flex flex-1 flex-col items-center justify-center gap-5 p-6 text-center">
+                                <span className="flex size-12 items-center justify-center rounded-full bg-[var(--sq-cream)] text-[var(--sq-ink)]">
                                     <ReceiptText
                                         className="size-5"
                                         aria-hidden="true"
                                     />
                                 </span>
                                 <div className="space-y-1">
-                                    <p className="font-heading text-base font-semibold text-foreground">
+                                    <p className="text-base font-medium text-[var(--sq-ink)]">
                                         Belum ada riwayat pesanan
                                     </p>
-                                    <p className="text-sm text-muted-foreground">
+                                    <p className="text-sm text-[var(--sq-ink-muted)]">
                                         Pesanan dari browser ini atau email yang
                                         sudah diverifikasi akan tampil di sini.
                                     </p>
                                 </div>
                                 <div className="flex w-full max-w-xs flex-col gap-2">
-                                    <Button
-                                        asChild
-                                        className="min-h-11 w-full"
+                                    <Link
+                                        href={onlineOrdering.ordersUrl}
                                         onClick={() => setOpen(false)}
+                                        className="sq-btn-primary w-full"
                                     >
-                                        <Link href={onlineOrdering.ordersUrl}>
-                                            Lacak atau Pulihkan Pesanan
-                                        </Link>
-                                    </Button>
-                                    <Button
-                                        asChild
-                                        variant="outline"
-                                        className="min-h-11 w-full"
+                                        Lacak atau Pulihkan Pesanan
+                                    </Link>
+                                    <Link
+                                        href={onlineOrdering.menuUrl}
                                         onClick={() => setOpen(false)}
+                                        className="sq-btn-secondary w-full"
                                     >
-                                        <Link href={onlineOrdering.menuUrl}>
-                                            Lihat Menu
-                                        </Link>
-                                    </Button>
+                                        Lihat Menu
+                                    </Link>
                                 </div>
                             </div>
                         ) : (
                             <>
-                                <ul className="min-h-0 flex-1 divide-y divide-border overflow-y-auto overscroll-contain px-5">
+                                <ul className="min-h-0 flex-1 divide-y divide-[var(--sq-hairline)] overflow-y-auto overscroll-contain px-6">
                                     {onlineOrdering.recentOrders.map(
                                         (order) => (
                                             <li key={order.id}>
@@ -578,28 +569,26 @@ export default function OnlineOrderDrawer({
                                                     onClick={() =>
                                                         setOpen(false)
                                                     }
-                                                    className="flex min-h-11 items-center gap-3 rounded-md py-4 transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+                                                    className="flex min-h-11 items-center gap-3 py-4 transition-colors hover:text-[var(--sq-blue)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sq-blue)] motion-reduce:transition-none"
                                                 >
                                                     <div className="min-w-0 flex-1 space-y-1.5">
                                                         <div className="flex flex-wrap items-center gap-2">
-                                                            <span className="font-mono text-sm font-semibold wrap-anywhere text-foreground">
+                                                            <span className="font-public-mono text-sm font-medium wrap-anywhere text-[var(--sq-ink)]">
                                                                 #
                                                                 {
                                                                     order.orderCode
                                                                 }
                                                             </span>
-                                                            <Badge
-                                                                className={getOrderStatusBadgeClass(
-                                                                    order.status,
-                                                                )}
+                                                            <span
+                                                                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${getDrawerStatusPillClass(order.status)}`}
                                                             >
                                                                 {ORDER_STATUS_LABELS[
                                                                     order.status
                                                                 ] ??
                                                                     order.status}
-                                                            </Badge>
+                                                            </span>
                                                         </div>
-                                                        <p className="text-xs text-muted-foreground">
+                                                        <p className="text-xs text-[var(--sq-ink-muted)]">
                                                             {formatDateTime(
                                                                 order.createdAt,
                                                             )}{' '}
@@ -610,13 +599,13 @@ export default function OnlineOrderDrawer({
                                                                 : 'Bawa pulang'}
                                                         </p>
                                                     </div>
-                                                    <span className="shrink-0 font-mono text-sm font-semibold text-foreground tabular-nums">
+                                                    <span className="shrink-0 font-public-mono text-sm font-medium text-[var(--sq-ink)] tabular-nums">
                                                         {formatCurrency(
                                                             order.grandTotal,
                                                         )}
                                                     </span>
                                                     <ChevronRight
-                                                        className="size-4 shrink-0 text-muted-foreground"
+                                                        className="size-4 shrink-0 text-[var(--sq-ink-muted)]"
                                                         aria-hidden="true"
                                                     />
                                                 </Link>
@@ -625,17 +614,14 @@ export default function OnlineOrderDrawer({
                                     )}
                                 </ul>
 
-                                <div className="border-t border-border bg-card p-5">
-                                    <Button
-                                        asChild
-                                        variant="outline"
-                                        className="min-h-11 w-full"
+                                <div className="border-t border-[var(--sq-hairline)] bg-[var(--sq-cream)] p-6">
+                                    <Link
+                                        href={onlineOrdering.ordersUrl}
                                         onClick={() => setOpen(false)}
+                                        className="sq-btn-secondary w-full"
                                     >
-                                        <Link href={onlineOrdering.ordersUrl}>
-                                            Lihat Semua Riwayat
-                                        </Link>
-                                    </Button>
+                                        Lihat Semua Riwayat
+                                    </Link>
                                 </div>
                             </>
                         )}

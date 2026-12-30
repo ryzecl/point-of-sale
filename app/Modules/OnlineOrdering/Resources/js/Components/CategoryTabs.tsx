@@ -15,11 +15,11 @@ export function CategoryTabs({
     return (
         <div
             role="group"
-            aria-label="Menu categories"
-            className="flex flex-wrap gap-2"
+            aria-label="Kategori menu"
+            className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
         >
             {[
-                { id: '', name: 'All' },
+                { id: '', name: 'Semua' },
                 ...categories.map(({ id, cat_name }) => ({
                     id: String(id),
                     name: cat_name,
@@ -36,10 +36,10 @@ export function CategoryTabs({
                             onSelect(active ? undefined : id || undefined)
                         }
                         className={cn(
-                            'min-h-11 rounded-md border px-3.5 text-sm font-medium capitalize transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+                            'min-h-11 shrink-0 rounded-full px-5 text-sm font-medium capitalize transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sq-blue)] motion-reduce:transition-none',
                             active
-                                ? 'border-primary bg-primary text-primary-foreground'
-                                : 'border-border bg-card text-foreground hover:bg-muted',
+                                ? 'bg-[var(--sq-ink)] text-[var(--sq-canvas)]'
+                                : 'border border-[var(--sq-control-border)] bg-[var(--sq-canvas)] text-[var(--sq-ink)] hover:border-[var(--sq-ink)]',
                         )}
                     >
                         {name}

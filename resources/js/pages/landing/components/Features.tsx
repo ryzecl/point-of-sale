@@ -1,66 +1,105 @@
-const editorialModules = [
+const featuredCapabilities = [
     {
         number: '01',
-        title: 'Kasir & Integrasi Midtrans Snap',
+        title: 'Meja kasir dan pembayaran',
         description:
-            'Filter katalog aktif berdasarkan kategori, harga, atau ketersediaan. Pajak dihitung sesuai pengaturan toko, pembayaran tunai menampilkan kembalian langsung, dan transaksi non-tunai membuka sesi Midtrans Snap.',
+            'Pilih menu dari katalog, hitung pajak sesuai aturan toko, dan lihat kembalian tunai langsung. Metode non-tunai mengikuti pengaturan aktif seperti Midtrans Snap atau QRIS manual, lengkap dengan dukungan kode kupon diskon.',
     },
     {
         number: '02',
-        title: 'Katalog Menu & Peringatan Stok',
+        title: 'Stok dan tutup shift kas',
         description:
-            'Kelompokkan produk per kategori lengkap dengan foto dan status aktif. Sistem memberi penanda stok menipis (di bawah batas minimum) dan mengunci tombol tambah saat stok mencapai nol.',
-    },
-    {
-        number: '03',
-        title: 'Laporan Penjualan & Export Excel (.xlsx)',
-        description:
-            'Pantau omzet lunas harian, mingguan, bulanan, hingga tahunan beserta komposisi metode bayar dan menu terlaris. Unduh data terfilter langsung ke berkas Excel.',
-    },
-    {
-        number: '04',
-        title: 'Struk Thermal Siap Cetak',
-        description:
-            'Setiap transaksi selesai menghasilkan pratinjau struk thermal berisi kode pesanan, waktu, nama kasir, rincian item, pajak, dan kembalian untuk langsung dicetak dari browser.',
+            'Stok dikunci dan berkurang saat pesanan dibuat, lalu dikembalikan bila pesanan dibatalkan atau kedaluwarsa. Di akhir shift, bandingkan saldo kas yang seharusnya dengan uang fisik di laci beserta catatan selisihnya.',
     },
 ];
 
-export default function Features() {
+const operationalLedger = [
+    {
+        number: '03',
+        title: 'Laporan penjualan dan ekspor Excel',
+        description:
+            'Tinjau transaksi lunas per hari, minggu, bulan, atau tahun, cek porsi metode pembayaran dan menu terlaris, lalu unduh data terfilter ke file Excel.',
+    },
+    {
+        number: '04',
+        title: 'Struk thermal siap cetak',
+        description:
+            'Buka pratinjau struk berisi kode pesanan, waktu transaksi, rincian item, diskon kupon, pajak, dan kembalian untuk dicetak langsung dari browser.',
+    },
+    {
+        number: '05',
+        title: 'Pemesanan online dan QR meja',
+        description:
+            'Saat modul online aktif, pelanggan dapat melihat menu, memesan lewat tautan QR meja, menerapkan kupon yang berlaku, dan melacak status pesanan tanpa mengganggu kasir.',
+    },
+];
+
+export default function Features({
+    onlineOrderingEnabled,
+}: {
+    onlineOrderingEnabled: boolean;
+}) {
+    const ledgerItems = onlineOrderingEnabled
+        ? operationalLedger
+        : operationalLedger.slice(0, 2);
+
     return (
         <section
-            id="modul"
-            className="mx-auto max-w-6xl scroll-mt-16 px-4 py-14 sm:px-6 md:py-24"
+            id="kemampuan"
+            className="scroll-mt-[72px] bg-[var(--sq-canvas)] py-12 sm:py-16 lg:py-20"
         >
-            <div className="grid gap-10 lg:grid-cols-12 lg:gap-12">
-                <div className="lg:sticky lg:top-24 lg:col-span-5 lg:self-start">
-                    <h2 className="font-heading text-2xl font-bold tracking-tight text-balance text-foreground sm:text-4xl">
-                        Dirancang mengikuti pekerjaan harian di toko
-                    </h2>
-                    <p className="mt-3 text-sm leading-6 text-pretty text-muted-foreground sm:text-base">
-                        Setiap bagian terhubung ke data produk, stok, dan
-                        transaksi yang sama. Tidak ada modul hiasan yang
-                        terpisah dari meja kasir.
-                    </p>
-                </div>
+            <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-10">
+                <div className="sq-card-feature p-6 sm:p-10 lg:p-16">
+                    <div className="grid gap-6 lg:grid-cols-12 lg:items-end">
+                        <div className="lg:col-span-7">
+                            <p className="sq-eyebrow">Operasional Harian</p>
+                            <h2 className="mt-4 font-editorial text-[clamp(2.25rem,3.8vw,3.25rem)] leading-[1.08] font-normal tracking-[-0.025em] text-balance text-[var(--sq-ink)]">
+                                Dirancang mengikuti kerja nyata di toko.
+                            </h2>
+                        </div>
+                        <p className="text-base leading-6 text-pretty text-[var(--sq-ink-muted)] lg:col-span-5">
+                            Setiap bagian memakai data produk, stok, pajak, dan
+                            transaksi yang sama. Tidak ada catatan terpisah
+                            antara kasir, dapur, dan laporan.
+                        </p>
+                    </div>
 
-                <div className="lg:col-span-7">
-                    <ol className="divide-y divide-border border-y border-border">
-                        {editorialModules.map((mod) => (
-                            <li
-                                key={mod.number}
-                                className="grid gap-3 py-7 sm:grid-cols-12 sm:gap-4"
+                    <div className="mt-10 grid gap-5 md:grid-cols-2">
+                        {featuredCapabilities.map((item) => (
+                            <article
+                                key={item.number}
+                                className="flex flex-col justify-between gap-4 rounded-[24px] border border-[var(--sq-hairline-cool)] bg-[var(--sq-canvas)] p-6 sm:p-8 lg:rounded-[32px]"
                             >
-                                <span className="font-mono text-sm font-semibold text-muted-foreground tabular-nums sm:col-span-2">
-                                    {mod.number}
+                                <span className="font-public-mono text-xs font-medium text-[var(--sq-ink-eyebrow)] tabular-nums">
+                                    {item.number}
                                 </span>
-                                <div className="sm:col-span-10">
-                                    <h3 className="font-heading text-xl font-semibold tracking-tight text-foreground">
-                                        {mod.title}
+                                <div>
+                                    <h3 className="text-xl font-medium tracking-[-0.015em] text-[var(--sq-ink)] sm:text-2xl">
+                                        {item.title}
                                     </h3>
-                                    <p className="mt-2 text-sm leading-6 text-muted-foreground sm:text-base">
-                                        {mod.description}
+                                    <p className="mt-3 text-base leading-6 text-[var(--sq-ink-muted)]">
+                                        {item.description}
                                     </p>
                                 </div>
+                            </article>
+                        ))}
+                    </div>
+
+                    <ol className="mt-8 divide-y divide-[var(--sq-hairline)] border-t border-[var(--sq-hairline)]">
+                        {ledgerItems.map((item) => (
+                            <li
+                                key={item.number}
+                                className="grid gap-3 py-6 sm:grid-cols-12 sm:items-baseline sm:gap-6"
+                            >
+                                <span className="font-public-mono text-xs font-medium text-[var(--sq-ink-eyebrow)] tabular-nums sm:col-span-1">
+                                    {item.number}
+                                </span>
+                                <h3 className="text-lg font-medium tracking-[-0.01em] text-[var(--sq-ink)] sm:col-span-4">
+                                    {item.title}
+                                </h3>
+                                <p className="text-base leading-6 text-[var(--sq-ink-muted)] sm:col-span-7">
+                                    {item.description}
+                                </p>
                             </li>
                         ))}
                     </ol>

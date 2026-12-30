@@ -2,7 +2,6 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { ArrowLeft, ShoppingBag } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { CouponCodeBox } from '@/components/coupon-code-box';
-import { Button } from '@/components/ui/button';
 import { useCouponPreview } from '@/hooks/use-coupon-preview';
 import type {
     Item,
@@ -56,7 +55,6 @@ export default function Checkout({
     const menuUrl = token ? '/order/' + encodeURIComponent(token) : '/menu';
     const missingIds = cart.some((item) => !requestedItemIds.includes(item.id));
 
-    // A direct visit or a restored history entry may not have the current cart IDs.
     useEffect(() => {
         if (missingIds) {
             router.visit(checkoutUrl, { replace: true, preserveState: true });
@@ -112,32 +110,47 @@ export default function Checkout({
     return (
         <StorefrontLayout menuUrl={menuUrl} subtitle="Checkout">
             <Head title="Checkout" />
-            <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-10">
-                <Link
-                    href={menuUrl}
-                    className="inline-flex min-h-11 items-center gap-2 text-sm font-medium hover:underline"
-                >
+            <main className="mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-6 lg:px-10 lg:py-12">
+                <Link href={menuUrl} className="sq-btn-outline px-4 text-sm">
                     <ArrowLeft className="size-4" aria-hidden="true" />
-                    Back to menu
+                    <span>Kembali ke Menu</span>
                 </Link>
-                <h1 className="mt-2 mb-7 text-3xl font-semibold tracking-tight">
-                    Checkout
-                </h1>
+
+                <div className="mt-6 mb-8">
+                    <p className="sq-eyebrow">Konfirmasi Pesanan</p>
+                    <h1 className="mt-3 font-editorial text-[clamp(2.25rem,4.5vw,3.5rem)] leading-[1.06] font-normal tracking-[-0.03em] text-[var(--sq-ink)]">
+                        Checkout
+                    </h1>
+                </div>
+
                 {cart.length === 0 ? (
-                    <div className="space-y-4 rounded-xl border border-border px-5 py-14 text-center">
+                    <div className="sq-card-feature space-y-5 px-6 py-14 text-center">
                         <ShoppingBag
-                            className="mx-auto size-7"
+                            className="mx-auto size-8 text-[var(--sq-ink)]"
                             aria-hidden="true"
                         />
-                        <p>Your cart is empty.</p>
-                        <Button asChild className="min-h-11">
-                            <Link href={menuUrl}>Browse menu</Link>
-                        </Button>
+                        <div className="space-y-1">
+                            <p className="text-lg font-medium text-[var(--sq-ink)]">
+                                Keranjang Anda masih kosong
+                            </p>
+                            <p className="text-sm text-[var(--sq-ink-muted)]">
+                                Tambahkan menu terlebih dahulu sebelum
+                                menyelesaikan checkout.
+                            </p>
+                        </div>
+                        <Link href={menuUrl} className="sq-btn-primary">
+                            Lihat Menu
+                        </Link>
                     </div>
                 ) : missingIds ? (
-                    <p role="status">Checking prices and stock…</p>
+                    <div
+                        role="status"
+                        className="sq-card-feature px-6 py-10 text-center text-sm text-[var(--sq-ink-medium)]"
+                    >
+                        Memeriksa harga dan ketersediaan stok terbaru…
+                    </div>
                 ) : (
-                    <div className="grid min-w-0 items-start gap-8 md:grid-cols-[1fr_minmax(20rem,0.9fr)] md:gap-12">
+                    <div className="grid min-w-0 items-start gap-8 lg:grid-cols-[1fr_minmax(22rem,0.9fr)] lg:gap-10">
                         <div className="space-y-6">
                             <form
                                 id={formId}
@@ -190,9 +203,10 @@ export default function Checkout({
                                 disabled={form.processing}
                             />
                         </div>
+
                         <fieldset
                             disabled={form.processing || emailBusy}
-                            className="min-w-0 space-y-5 rounded-xl border border-border bg-card p-5 sm:p-6"
+                            className="sq-card-feature min-w-0 space-y-5 p-6 sm:p-8 lg:sticky lg:top-24"
                         >
                             <OrderSummary
                                 cart={currentCart}
@@ -205,6 +219,7 @@ export default function Checkout({
                             />
                             {discountsEnabled && (
                                 <CouponCodeBox
+                                    variant="public"
                                     codeInput={coupon.codeInput}
                                     onCodeChange={coupon.setCodeInput}
                                     appliedCoupon={coupon.appliedCoupon}
@@ -218,28 +233,28 @@ export default function Checkout({
                             {generalErrors.length > 0 && (
                                 <div
                                     role="alert"
-                                    className="space-y-1 text-sm text-destructive"
+                                    className="space-y-1 rounded-[16px] border border-[var(--sq-critical)] bg-[var(--sq-canvas)] p-3.5 text-sm text-[var(--sq-critical)]"
                                 >
                                     {generalErrors.map(([key, message]) => (
                                         <p key={key}>{message}</p>
                                     ))}
                                 </div>
                             )}
-                            <Button
+                            <button
                                 disabled={!canPlaceOrder}
                                 form={formId}
                                 type="submit"
-                                className="min-h-12 w-full text-base"
+                                className="sq-btn-primary min-h-12 w-full text-base"
                             >
                                 {form.processing
-                                    ? 'Placing order…'
-                                    : 'Place order'}
-                            </Button>
+                                    ? 'Memproses pesanan…'
+                                    : 'Buat Pesanan'}
+                            </button>
                             {canPay && (
-                                <p className="text-center text-xs text-muted-foreground">
+                                <p className="text-center text-xs leading-5 text-[var(--sq-ink-muted)]">
                                     {form.data.paymentMethod === 'cash'
-                                        ? 'Pay at the counter after placing your order.'
-                                        : 'Complete payment on the next screen.'}
+                                        ? 'Silakan bayar di kasir setelah pesanan dibuat.'
+                                        : 'Pembayaran diselesaikan pada halaman berikutnya.'}
                                 </p>
                             )}
                         </fieldset>

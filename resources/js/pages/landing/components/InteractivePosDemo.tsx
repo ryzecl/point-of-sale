@@ -9,14 +9,7 @@ import {
     Trash2,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { formatCurrency } from '@/lib/format-utils';
-import {
-    getOrderStatusBadgeClass,
-    getStockBadgeClass,
-} from '@/lib/status-styles';
 
 type CategoryName = 'Semua' | 'Minuman' | 'Makanan' | 'Roti & Kue';
 type PaymentMethod = 'cash' | 'transfer';
@@ -142,6 +135,34 @@ function getStockLabel(stock: number, minStock: number): string {
     }
 
     return `Sisa ${stock}`;
+}
+
+function getStockPillClass(stock: number, minStock: number): string {
+    if (stock <= 0) {
+        return 'border border-[var(--sq-critical)] bg-[var(--sq-canvas)] text-[var(--sq-critical)]';
+    }
+
+    if (stock <= minStock) {
+        return 'border border-[var(--sq-control-border)] bg-[var(--sq-canvas)] text-[var(--sq-ink)]';
+    }
+
+    return 'border border-[var(--sq-green)] bg-[var(--sq-canvas)] text-[var(--sq-green)]';
+}
+
+function getOrderStatusPillClass(status: DemoOrderStatus): string {
+    if (status === 'cancel') {
+        return 'border border-[var(--sq-critical)] bg-[var(--sq-canvas)] text-[var(--sq-critical)]';
+    }
+
+    if (status === 'settlement' || status === 'served') {
+        return 'border border-[var(--sq-green)] bg-[var(--sq-canvas)] text-[var(--sq-green)]';
+    }
+
+    if (status === 'cooked') {
+        return 'border border-[var(--sq-blue)] bg-[var(--sq-canvas)] text-[var(--sq-blue)]';
+    }
+
+    return 'border border-[var(--sq-control-border)] bg-[var(--sq-cream)] text-[var(--sq-ink)]';
 }
 
 export default function InteractivePosDemo({ appName }: { appName: string }) {
@@ -490,41 +511,40 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
         : -1;
 
     return (
-        <div className="overflow-hidden rounded-xl border border-border bg-card surface-ring">
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-zinc-950 px-4 py-3 text-zinc-50 sm:px-5 dark:border-b dark:border-zinc-800 dark:bg-zinc-900">
+        <div className="sq-card-composite overflow-hidden">
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-black px-5 py-4 text-white sm:px-8">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className="font-mono text-xs font-semibold tracking-tight text-emerald-400">
-                        Mode Simulasi Interaktif
+                    <span className="font-public-mono text-xs font-medium tracking-[0.12em] text-white uppercase">
+                        Simulasi Kasir Lokal
                     </span>
-                    <span className="hidden text-zinc-500 sm:inline">/</span>
-                    <span className="text-xs text-zinc-300">
-                        Data contoh lokal, bukan transaksi toko asli
+                    <span className="hidden text-[#b3b3b3] sm:inline">/</span>
+                    <span className="text-xs text-[#d4d4d4]">
+                        Data contoh di browser, tidak mengubah database toko
                     </span>
                 </div>
-                <Button
+                <button
                     type="button"
-                    variant="outline"
                     onClick={handleResetSimulation}
-                    className="h-11 gap-2 border-zinc-700 bg-zinc-900 px-3.5 text-xs font-medium text-zinc-100 hover:bg-zinc-800 hover:text-white dark:border-zinc-700 dark:bg-zinc-950 dark:hover:bg-zinc-800"
+                    className="sq-btn-outline-on-dark px-4 text-sm"
                 >
                     <RotateCcw className="size-3.5" aria-hidden="true" />
-                    Reset Simulasi
-                </Button>
+                    <span>Reset Simulasi</span>
+                </button>
             </div>
 
             <div className="grid lg:grid-cols-12">
-                <div className="min-w-0 p-4 sm:p-6 lg:col-span-7">
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="min-w-0 p-5 sm:p-8 lg:col-span-7">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                         <div>
-                            <h2 className="font-heading text-base font-semibold tracking-tight text-foreground">
-                                Katalog Menu Contoh
+                            <h2 className="text-xl font-medium tracking-[-0.015em] text-[var(--sq-ink)]">
+                                Katalog menu contoh
                             </h2>
-                            <p className="mt-0.5 text-xs text-muted-foreground">
+                            <p className="mt-1 text-sm text-[var(--sq-ink-muted)]">
                                 Klik menu untuk masuk ke keranjang. Jumlah
                                 dibatasi sesuai stok tersisa.
                             </p>
                         </div>
-                        <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                        <span className="shrink-0 font-public-mono text-xs text-[var(--sq-ink-eyebrow)] tabular-nums">
                             PPN 10% otomatis
                         </span>
                     </div>
@@ -532,7 +552,7 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                     <div
                         role="group"
                         aria-label="Filter kategori menu simulasi"
-                        className="mt-4 flex flex-wrap gap-2"
+                        className="mt-5 flex flex-wrap gap-2"
                     >
                         {CATEGORIES.map((category) => {
                             const isSelected = selectedCategory === category;
@@ -545,10 +565,10 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                                     onClick={() =>
                                         setSelectedCategory(category)
                                     }
-                                    className={`inline-flex min-h-11 items-center rounded-md border px-3.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none ${
+                                    className={`inline-flex min-h-11 items-center justify-center rounded-full px-4 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sq-blue)] motion-reduce:transition-none ${
                                         isSelected
-                                            ? 'border-primary bg-primary text-primary-foreground'
-                                            : 'border-border bg-background text-zinc-700 hover:bg-muted hover:text-foreground dark:text-zinc-200'
+                                            ? 'bg-[var(--sq-ink)] text-[var(--sq-canvas)]'
+                                            : 'border border-[var(--sq-control-border)] bg-[var(--sq-canvas)] text-[var(--sq-ink)] hover:border-[var(--sq-ink)]'
                                     }`}
                                 >
                                     {category}
@@ -557,7 +577,7 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                         })}
                     </div>
 
-                    <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    <div className="mt-5 grid gap-4 sm:grid-cols-2">
                         {filteredMenu.map((item) => {
                             const inCartQty = cartMap.get(item.id) ?? 0;
                             const isOutOfStock = item.stock <= 0;
@@ -566,95 +586,89 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                             return (
                                 <article
                                     key={item.id}
-                                    className={`flex flex-col justify-between gap-3 rounded-lg border p-4 transition-colors motion-reduce:transition-none ${
+                                    className={`flex flex-col justify-between gap-4 rounded-[20px] border p-5 transition-colors motion-reduce:transition-none ${
                                         isOutOfStock
-                                            ? 'border-border bg-muted/60'
+                                            ? 'border-[var(--sq-hairline)] bg-[var(--sq-surface-subtle)]'
                                             : inCartQty > 0
-                                              ? 'border-zinc-900 bg-background dark:border-zinc-300'
-                                              : 'border-border bg-background'
+                                              ? 'border-[var(--sq-ink)] bg-[var(--sq-cream)]'
+                                              : 'border-transparent bg-[var(--sq-cream)] hover:border-[var(--sq-hairline)]'
                                     }`}
                                 >
                                     <div className="min-w-0">
                                         <div className="flex items-start justify-between gap-2">
-                                            <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                                            <span className="text-xs font-medium text-[var(--sq-ink-muted)]">
                                                 {item.category}
                                             </span>
-                                            <Badge
-                                                className={`shrink-0 font-mono text-[11px] font-medium tabular-nums ${getStockBadgeClass(item.stock, item.minStock)}`}
+                                            <span
+                                                className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 font-public-mono text-[11px] font-medium tabular-nums ${getStockPillClass(item.stock, item.minStock)}`}
                                             >
                                                 {getStockLabel(
                                                     item.stock,
                                                     item.minStock,
                                                 )}
-                                            </Badge>
+                                            </span>
                                         </div>
-                                        <h3 className="mt-2 font-heading text-sm font-semibold text-foreground sm:text-base">
+                                        <h3 className="mt-3 text-base font-medium text-[var(--sq-ink)]">
                                             {item.name}
                                         </h3>
-                                        <p className="mt-1 font-mono text-sm font-semibold text-foreground tabular-nums">
+                                        <p className="mt-1 font-public-mono text-sm font-medium text-[var(--sq-ink)] tabular-nums">
                                             {formatCurrency(item.price)}
                                         </p>
                                     </div>
 
                                     {isOutOfStock ? (
-                                        <Button
+                                        <button
                                             type="button"
                                             disabled
-                                            variant="outline"
-                                            className="h-11 w-full text-sm font-medium"
+                                            className="sq-btn-outline w-full text-sm"
                                         >
                                             Stok Habis
-                                        </Button>
+                                        </button>
                                     ) : inCartQty > 0 ? (
                                         <div className="flex items-center justify-between gap-2">
-                                            <Button
+                                            <button
                                                 type="button"
-                                                variant="outline"
-                                                size="icon"
-                                                className="h-11 w-11 shrink-0"
                                                 onClick={() =>
                                                     decrementCart(item.id)
                                                 }
                                                 aria-label={`Kurangi ${item.name}`}
+                                                className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-[var(--sq-control-border)] bg-[var(--sq-canvas)] text-[var(--sq-ink)] transition-colors hover:border-[var(--sq-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sq-blue)] motion-reduce:transition-none"
                                             >
                                                 <Minus
                                                     className="size-4"
                                                     aria-hidden="true"
                                                 />
-                                            </Button>
-                                            <span className="font-mono text-sm font-semibold text-foreground tabular-nums">
+                                            </button>
+                                            <span className="font-public-mono text-sm font-medium text-[var(--sq-ink)] tabular-nums">
                                                 {inCartQty} di keranjang
                                             </span>
-                                            <Button
+                                            <button
                                                 type="button"
-                                                variant="outline"
-                                                size="icon"
-                                                className="h-11 w-11 shrink-0"
                                                 disabled={reachedStockLimit}
                                                 onClick={() =>
                                                     addToCart(item.id)
                                                 }
                                                 aria-label={`Tambah ${item.name}`}
+                                                className="inline-flex size-11 shrink-0 items-center justify-center rounded-full border border-[var(--sq-control-border)] bg-[var(--sq-canvas)] text-[var(--sq-ink)] transition-colors hover:border-[var(--sq-ink)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sq-blue)] disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none"
                                             >
                                                 <Plus
                                                     className="size-4"
                                                     aria-hidden="true"
                                                 />
-                                            </Button>
+                                            </button>
                                         </div>
                                     ) : (
-                                        <Button
+                                        <button
                                             type="button"
-                                            variant="outline"
                                             onClick={() => addToCart(item.id)}
-                                            className="h-11 w-full gap-1.5 font-medium"
+                                            className="sq-btn-secondary w-full text-sm"
                                         >
                                             <Plus
                                                 className="size-4"
                                                 aria-hidden="true"
                                             />
-                                            Tambah ke Keranjang
-                                        </Button>
+                                            <span>Tambah ke Keranjang</span>
+                                        </button>
                                     )}
                                 </article>
                             );
@@ -662,11 +676,11 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                     </div>
                 </div>
 
-                <div className="flex min-w-0 flex-col border-t border-border bg-muted/40 lg:col-span-5 lg:border-t-0 lg:border-l">
+                <div className="flex min-w-0 flex-col border-t border-[var(--sq-hairline)] bg-[var(--sq-cream)] lg:col-span-5 lg:border-t-0 lg:border-l">
                     <div
                         role="tablist"
                         aria-label="Panel transaksi simulasi"
-                        className="grid grid-cols-2 border-b border-border bg-background"
+                        className="flex gap-2 border-b border-[var(--sq-hairline)] bg-[var(--sq-canvas)] p-3 sm:px-6"
                     >
                         <button
                             id="demo-tab-cart"
@@ -675,10 +689,10 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                             aria-selected={activeTab === 'cart'}
                             aria-controls="demo-panel-cart"
                             onClick={() => setActiveTab('cart')}
-                            className={`flex min-h-11 items-center justify-center gap-2 border-b-2 px-3 py-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none ${
+                            className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sq-blue)] motion-reduce:transition-none ${
                                 activeTab === 'cart'
-                                    ? 'border-foreground text-foreground'
-                                    : 'border-transparent text-zinc-600 hover:text-foreground dark:text-zinc-300'
+                                    ? 'bg-[var(--sq-ink)] text-[var(--sq-canvas)]'
+                                    : 'border border-[var(--sq-control-border)] bg-[var(--sq-canvas)] text-[var(--sq-ink)] hover:border-[var(--sq-ink)]'
                             }`}
                         >
                             <ShoppingBag
@@ -686,7 +700,7 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                                 aria-hidden="true"
                             />
                             <span>Keranjang</span>
-                            <span className="font-mono text-xs tabular-nums">
+                            <span className="font-public-mono text-xs tabular-nums">
                                 ({totalQuantity})
                             </span>
                         </button>
@@ -697,20 +711,20 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                             aria-selected={activeTab === 'receipt'}
                             aria-controls="demo-panel-receipt"
                             onClick={() => setActiveTab('receipt')}
-                            className={`flex min-h-11 items-center justify-center gap-2 border-b-2 px-3 py-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none ${
+                            className={`inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sq-blue)] motion-reduce:transition-none ${
                                 activeTab === 'receipt'
-                                    ? 'border-foreground text-foreground'
-                                    : 'border-transparent text-zinc-600 hover:text-foreground dark:text-zinc-300'
+                                    ? 'bg-[var(--sq-ink)] text-[var(--sq-canvas)]'
+                                    : 'border border-[var(--sq-control-border)] bg-[var(--sq-canvas)] text-[var(--sq-ink)] hover:border-[var(--sq-ink)]'
                             }`}
                         >
                             <ReceiptText
                                 className="size-4 shrink-0"
                                 aria-hidden="true"
                             />
-                            <span>Struk &amp; Antrean</span>
+                            <span>Struk</span>
                             {activeOrder && (
                                 <span
-                                    className="size-2 shrink-0 rounded-full bg-emerald-600 dark:bg-emerald-400"
+                                    className="size-2 shrink-0 rounded-full bg-[var(--sq-green)]"
                                     aria-hidden="true"
                                 />
                             )}
@@ -722,40 +736,39 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                             id="demo-panel-cart"
                             role="tabpanel"
                             aria-labelledby="demo-tab-cart"
-                            className="flex flex-1 flex-col gap-4 p-4 sm:p-6"
+                            className="flex flex-1 flex-col gap-5 p-5 sm:p-6"
                         >
                             {cartDetails.length === 0 ? (
-                                <div className="flex flex-1 flex-col items-start justify-center rounded-lg border border-dashed border-border bg-card p-5">
-                                    <p className="font-heading text-sm font-semibold text-foreground">
+                                <div className="flex flex-1 flex-col items-start justify-center rounded-[20px] border border-dashed border-[var(--sq-control-border)] bg-[var(--sq-canvas)] p-6">
+                                    <p className="text-base font-medium text-[var(--sq-ink)]">
                                         Keranjang masih kosong
                                     </p>
-                                    <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
+                                    <p className="mt-1.5 text-sm leading-6 text-[var(--sq-ink-muted)]">
                                         Pilih menu di sebelah kiri untuk
-                                        menghitung PPN 10% dan mencetak struk
+                                        menghitung PPN 10% dan melihat struk
                                         contoh.
                                     </p>
-                                    <Button
+                                    <button
                                         type="button"
-                                        variant="outline"
                                         onClick={fillSampleOrder}
-                                        className="mt-4 h-11 font-medium"
+                                        className="sq-btn-secondary mt-5 text-sm"
                                     >
                                         Isi 2 Menu Contoh
-                                    </Button>
+                                    </button>
                                 </div>
                             ) : (
                                 <>
-                                    <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+                                    <ul className="divide-y divide-[var(--sq-hairline)] rounded-[20px] border border-[var(--sq-hairline)] bg-[var(--sq-canvas)]">
                                         {cartDetails.map((row) => (
                                             <li
                                                 key={row.item.id}
-                                                className="flex flex-col gap-2.5 p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                                                className="flex flex-col gap-2.5 p-4 sm:flex-row sm:items-center sm:justify-between"
                                             >
                                                 <div className="min-w-0">
-                                                    <p className="truncate text-sm font-medium text-foreground">
+                                                    <p className="truncate text-sm font-medium text-[var(--sq-ink)]">
                                                         {row.item.name}
                                                     </p>
-                                                    <p className="font-mono text-xs text-muted-foreground tabular-nums">
+                                                    <p className="font-public-mono text-xs text-[var(--sq-ink-muted)] tabular-nums">
                                                         {row.quantity} x{' '}
                                                         {formatCurrency(
                                                             row.item.price,
@@ -763,45 +776,43 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                                                     </p>
                                                 </div>
                                                 <div className="flex items-center justify-between gap-2 sm:justify-end">
-                                                    <span className="font-mono text-sm font-semibold text-foreground tabular-nums">
+                                                    <span className="font-public-mono text-sm font-medium text-[var(--sq-ink)] tabular-nums">
                                                         {formatCurrency(
                                                             row.lineTotal,
                                                         )}
                                                     </span>
-                                                    <Button
+                                                    <button
                                                         type="button"
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        className="h-11 w-11 shrink-0 text-zinc-600 hover:text-destructive dark:text-zinc-300 dark:hover:text-red-400"
                                                         onClick={() =>
                                                             removeFromCart(
                                                                 row.item.id,
                                                             )
                                                         }
                                                         aria-label={`Hapus ${row.item.name} dari keranjang`}
+                                                        className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-[var(--sq-ink-muted)] transition-colors hover:bg-[var(--sq-cream)] hover:text-[var(--sq-critical)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sq-blue)] motion-reduce:transition-none"
                                                     >
                                                         <Trash2
                                                             className="size-4"
                                                             aria-hidden="true"
                                                         />
-                                                    </Button>
+                                                    </button>
                                                 </div>
                                             </li>
                                         ))}
                                     </ul>
 
-                                    <div className="space-y-2 rounded-lg border border-border bg-card p-4 font-mono text-sm tabular-nums">
-                                        <div className="flex items-center justify-between text-muted-foreground">
+                                    <div className="space-y-2 rounded-[20px] border border-[var(--sq-hairline)] bg-[var(--sq-canvas)] p-4 font-public-mono text-sm tabular-nums">
+                                        <div className="flex items-center justify-between text-[var(--sq-ink-muted)]">
                                             <span>Subtotal</span>
                                             <span>
                                                 {formatCurrency(subtotal)}
                                             </span>
                                         </div>
-                                        <div className="flex items-center justify-between text-muted-foreground">
+                                        <div className="flex items-center justify-between text-[var(--sq-ink-muted)]">
                                             <span>PPN (10%)</span>
                                             <span>{formatCurrency(tax)}</span>
                                         </div>
-                                        <div className="flex items-center justify-between border-t border-border pt-2.5 text-base font-bold text-foreground">
+                                        <div className="flex items-center justify-between border-t border-[var(--sq-hairline)] pt-2.5 text-base font-medium text-[var(--sq-ink)]">
                                             <span>Total Bayar</span>
                                             <span>
                                                 {formatCurrency(grandTotal)}
@@ -810,7 +821,7 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                                     </div>
 
                                     <div>
-                                        <p className="mb-2 text-xs font-medium text-zinc-700 dark:text-zinc-200">
+                                        <p className="mb-2 text-xs font-medium text-[var(--sq-ink)]">
                                             Metode Pembayaran
                                         </p>
                                         <div className="grid grid-cols-2 gap-2">
@@ -823,10 +834,10 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                                                     setPaymentMethod('cash');
                                                     setCashError(null);
                                                 }}
-                                                className={`min-h-11 rounded-md border px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none ${
+                                                className={`min-h-11 rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sq-blue)] motion-reduce:transition-none ${
                                                     paymentMethod === 'cash'
-                                                        ? 'border-primary bg-primary text-primary-foreground'
-                                                        : 'border-border bg-card text-foreground hover:bg-muted'
+                                                        ? 'bg-[var(--sq-ink)] text-[var(--sq-canvas)]'
+                                                        : 'border border-[var(--sq-control-border)] bg-[var(--sq-canvas)] text-[var(--sq-ink)] hover:border-[var(--sq-ink)]'
                                                 }`}
                                             >
                                                 Tunai
@@ -842,10 +853,10 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                                                     );
                                                     setCashError(null);
                                                 }}
-                                                className={`min-h-11 rounded-md border px-3 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none ${
+                                                className={`min-h-11 rounded-full px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sq-blue)] motion-reduce:transition-none ${
                                                     paymentMethod === 'transfer'
-                                                        ? 'border-primary bg-primary text-primary-foreground'
-                                                        : 'border-border bg-card text-foreground hover:bg-muted'
+                                                        ? 'bg-[var(--sq-ink)] text-[var(--sq-canvas)]'
+                                                        : 'border border-[var(--sq-control-border)] bg-[var(--sq-canvas)] text-[var(--sq-ink)] hover:border-[var(--sq-ink)]'
                                                 }`}
                                             >
                                                 QRIS / Transfer
@@ -857,11 +868,11 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                                         <div className="space-y-2.5">
                                             <label
                                                 htmlFor="demo-cash-input"
-                                                className="block text-xs font-medium text-zinc-700 dark:text-zinc-200"
+                                                className="block text-xs font-medium text-[var(--sq-ink)]"
                                             >
                                                 Nominal Tunai Diterima
                                             </label>
-                                            <Input
+                                            <input
                                                 id="demo-cash-input"
                                                 type="number"
                                                 min={0}
@@ -879,51 +890,48 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                                                     isCashInsufficient ||
                                                     Boolean(cashError)
                                                 }
-                                                className="h-11 bg-card font-mono text-base tabular-nums md:text-sm"
+                                                className="sq-input w-full font-public-mono tabular-nums"
                                             />
                                             <div className="flex flex-wrap gap-2">
-                                                <Button
+                                                <button
                                                     type="button"
-                                                    variant="outline"
                                                     onClick={() => {
                                                         setCashInput(
                                                             String(grandTotal),
                                                         );
                                                         setCashError(null);
                                                     }}
-                                                    className="h-11 px-3 text-xs font-medium"
+                                                    className="sq-btn-outline px-3.5 text-xs"
                                                 >
                                                     Uang Pas
-                                                </Button>
-                                                <Button
+                                                </button>
+                                                <button
                                                     type="button"
-                                                    variant="outline"
                                                     onClick={() => {
                                                         setCashInput('50000');
                                                         setCashError(null);
                                                     }}
-                                                    className="h-11 px-3 font-mono text-xs tabular-nums"
+                                                    className="sq-btn-outline px-3.5 font-public-mono text-xs tabular-nums"
                                                 >
                                                     Rp 50.000
-                                                </Button>
-                                                <Button
+                                                </button>
+                                                <button
                                                     type="button"
-                                                    variant="outline"
                                                     onClick={() => {
                                                         setCashInput('100000');
                                                         setCashError(null);
                                                     }}
-                                                    className="h-11 px-3 font-mono text-xs tabular-nums"
+                                                    className="sq-btn-outline px-3.5 font-public-mono text-xs tabular-nums"
                                                 >
                                                     Rp 100.000
-                                                </Button>
+                                                </button>
                                             </div>
 
                                             {(isCashInsufficient ||
                                                 cashError) && (
                                                 <div
                                                     role="alert"
-                                                    className="flex items-start gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-xs text-red-900 dark:border-red-900/60 dark:bg-red-950/60 dark:text-red-200"
+                                                    className="flex items-start gap-2 rounded-[16px] border border-[var(--sq-critical)] bg-[var(--sq-canvas)] p-3 text-xs text-[var(--sq-critical)]"
                                                 >
                                                     <AlertCircle
                                                         className="mt-0.5 size-4 shrink-0"
@@ -939,9 +947,9 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                                             {!isCashInsufficient &&
                                                 cashInput.trim() !== '' &&
                                                 parsedCash >= grandTotal && (
-                                                    <div className="flex items-center justify-between rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-xs text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/60 dark:text-emerald-200">
+                                                    <div className="flex items-center justify-between rounded-[16px] border border-[var(--sq-green)] bg-[var(--sq-canvas)] px-4 py-3 text-xs text-[var(--sq-green)]">
                                                         <span>Kembalian</span>
-                                                        <span className="font-mono font-semibold tabular-nums">
+                                                        <span className="font-public-mono font-medium tabular-nums">
                                                             {formatCurrency(
                                                                 changeAmount,
                                                             )}
@@ -950,24 +958,24 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                                                 )}
                                         </div>
                                     ) : (
-                                        <p className="rounded-md border border-border bg-card p-3 text-xs leading-5 text-muted-foreground">
+                                        <p className="rounded-[16px] border border-[var(--sq-hairline)] bg-[var(--sq-canvas)] p-4 text-xs leading-5 text-[var(--sq-ink-muted)]">
                                             Pesanan dibuat dengan status Pending
                                             sampai simulasi webhook Midtrans
                                             dikonfirmasi atau dibatalkan.
                                         </p>
                                     )}
 
-                                    <Button
+                                    <button
                                         type="button"
                                         disabled={isProcessing}
                                         aria-busy={isProcessing}
                                         onClick={handleProcessOrder}
-                                        className="mt-auto h-11 w-full bg-emerald-700 font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-700 dark:text-white dark:hover:bg-emerald-600"
+                                        className="sq-btn-primary mt-auto w-full"
                                     >
                                         {isProcessing
                                             ? 'Memproses pesanan…'
                                             : 'Proses Pesanan Simulasi'}
-                                    </Button>
+                                    </button>
                                 </>
                             )}
                         </div>
@@ -976,58 +984,57 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                             id="demo-panel-receipt"
                             role="tabpanel"
                             aria-labelledby="demo-tab-receipt"
-                            className="flex flex-1 flex-col gap-4 p-4 sm:p-6"
+                            className="flex flex-1 flex-col gap-4 p-5 sm:p-6"
                         >
                             {!activeOrder ? (
-                                <div className="flex flex-1 flex-col items-start justify-center rounded-lg border border-dashed border-border bg-card p-5">
-                                    <p className="font-heading text-sm font-semibold text-foreground">
+                                <div className="flex flex-1 flex-col items-start justify-center rounded-[20px] border border-dashed border-[var(--sq-control-border)] bg-[var(--sq-canvas)] p-6">
+                                    <p className="text-base font-medium text-[var(--sq-ink)]">
                                         Belum ada pesanan simulasi
                                     </p>
-                                    <p className="mt-1.5 text-sm leading-6 text-muted-foreground">
+                                    <p className="mt-1.5 text-sm leading-6 text-[var(--sq-ink-muted)]">
                                         Proses pesanan di tab Keranjang untuk
-                                        melihat struk thermal dan uji alur
+                                        melihat struk thermal dan menguji alur
                                         dapur.
                                     </p>
-                                    <Button
+                                    <button
                                         type="button"
-                                        variant="outline"
                                         onClick={() => setActiveTab('cart')}
-                                        className="mt-4 h-11 font-medium"
+                                        className="sq-btn-secondary mt-5 text-sm"
                                     >
                                         Buka Tab Keranjang
-                                    </Button>
+                                    </button>
                                 </div>
                             ) : (
                                 <>
                                     {statusNotice && (
                                         <div
                                             role="status"
-                                            className="flex items-start gap-2 rounded-md border border-border bg-card p-3 text-xs leading-5 text-foreground"
+                                            className="flex items-start gap-2 rounded-[16px] border border-[var(--sq-hairline)] bg-[var(--sq-canvas)] p-3.5 text-xs leading-5 text-[var(--sq-ink)]"
                                         >
                                             <Check
-                                                className="mt-0.5 size-4 shrink-0 text-emerald-700 dark:text-emerald-400"
+                                                className="mt-0.5 size-4 shrink-0 text-[var(--sq-green)]"
                                                 aria-hidden="true"
                                             />
                                             <span>{statusNotice}</span>
                                         </div>
                                     )}
 
-                                    <div className="rounded-lg border border-zinc-300 bg-white p-4 font-mono text-xs text-zinc-900 tabular-nums dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-100">
-                                        <div className="border-b-2 border-double border-zinc-400 pb-2.5 text-center dark:border-zinc-600">
+                                    <div className="rounded-[20px] border border-[var(--sq-hairline)] bg-[var(--sq-canvas)] p-5 font-public-mono text-xs text-[var(--sq-ink)] tabular-nums">
+                                        <div className="border-b-2 border-double border-[var(--sq-hairline)] pb-3 text-center">
                                             <p
                                                 translate="no"
-                                                className="text-sm font-bold tracking-tight"
+                                                className="text-sm font-semibold tracking-tight"
                                             >
                                                 {appName}
                                             </p>
-                                            <p className="mt-0.5 text-[11px] text-zinc-600 dark:text-zinc-300">
+                                            <p className="mt-0.5 text-[11px] text-[var(--sq-ink-muted)]">
                                                 SIMULASI STRUK THERMAL
                                             </p>
                                         </div>
 
-                                        <div className="space-y-1 border-b border-dashed border-zinc-400 py-2.5 dark:border-zinc-600">
+                                        <div className="space-y-1 border-b border-dashed border-[var(--sq-hairline)] py-3">
                                             <div className="flex justify-between gap-2">
-                                                <span className="text-zinc-600 dark:text-zinc-300">
+                                                <span className="text-[var(--sq-ink-muted)]">
                                                     No
                                                 </span>
                                                 <span>
@@ -1035,7 +1042,7 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                                                 </span>
                                             </div>
                                             <div className="flex justify-between gap-2">
-                                                <span className="text-zinc-600 dark:text-zinc-300">
+                                                <span className="text-[var(--sq-ink-muted)]">
                                                     Meja
                                                 </span>
                                                 <span>
@@ -1043,7 +1050,7 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                                                 </span>
                                             </div>
                                             <div className="flex justify-between gap-2">
-                                                <span className="text-zinc-600 dark:text-zinc-300">
+                                                <span className="text-[var(--sq-ink-muted)]">
                                                     Waktu
                                                 </span>
                                                 <span>
@@ -1060,20 +1067,20 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                                             </div>
                                         </div>
 
-                                        <div className="space-y-1.5 border-b border-dashed border-zinc-400 py-2.5 dark:border-zinc-600">
+                                        <div className="space-y-1.5 border-b border-dashed border-[var(--sq-hairline)] py-3">
                                             {activeOrder.items.map((line) => (
                                                 <div key={line.itemId}>
-                                                    <p className="font-semibold">
+                                                    <p className="font-medium">
                                                         {line.name}
                                                     </p>
-                                                    <div className="flex justify-between gap-2 text-zinc-600 dark:text-zinc-300">
+                                                    <div className="flex justify-between gap-2 text-[var(--sq-ink-muted)]">
                                                         <span>
                                                             {line.quantity} x{' '}
                                                             {formatCurrency(
                                                                 line.price,
                                                             )}
                                                         </span>
-                                                        <span className="text-zinc-900 dark:text-zinc-100">
+                                                        <span className="text-[var(--sq-ink)]">
                                                             {formatCurrency(
                                                                 line.total,
                                                             )}
@@ -1083,9 +1090,9 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                                             ))}
                                         </div>
 
-                                        <div className="space-y-1 border-b border-dashed border-zinc-400 py-2.5 dark:border-zinc-600">
+                                        <div className="space-y-1 border-b border-dashed border-[var(--sq-hairline)] py-3">
                                             <div className="flex justify-between gap-2">
-                                                <span className="text-zinc-600 dark:text-zinc-300">
+                                                <span className="text-[var(--sq-ink-muted)]">
                                                     Subtotal
                                                 </span>
                                                 <span>
@@ -1095,7 +1102,7 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                                                 </span>
                                             </div>
                                             <div className="flex justify-between gap-2">
-                                                <span className="text-zinc-600 dark:text-zinc-300">
+                                                <span className="text-[var(--sq-ink-muted)]">
                                                     PPN (10%)
                                                 </span>
                                                 <span>
@@ -1104,7 +1111,7 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                                                     )}
                                                 </span>
                                             </div>
-                                            <div className="flex justify-between gap-2 border-t border-zinc-300 pt-1.5 text-sm font-bold dark:border-zinc-700">
+                                            <div className="flex justify-between gap-2 border-t border-[var(--sq-hairline)] pt-2 text-sm font-semibold">
                                                 <span>TOTAL</span>
                                                 <span>
                                                     {formatCurrency(
@@ -1114,9 +1121,9 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                                             </div>
                                         </div>
 
-                                        <div className="space-y-1 pt-2.5">
+                                        <div className="space-y-1 pt-3">
                                             <div className="flex justify-between gap-2">
-                                                <span className="text-zinc-600 dark:text-zinc-300">
+                                                <span className="text-[var(--sq-ink-muted)]">
                                                     Metode
                                                 </span>
                                                 <span className="uppercase">
@@ -1130,7 +1137,7 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                                                 'cash' && (
                                                 <>
                                                     <div className="flex justify-between gap-2">
-                                                        <span className="text-zinc-600 dark:text-zinc-300">
+                                                        <span className="text-[var(--sq-ink-muted)]">
                                                             Diterima
                                                         </span>
                                                         <span>
@@ -1140,7 +1147,7 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                                                         </span>
                                                     </div>
                                                     <div className="flex justify-between gap-2">
-                                                        <span className="text-zinc-600 dark:text-zinc-300">
+                                                        <span className="text-[var(--sq-ink-muted)]">
                                                             Kembalian
                                                         </span>
                                                         <span>
@@ -1154,24 +1161,24 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                                         </div>
                                     </div>
 
-                                    <div className="space-y-3 rounded-lg border border-border bg-card p-4">
+                                    <div className="space-y-3 rounded-[20px] border border-[var(--sq-hairline)] bg-[var(--sq-canvas)] p-4">
                                         <div className="flex items-center justify-between gap-2">
-                                            <span className="text-xs font-medium text-foreground">
+                                            <span className="text-xs font-medium text-[var(--sq-ink)]">
                                                 Status Antrean Dapur
                                             </span>
-                                            <Badge
-                                                className={`font-mono text-xs ${getOrderStatusBadgeClass(activeOrder.status)}`}
+                                            <span
+                                                className={`inline-flex items-center rounded-full px-3 py-0.5 font-public-mono text-xs font-medium ${getOrderStatusPillClass(activeOrder.status)}`}
                                             >
                                                 {
                                                     STATUS_LABELS[
                                                         activeOrder.status
                                                     ]
                                                 }
-                                            </Badge>
+                                            </span>
                                         </div>
 
                                         {activeOrder.status === 'cancel' ? (
-                                            <p className="text-xs leading-5 text-muted-foreground">
+                                            <p className="text-xs leading-5 text-[var(--sq-ink-muted)]">
                                                 Pesanan dibatalkan sebelum
                                                 dibayar. Jumlah stok pada
                                                 katalog sebelah kiri sudah
@@ -1190,10 +1197,10 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                                                                 key={
                                                                     step.status
                                                                 }
-                                                                className={`rounded border px-2 py-1.5 text-center font-mono text-[11px] font-medium ${
+                                                                className={`rounded-full px-2 py-1.5 text-center font-public-mono text-[11px] font-medium ${
                                                                     isDone
-                                                                        ? 'border-zinc-900 bg-zinc-900 text-zinc-50 dark:border-zinc-100 dark:bg-zinc-100 dark:text-zinc-950'
-                                                                        : 'border-border bg-background text-muted-foreground'
+                                                                        ? 'bg-[var(--sq-ink)] text-[var(--sq-canvas)]'
+                                                                        : 'border border-[var(--sq-hairline)] bg-[var(--sq-cream)] text-[var(--sq-ink-muted)]'
                                                                 }`}
                                                             >
                                                                 {step.label}
@@ -1208,77 +1215,75 @@ export default function InteractivePosDemo({ appName }: { appName: string }) {
                                             {activeOrder.status ===
                                                 'pending' && (
                                                 <>
-                                                    <Button
+                                                    <button
                                                         type="button"
                                                         onClick={() =>
                                                             handleAdvanceOrder(
                                                                 'settlement',
                                                             )
                                                         }
-                                                        className="h-11 w-full bg-emerald-700 font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-700 dark:text-white dark:hover:bg-emerald-600"
+                                                        className="sq-btn-primary w-full"
                                                     >
                                                         Konfirmasi Webhook Lunas
-                                                    </Button>
-                                                    <Button
+                                                    </button>
+                                                    <button
                                                         type="button"
-                                                        variant="outline"
                                                         onClick={() =>
                                                             handleAdvanceOrder(
                                                                 'cancel',
                                                             )
                                                         }
-                                                        className="h-11 w-full font-medium text-destructive hover:bg-destructive/10 hover:text-destructive dark:text-red-400 dark:hover:text-red-300"
+                                                        className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[var(--sq-critical)] bg-[var(--sq-canvas)] px-5 text-sm font-medium text-[var(--sq-critical)] transition-colors hover:bg-[var(--sq-cream)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sq-blue)] motion-reduce:transition-none"
                                                     >
                                                         Batalkan &amp;
                                                         Kembalikan Stok
-                                                    </Button>
+                                                    </button>
                                                 </>
                                             )}
 
                                             {activeOrder.status ===
                                                 'settlement' && (
-                                                <Button
+                                                <button
                                                     type="button"
                                                     onClick={() =>
                                                         handleAdvanceOrder(
                                                             'cooked',
                                                         )
                                                     }
-                                                    className="h-11 w-full font-semibold"
+                                                    className="sq-btn-primary w-full"
                                                 >
                                                     Tandai Selesai Dimasak
                                                     (Koki)
-                                                </Button>
+                                                </button>
                                             )}
 
                                             {activeOrder.status ===
                                                 'cooked' && (
-                                                <Button
+                                                <button
                                                     type="button"
                                                     onClick={() =>
                                                         handleAdvanceOrder(
                                                             'served',
                                                         )
                                                     }
-                                                    className="h-11 w-full font-semibold"
+                                                    className="sq-btn-primary w-full"
                                                 >
                                                     Tandai Sudah Diantar (Kasir)
-                                                </Button>
+                                                </button>
                                             )}
 
                                             {(activeOrder.status === 'served' ||
                                                 activeOrder.status ===
                                                     'cancel') && (
-                                                <Button
+                                                <button
                                                     type="button"
-                                                    variant="outline"
                                                     onClick={() =>
                                                         setActiveTab('cart')
                                                     }
-                                                    className="h-11 w-full font-medium"
+                                                    className="sq-btn-secondary w-full"
                                                 >
                                                     Buat Pesanan Simulasi Baru
-                                                </Button>
+                                                </button>
                                             )}
                                         </div>
                                     </div>

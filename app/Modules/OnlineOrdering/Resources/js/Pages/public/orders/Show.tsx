@@ -1,6 +1,5 @@
 import { Head, Link, usePage, usePoll } from '@inertiajs/react';
 import { ArrowLeft } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { formatDateTime } from '@/lib/date-utils';
 import { formatCurrency } from '@/lib/format-utils';
 import type { PublicAppSettings } from '@/types';
@@ -29,8 +28,8 @@ function LiveStatus() {
     });
 
     return (
-        <p className="text-center text-xs text-muted-foreground">
-            Status updates automatically.
+        <p className="text-center text-xs text-[var(--sq-ink-muted)]">
+            Status pesanan diperbarui secara otomatis.
         </p>
     );
 }
@@ -45,44 +44,51 @@ export default function OrderDetails({
     const { appSettings } = usePage<{ appSettings: PublicAppSettings }>().props;
     const kitchen = appSettings.modules?.kitchen_workflow ?? true;
     const ongoing = ['pending', 'settlement', 'cooked'].includes(order.status);
-    const title = success && ongoing ? 'Order received' : 'Order details';
+    const title = success && ongoing ? 'Pesanan diterima' : 'Detail pesanan';
 
     return (
-        <StorefrontLayout menuUrl={menuUrl} subtitle="Order tracking">
-            <Head title={title + ' · ' + order.orderCode} />
-            <main className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-6 sm:py-10">
-                <Link
-                    href="/my-orders"
-                    className="inline-flex min-h-11 items-center gap-2 text-sm font-medium hover:underline"
-                >
+        <StorefrontLayout menuUrl={menuUrl} subtitle="Pelacakan pesanan">
+            <Head title={title + ' | ' + order.orderCode} />
+            <main className="mx-auto w-full max-w-[700px] px-4 py-8 sm:px-6 lg:py-12">
+                <Link href="/my-orders" className="sq-btn-outline px-4 text-sm">
                     <ArrowLeft className="size-4" aria-hidden="true" />
-                    My orders
+                    <span>Pesanan Saya</span>
                 </Link>
-                <div className="mt-2 mb-6 flex flex-wrap items-center justify-between gap-3">
-                    <h1 className="text-3xl font-semibold tracking-tight">
-                        {title}
-                    </h1>
+
+                <div className="mt-6 mb-7 flex flex-wrap items-end justify-between gap-4">
+                    <div>
+                        <p className="sq-eyebrow">Status Pesanan</p>
+                        <h1 className="mt-3 font-editorial text-[clamp(2.25rem,4.5vw,3.25rem)] leading-[1.06] font-normal tracking-[-0.03em] text-[var(--sq-ink)]">
+                            {title}
+                        </h1>
+                    </div>
                     <div role="status">
                         <OrderStatusBadge status={order.status} />
                     </div>
                 </div>
-                <div className="space-y-6 rounded-xl border border-border bg-card p-4 sm:p-7">
+
+                <div className="sq-card-composite space-y-6 p-5 sm:p-8">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <p className="font-mono font-semibold wrap-anywhere">
+                        <p className="font-public-mono text-base font-medium wrap-anywhere text-[var(--sq-ink)]">
                             #{order.orderCode}
                         </p>
-                        <p className="text-sm text-muted-foreground">
+                        <p className="text-sm text-[var(--sq-ink-muted)]">
                             {formatDateTime(order.createdAt)}
                         </p>
                     </div>
+
                     <OrderProgress status={order.status} kitchen={kitchen} />
+
                     {ongoing && <LiveStatus />}
+
                     {order.status === 'pending' &&
                         (order.paymentMethod === 'cash' ? (
-                            <p className="rounded-lg bg-muted p-4 text-sm text-zinc-600 dark:text-zinc-300">
-                                Give your order code to the cashier and pay{' '}
-                                {formatCurrency(order.grandTotal)} at the
-                                counter.
+                            <p className="rounded-[20px] bg-[var(--sq-cream)] p-4 text-sm leading-6 text-[var(--sq-ink-medium)]">
+                                Sebutkan kode pesanan kepada kasir dan bayar{' '}
+                                <strong className="font-public-mono font-medium text-[var(--sq-ink)] tabular-nums">
+                                    {formatCurrency(order.grandTotal)}
+                                </strong>{' '}
+                                di meja kasir.
                             </p>
                         ) : (
                             <PendingPayment
@@ -90,17 +96,18 @@ export default function OrderDetails({
                                 paymentCheckout={paymentCheckout}
                             />
                         ))}
-                    <section className="space-y-4 border-t border-border pt-5">
+
+                    <section className="space-y-4 border-t border-[var(--sq-hairline)] pt-5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h2 className="font-semibold">
+                            <h2 className="text-base font-medium text-[var(--sq-ink)]">
                                 {order.tableNumber
-                                    ? 'Table ' + order.tableNumber
-                                    : 'Takeaway'}
+                                    ? 'Meja ' + order.tableNumber
+                                    : 'Bawa pulang'}
                             </h2>
-                            <p className="text-sm text-muted-foreground">
+                            <p className="text-sm text-[var(--sq-ink-muted)]">
                                 {order.paymentMethod === 'cash'
-                                    ? 'Cash'
-                                    : 'Online payment'}
+                                    ? 'Tunai di kasir'
+                                    : 'Pembayaran online'}
                             </p>
                         </div>
                         <ul className="space-y-3 text-sm">
@@ -110,15 +117,15 @@ export default function OrderDetails({
                                     className="flex justify-between gap-3"
                                 >
                                     <div className="min-w-0">
-                                        <p className="font-medium wrap-anywhere">
+                                        <p className="font-medium wrap-anywhere text-[var(--sq-ink)]">
                                             {item.name}
                                         </p>
-                                        <p className="text-xs text-muted-foreground">
-                                            {item.quantity} ×{' '}
+                                        <p className="font-public-mono text-xs text-[var(--sq-ink-muted)] tabular-nums">
+                                            {item.quantity} x{' '}
                                             {formatCurrency(item.price)}
                                         </p>
                                     </div>
-                                    <span className="font-mono tabular-nums">
+                                    <span className="shrink-0 font-public-mono text-[var(--sq-ink)] tabular-nums">
                                         {formatCurrency(
                                             item.quantity * item.price,
                                         )}
@@ -135,21 +142,19 @@ export default function OrderDetails({
                         />
                     </section>
                 </div>
+
                 <div className="mt-6 flex flex-wrap gap-3">
                     {success && (
-                        <Button asChild className="min-h-11 flex-1">
-                            <Link href={'/my-orders/' + order.id}>
-                                Track order
-                            </Link>
-                        </Button>
+                        <Link
+                            href={'/my-orders/' + order.id}
+                            className="sq-btn-primary flex-1"
+                        >
+                            Lacak Pesanan
+                        </Link>
                     )}
-                    <Button
-                        variant="outline"
-                        asChild
-                        className="min-h-11 flex-1"
-                    >
-                        <Link href={menuUrl}>Back to menu</Link>
-                    </Button>
+                    <Link href={menuUrl} className="sq-btn-secondary flex-1">
+                        Kembali ke Menu
+                    </Link>
                 </div>
             </main>
         </StorefrontLayout>

@@ -1,6 +1,3 @@
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
 import type { CheckoutFields } from '../use-checkout';
 
 interface Props {
@@ -20,80 +17,121 @@ export default function CustomerForm({
     requireStorePin,
 }: Props) {
     return (
-        <section className="space-y-5">
-            <h2 className="text-lg font-semibold">Order details</h2>
+        <section className="space-y-5 rounded-[24px] border border-[var(--sq-hairline)] bg-[var(--sq-canvas)] p-5 sm:p-6 lg:rounded-[32px]">
+            <h2 className="text-lg font-medium tracking-[-0.01em] text-[var(--sq-ink)]">
+                Detail pesanan
+            </h2>
             {tableNumber !== null ? (
-                <p className="font-medium">Dine-in at table {tableNumber}</p>
+                <p className="rounded-[16px] bg-[var(--sq-cream)] px-4 py-3 text-sm font-medium text-[var(--sq-ink)]">
+                    Makan di tempat, Meja {tableNumber}
+                </p>
             ) : (
                 <fieldset className="grid grid-cols-2 gap-3">
-                    <legend className="mb-2 text-sm font-medium">
-                        Order type
+                    <legend className="mb-2 text-sm font-medium text-[var(--sq-ink)]">
+                        Jenis pesanan
                     </legend>
                     {(['takeaway', 'dine_in'] as const).map((type) => (
                         <label
                             key={type}
-                            className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg border border-border px-3 text-sm font-medium has-checked:border-primary has-checked:bg-muted/40"
+                            className="flex min-h-12 cursor-pointer items-center gap-3 rounded-[16px] border border-[var(--sq-control-border)] bg-[var(--sq-canvas)] px-4 text-sm font-medium text-[var(--sq-ink)] transition-colors has-checked:border-[var(--sq-blue)] has-checked:bg-[var(--sq-cream)]"
                         >
                             <input
                                 type="radio"
-                                className="size-4 accent-primary"
+                                className="size-4 accent-[var(--sq-blue)]"
                                 name="orderType"
                                 checked={data.orderType === type}
                                 onChange={() => setData('orderType', type)}
                             />
-                            {type === 'takeaway' ? 'Takeaway' : 'Dine-in'}
+                            {type === 'takeaway'
+                                ? 'Bawa pulang'
+                                : 'Makan di tempat'}
                         </label>
                     ))}
                 </fieldset>
             )}
             {tableNumber === null && data.orderType === 'dine_in' && (
                 <div className="space-y-2">
-                    <Label htmlFor="table" required>
-                        Table number
-                    </Label>
-                    <Input
+                    <label
+                        htmlFor="table"
+                        className="block text-sm font-medium text-[var(--sq-ink)]"
+                    >
+                        Nomor meja
+                        <span
+                            className="ml-1 text-[var(--sq-critical)]"
+                            aria-hidden="true"
+                        >
+                            *
+                        </span>
+                    </label>
+                    <input
                         id="table"
                         required
                         type="number"
                         min={1}
                         max={999}
-                        className="h-11 text-base md:text-sm"
+                        inputMode="numeric"
+                        placeholder="Contoh: 4"
+                        className="sq-input w-full font-public-mono tabular-nums"
                         value={data.tableNumber}
                         onChange={(e) => setData('tableNumber', e.target.value)}
                     />
                 </div>
             )}
             <div className="space-y-2">
-                <Label htmlFor="customer-name" required>
-                    Your name
-                </Label>
-                <Input
+                <label
+                    htmlFor="customer-name"
+                    className="block text-sm font-medium text-[var(--sq-ink)]"
+                >
+                    Nama Anda
+                    <span
+                        className="ml-1 text-[var(--sq-critical)]"
+                        aria-hidden="true"
+                    >
+                        *
+                    </span>
+                </label>
+                <input
                     id="customer-name"
                     required
                     autoComplete="name"
                     maxLength={100}
-                    className="h-11 text-base md:text-sm"
+                    placeholder="Nama pemesan"
+                    className="sq-input w-full"
                     value={data.customerName}
                     onChange={(e) => setData('customerName', e.target.value)}
                 />
             </div>
             <div className="space-y-2">
-                <Label htmlFor="note">Order note (optional)</Label>
-                <Textarea
+                <label
+                    htmlFor="note"
+                    className="block text-sm font-medium text-[var(--sq-ink)]"
+                >
+                    Catatan pesanan (opsional)
+                </label>
+                <textarea
                     id="note"
                     maxLength={255}
-                    placeholder="Less ice, no spice…"
-                    className="min-h-20 text-base md:text-sm"
+                    placeholder="Kurangi es, tanpa sambal…"
+                    className="sq-input min-h-24 w-full py-3"
                     value={data.note}
                     onChange={(e) => setData('note', e.target.value)}
                 />
             </div>
             {requireStorePin && (
                 <div className="space-y-2">
-                    <Label htmlFor="pin" required>
-                        Today’s store PIN
-                    </Label>
-                    <Input
+                    <label
+                        htmlFor="pin"
+                        className="block text-sm font-medium text-[var(--sq-ink)]"
+                    >
+                        PIN toko hari ini
+                        <span
+                            className="ml-1 text-[var(--sq-critical)]"
+                            aria-hidden="true"
+                        >
+                            *
+                        </span>
+                    </label>
+                    <input
                         id="pin"
                         required
                         autoComplete="off"
@@ -101,7 +139,7 @@ export default function CustomerForm({
                         pattern="[0-9]{4}"
                         maxLength={4}
                         aria-describedby="pin-help"
-                        className="h-11 font-mono text-base tracking-widest"
+                        className="sq-input w-full font-public-mono tracking-widest tabular-nums"
                         value={data.storePin}
                         onChange={(e) =>
                             setData(
@@ -110,9 +148,12 @@ export default function CustomerForm({
                             )
                         }
                     />
-                    <p id="pin-help" className="text-sm text-muted-foreground">
-                        Ask staff for the four digits or check the board at the
-                        counter.
+                    <p
+                        id="pin-help"
+                        className="text-xs leading-5 text-[var(--sq-ink-muted)]"
+                    >
+                        Tanyakan empat digit PIN kepada staf atau lihat pada
+                        papan di kasir.
                     </p>
                 </div>
             )}

@@ -2,9 +2,6 @@ import { router } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useEffect, useId, useRef, useState } from 'react';
 import InputError from '@/components/input-error';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 
 export interface EmailVerificationSettings {
     enabled: boolean;
@@ -165,31 +162,42 @@ export default function EmailVerification({
     const emailMessage = errors.email ?? emailError;
 
     return (
-        <section className="min-w-0 space-y-4 rounded-xl border border-border bg-card p-4 sm:p-5">
+        <section className="min-w-0 space-y-4 rounded-[24px] border border-[var(--sq-hairline)] bg-[var(--sq-canvas)] p-5 sm:p-6 lg:rounded-[32px]">
             {canEnterEmail && (
-                <form onSubmit={submit} className="space-y-3">
+                <form onSubmit={submit} className="space-y-4">
                     <div className="space-y-1">
-                        <h2 className="text-base font-semibold">
+                        <h2 className="text-lg font-medium tracking-[-0.01em] text-[var(--sq-ink)]">
                             {purpose === 'checkout'
-                                ? 'Email for this order'
-                                : 'Find orders by email'}
+                                ? 'Email untuk pesanan ini'
+                                : 'Cari pesanan lewat email'}
                         </h2>
                         <p
                             id={id + '-help'}
-                            className="text-sm text-muted-foreground"
+                            className="text-sm leading-6 text-[var(--sq-ink-muted)]"
                         >
                             {purpose === 'history'
-                                ? 'Verify the email you used at checkout to see orders from other devices.'
+                                ? 'Verifikasi email yang dipakai saat checkout untuk melihat pesanan dari perangkat lain.'
                                 : settings.otpRequired
-                                  ? 'Verify your email before placing your order.'
-                                  : 'Verify your email to receive purchase emails when the store sends them.'}
+                                  ? 'Verifikasi email Anda sebelum membuat pesanan.'
+                                  : 'Verifikasi email agar dapat menerima bukti pesanan bila toko mengirimkannya.'}
                         </p>
                     </div>
                     <div className="space-y-2">
-                        <Label htmlFor={id + '-email'} required={required}>
-                            Email address
-                        </Label>
-                        <Input
+                        <label
+                            htmlFor={id + '-email'}
+                            className="block text-sm font-medium text-[var(--sq-ink)]"
+                        >
+                            Alamat email
+                            {required && (
+                                <span
+                                    className="ml-1 text-[var(--sq-critical)]"
+                                    aria-hidden="true"
+                                >
+                                    *
+                                </span>
+                            )}
+                        </label>
+                        <input
                             id={id + '-email'}
                             type="email"
                             autoComplete="email"
@@ -198,6 +206,7 @@ export default function EmailVerification({
                             maxLength={254}
                             required={required}
                             disabled={busy}
+                            placeholder="email@contoh.com"
                             value={email}
                             onChange={(event) =>
                                 updateEmail(event.target.value)
@@ -208,7 +217,7 @@ export default function EmailVerification({
                                     ? id + '-email-error'
                                     : id + '-help'
                             }
-                            className="h-11 text-base md:text-sm"
+                            className="sq-input w-full"
                         />
                         <InputError
                             id={id + '-email-error'}
@@ -219,30 +228,39 @@ export default function EmailVerification({
                     {verified ? (
                         <p
                             role="status"
-                            className="text-sm font-medium text-emerald-700 dark:text-emerald-300"
+                            className="text-sm font-medium text-[var(--sq-green)]"
                         >
-                            Email verified
+                            Email terverifikasi
                         </p>
                     ) : !settings.available ? (
                         <p
                             role="status"
-                            className="text-sm text-muted-foreground"
+                            className="text-sm text-[var(--sq-ink-muted)]"
                         >
-                            Email verification is temporarily unavailable.
+                            Verifikasi email sedang tidak tersedia sementara.
                         </p>
                     ) : showCode ? (
                         <>
                             <p
                                 role="status"
-                                className="text-sm text-muted-foreground"
+                                className="text-sm text-[var(--sq-ink-muted)]"
                             >
-                                Check your inbox for a six-digit code.
+                                Periksa kotak masuk Anda untuk kode enam digit.
                             </p>
                             <div className="space-y-2">
-                                <Label htmlFor={id + '-code'} required>
-                                    Verification code
-                                </Label>
-                                <Input
+                                <label
+                                    htmlFor={id + '-code'}
+                                    className="block text-sm font-medium text-[var(--sq-ink)]"
+                                >
+                                    Kode verifikasi
+                                    <span
+                                        className="ml-1 text-[var(--sq-critical)]"
+                                        aria-hidden="true"
+                                    >
+                                        *
+                                    </span>
+                                </label>
+                                <input
                                     ref={codeInput}
                                     id={id + '-code'}
                                     type="text"
@@ -268,7 +286,7 @@ export default function EmailVerification({
                                             ? id + '-code-error'
                                             : undefined
                                     }
-                                    className="h-11 font-mono text-base tracking-widest"
+                                    className="sq-input w-full font-public-mono tracking-widest tabular-nums"
                                 />
                                 <InputError
                                     id={id + '-code-error'}
@@ -277,28 +295,27 @@ export default function EmailVerification({
                                 />
                             </div>
                             <div className="flex flex-wrap gap-2">
-                                <Button
+                                <button
                                     type="submit"
                                     disabled={busy || code.length !== 6}
-                                    className="min-h-11"
+                                    className="sq-btn-primary"
                                 >
                                     {action === 'verify'
-                                        ? 'Verifying…'
-                                        : 'Verify email'}
-                                </Button>
-                                <Button
+                                        ? 'Memverifikasi…'
+                                        : 'Verifikasi Email'}
+                                </button>
+                                <button
                                     type="button"
-                                    variant="outline"
-                                    className="min-h-11 tabular-nums"
+                                    className="sq-btn-outline tabular-nums"
                                     disabled={busy || resendIn > 0}
                                     onClick={() => send('send')}
                                 >
                                     {action === 'send'
-                                        ? 'Sending…'
+                                        ? 'Mengirim…'
                                         : resendIn > 0
-                                          ? `Resend in ${resendIn}s`
-                                          : 'Resend code'}
-                                </Button>
+                                          ? `Kirim ulang ${resendIn}d`
+                                          : 'Kirim Ulang Kode'}
+                                </button>
                             </div>
                         </>
                     ) : (
@@ -307,23 +324,23 @@ export default function EmailVerification({
                             {expired && (
                                 <p
                                     role="status"
-                                    className="text-sm text-muted-foreground"
+                                    className="text-sm text-[var(--sq-critical)]"
                                 >
-                                    This code expired. Request a new code.
+                                    Kode sudah kedaluwarsa. Silakan minta kode
+                                    baru.
                                 </p>
                             )}
-                            <Button
+                            <button
                                 type="submit"
-                                variant="outline"
                                 disabled={busy || !address || resendIn > 0}
-                                className="min-h-11 tabular-nums"
+                                className="sq-btn-secondary tabular-nums"
                             >
                                 {action === 'send'
-                                    ? 'Sending…'
+                                    ? 'Mengirim…'
                                     : resendIn > 0
-                                      ? `Send code in ${resendIn}s`
-                                      : 'Send code'}
-                            </Button>
+                                      ? `Kirim kode dalam ${resendIn}d`
+                                      : 'Kirim Kode'}
+                            </button>
                         </>
                     )}
                 </form>
@@ -332,28 +349,27 @@ export default function EmailVerification({
                 <div
                     className={
                         canEnterEmail
-                            ? 'space-y-2 border-t border-border pt-3'
-                            : 'space-y-2'
+                            ? 'space-y-3 border-t border-[var(--sq-hairline)] pt-4'
+                            : 'space-y-3'
                     }
                 >
-                    <p className="text-sm text-muted-foreground">
-                        On a shared device, clear access to your orders when you
-                        finish.
+                    <p className="text-sm text-[var(--sq-ink-muted)]">
+                        Jika memakai perangkat bersama, hapus akses pesanan
+                        setelah selesai.
                     </p>
                     {!canEnterEmail && (
                         <InputError message={errors.email} role="alert" />
                     )}
-                    <Button
+                    <button
                         type="button"
-                        variant="outline"
                         disabled={busy}
                         onClick={() => send('forget')}
-                        className="min-h-11"
+                        className="sq-btn-outline"
                     >
                         {action === 'forget'
-                            ? 'Clearing access…'
-                            : 'Clear order access'}
-                    </Button>
+                            ? 'Menghapus akses…'
+                            : 'Hapus Akses Pesanan'}
+                    </button>
                 </div>
             )}
         </section>

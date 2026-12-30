@@ -31,6 +31,11 @@
     --font-mono:
         'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
         monospace;
+    --font-editorial: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+    --font-public-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-public-mono:
+        'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas,
+        monospace;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -155,4 +160,122 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(0.269 0 0);
     --sidebar-ring: oklch(0.439 0 0);
+}
+
+.public-square {
+    --sq-canvas: #ffffff;
+    --sq-cream: #f7f6f5;
+    --sq-surface-subtle: #f2f2f2;
+    --sq-ink: #000000;
+    --sq-ink-soft: #1a1a1a;
+    --sq-ink-medium: #333333;
+    --sq-ink-muted: #595959;
+    --sq-ink-eyebrow: #666666;
+    --sq-hairline: #cccccc;
+    --sq-hairline-cool: #e2e8f0;
+    --sq-control-border: #8a8a8a;
+    --sq-blue: #006aff;
+    --sq-blue-cream: #005ce0;
+    --sq-green: #0b7a24;
+    --sq-critical: #cc0023;
+
+    --background: var(--sq-canvas);
+    --foreground: var(--sq-ink);
+    --card: var(--sq-canvas);
+    --card-foreground: var(--sq-ink);
+    --popover: var(--sq-canvas);
+    --popover-foreground: var(--sq-ink);
+    --primary: var(--sq-ink);
+    --primary-foreground: var(--sq-canvas);
+    --secondary: var(--sq-cream);
+    --secondary-foreground: var(--sq-ink);
+    --muted: var(--sq-cream);
+    --muted-foreground: var(--sq-ink-muted);
+    --accent: var(--sq-cream);
+    --accent-foreground: var(--sq-ink);
+    --destructive: var(--sq-critical);
+    --destructive-foreground: #ffffff;
+    --border: var(--sq-hairline);
+    --input: var(--sq-control-border);
+    --ring: var(--sq-blue);
+
+    font-family: var(--font-public-sans);
+    background-color: var(--sq-canvas);
+    color: var(--sq-ink);
+}
+
+.dark .public-square {
+    --sq-canvas: #000000;
+    --sq-cream: #1f1f1f;
+    --sq-surface-subtle: #121212;
+    --sq-ink: #ffffff;
+    --sq-ink-soft: #e6e6e6;
+    --sq-ink-medium: #d4d4d4;
+    --sq-ink-muted: #b3b3b3;
+    --sq-ink-eyebrow: #b3b3b3;
+    --sq-hairline: #333333;
+    --sq-hairline-cool: #2e2e2e;
+    --sq-control-border: #8e8e8e;
+    --sq-blue: #4a95ff;
+    --sq-blue-cream: #4a95ff;
+    --sq-green: #4ade80;
+    --sq-critical: #ff6b7d;
+
+    --background: var(--sq-canvas);
+    --foreground: var(--sq-ink);
+    --card: var(--sq-cream);
+    --card-foreground: var(--sq-ink);
+    --popover: var(--sq-cream);
+    --popover-foreground: var(--sq-ink);
+    --primary: var(--sq-ink);
+    --primary-foreground: var(--sq-canvas);
+    --secondary: var(--sq-cream);
+    --secondary-foreground: var(--sq-ink);
+    --muted: var(--sq-cream);
+    --muted-foreground: var(--sq-ink-muted);
+    --accent: var(--sq-surface-subtle);
+    --accent-foreground: var(--sq-ink);
+    --destructive: var(--sq-critical);
+    --destructive-foreground: #000000;
+    --border: var(--sq-hairline);
+    --input: var(--sq-control-border);
+    --ring: var(--sq-blue);
+}
+
+@layer components {
+    .sq-btn-primary {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[var(--sq-ink)] px-5 py-2.5 text-[15px] font-medium text-[var(--sq-canvas)] transition-colors hover:bg-[var(--sq-ink-soft)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sq-blue)] active:translate-y-px disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none;
+    }
+
+    .sq-btn-secondary {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[var(--sq-blue)] bg-[var(--sq-canvas)] px-5 py-2.5 text-[15px] font-medium text-[var(--sq-blue)] transition-colors hover:bg-[var(--sq-cream)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sq-blue)] active:translate-y-px disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none;
+    }
+
+    .sq-btn-outline {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[var(--sq-control-border)] bg-[var(--sq-canvas)] px-5 py-2.5 text-[15px] font-medium text-[var(--sq-ink)] transition-colors hover:border-[var(--sq-ink)] hover:bg-[var(--sq-cream)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--sq-blue)] active:translate-y-px disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none;
+    }
+
+    .sq-btn-on-dark {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-[15px] font-medium text-black transition-colors hover:bg-[#e6e6e6] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4a95ff] active:translate-y-px disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none;
+    }
+
+    .sq-btn-outline-on-dark {
+        @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-white/75 bg-transparent px-5 py-2.5 text-[15px] font-medium text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4a95ff] active:translate-y-px disabled:pointer-events-none disabled:opacity-45 motion-reduce:transition-none;
+    }
+
+    .sq-eyebrow {
+        @apply font-public-mono text-xs font-medium tracking-[0.12em] text-[var(--sq-ink-eyebrow)] uppercase sm:text-[13px];
+    }
+
+    .sq-card-feature {
+        @apply rounded-[28px] bg-[var(--sq-cream)] text-[var(--sq-ink)] sm:rounded-[36px] lg:rounded-[50px];
+    }
+
+    .sq-card-composite {
+        @apply rounded-[28px] border border-[var(--sq-hairline)] bg-[var(--sq-canvas)] text-[var(--sq-ink)] sm:rounded-[36px] lg:rounded-[50px];
+    }
+
+    .sq-input {
+        @apply min-h-11 rounded-[16px] border border-[var(--sq-control-border)] bg-[var(--sq-canvas)] px-4 text-base text-[var(--sq-ink)] placeholder:text-[var(--sq-ink-muted)] focus-visible:border-[var(--sq-blue)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[var(--sq-blue)] md:text-sm;
+    }
 }

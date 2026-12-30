@@ -1,5 +1,4 @@
 import { Link } from '@inertiajs/react';
-import { Button } from '@/components/ui/button';
 import { dashboard, login } from '@/routes';
 import InteractivePosDemo from './InteractivePosDemo';
 
@@ -7,57 +6,71 @@ export default function HeroSection({
     appName,
     isAuthenticated,
     onlineOrderingEnabled,
+    menuUrl,
 }: {
     appName: string;
     isAuthenticated: boolean;
     onlineOrderingEnabled: boolean;
+    menuUrl: string;
 }) {
     return (
-        <section
-            id="simulasi"
-            className="mx-auto max-w-6xl scroll-mt-16 px-4 pt-10 pb-14 sm:px-6 md:pt-14 md:pb-20"
-        >
-            <div className="grid gap-8 lg:grid-cols-12 lg:items-end lg:gap-12">
-                <div className="lg:col-span-7">
-                    <h1 className="font-heading text-3xl leading-[1.08] font-bold tracking-tight text-balance text-foreground sm:text-5xl lg:text-[3.5rem]">
-                        Kasir cepat, antrean dapur rapi, dan stok terjaga dalam
-                        satu layar.
-                    </h1>
-                </div>
+        <section>
+            <div className="bg-black text-white">
+                <div className="mx-auto grid max-w-[1200px] gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-12 lg:items-end lg:gap-12 lg:px-10 lg:py-24">
+                    <div className="lg:col-span-7">
+                        <p className="font-public-mono text-xs font-medium tracking-[0.12em] text-[#b3b3b3] uppercase sm:text-[13px]">
+                            Kasir, Dapur, dan Pesanan Online
+                        </p>
+                        <h1 className="mt-5 max-w-3xl font-editorial text-[clamp(2.5rem,6vw,4.5rem)] leading-[1.02] font-normal tracking-[-0.04em] text-balance text-white">
+                            Satu meja kerja untuk jualan, stok, dan tutup kas.
+                        </h1>
+                    </div>
 
-                <div className="lg:col-span-5">
-                    <p className="text-base leading-7 text-pretty text-muted-foreground">
-                        Catat pesanan tunai maupun QRIS/Transfer lewat Midtrans,
-                        hitung pajak otomatis, cetak struk thermal, dan pantau
-                        stok tanpa membuka banyak aplikasi.
-                    </p>
-                    <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                        {isAuthenticated ? (
-                            <Button asChild className="h-11 px-5">
-                                <Link href={dashboard()}>Buka Dashboard</Link>
-                            </Button>
-                        ) : (
-                            <Button asChild className="h-11 px-5">
-                                <Link href={login()}>Masuk ke Kasir</Link>
-                            </Button>
-                        )}
-                        <Button asChild variant="outline" className="h-11 px-5">
-                            <a href="#alur">Lihat Alur Pesanan</a>
-                        </Button>
-                        {onlineOrderingEnabled && (
-                            <Button
-                                asChild
-                                className="h-11 bg-emerald-700 px-5 text-white hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-800"
+                    <div className="lg:col-span-5">
+                        <p className="max-w-xl text-base leading-7 text-pretty text-[#d4d4d4] sm:text-lg">
+                            Layani pelanggan di kasir maupun lewat QR meja,
+                            pantau antrean dapur, jaga jumlah stok, dan cocokkan
+                            uang laci saat shift ditutup.
+                        </p>
+                        <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+                            {isAuthenticated ? (
+                                <Link
+                                    href={dashboard()}
+                                    className="sq-btn-on-dark"
+                                >
+                                    Buka Dashboard
+                                </Link>
+                            ) : (
+                                <Link href={login()} className="sq-btn-on-dark">
+                                    Masuk ke Kasir
+                                </Link>
+                            )}
+                            <a
+                                href="#simulasi"
+                                className="sq-btn-outline-on-dark"
                             >
-                                <Link href="/menu">Pesan Menu Online</Link>
-                            </Button>
-                        )}
+                                Coba Simulasi
+                            </a>
+                            {onlineOrderingEnabled && (
+                                <Link
+                                    href={menuUrl}
+                                    className="inline-flex min-h-11 items-center justify-center rounded-full border border-[#4a95ff] bg-transparent px-5 py-2.5 text-[15px] font-medium text-[#4a95ff] transition-colors hover:bg-[#4a95ff]/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#4a95ff] active:translate-y-px motion-reduce:transition-none"
+                                >
+                                    Buka Menu Toko
+                                </Link>
+                            )}
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <div className="mt-10 md:mt-12">
-                <InteractivePosDemo appName={appName} />
+            <div
+                id="simulasi"
+                className="scroll-mt-[72px] bg-[var(--sq-canvas)] py-10 sm:py-14 lg:py-16"
+            >
+                <div className="mx-auto max-w-[1200px] px-4 sm:px-6 lg:px-10">
+                    <InteractivePosDemo appName={appName} />
+                </div>
             </div>
         </section>
     );
